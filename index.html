@@ -1618,7 +1618,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='273';
+const BUILD_VERSION='274';
 const BUILD_DATE='15 Nov 2026 14:06';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -2043,6 +2043,7 @@ function launchApp(){
   document.body.classList.toggle('dan-ok',!crIsEmployee());
   try{if(!crIsEmployee()&&window.innerWidth>=1180&&localStorage.getItem('cr_dan_open')==='1')danToggle(true);}catch(e){}
   setTimeout(sweepUnbilledJobs,4000);
+  setTimeout(knowPopupCheck,3500);
   const deepLinkConvId=consumeDeepLinkConvId();
   if(deepLinkConvId){
     convTab='allActive';
@@ -3552,6 +3553,79 @@ async function labelAgentDraft(id,label){
   }catch(e){showToast(e.message,'error');}
   renderControlRoom();
 }
+// v1.0.274: rules waiting for Tony's decision (learning loop step 4)
+let crKnow=[];
+function knowPolicyText(p){if(!p)return '';if(typeof p==='string')return p;return p.body||p.text||'';}
+function knowCardHtml(c){
+  const p=c.payload||{};
+  const seen=p.times_seen>1?'<span class="cr-f-tag" style="background:rgba(138,155,176,.16);color:#8a9bb0">seen '+esc(String(p.times_seen))+' times</span>':'';
+  const cur=knowPolicyText(c.current_policy);
+  const conf=p.needs_confirmation?'<div class="cr-need-s" style="color:#f0b429;margin:6px 0">'+esc(p.confirm_question||'Please confirm this before approving.')+'</div>':'';
+  const price=p.price_reference?'<div class="cr-need-s" style="margin-top:6px">For reference only, not stored: '+esc(p.price_reference)+'</div>':'';
+  const replaces=cur?'<div class="cr-dr-l">Replaces the current rule</div><div class="cr-dr-b">'+esc(cur)+'</div>':'';
+  const id=c.id;
+  return '<div class="cr-dr" id="kn-'+id+'"><div class="cr-dr-h"><b>'+esc(p.title||c.summary||'Rule')+'</b><span class="cr-need-s">'+esc(String(p.owner_agent||c.agent||'').replace(/_/g,' '))+'</span>'+seen+'</div>'
+   +'<div class="cr-dr-l">Proposed wording</div><div class="cr-dr-b">'+esc(p.body||'')+'</div>'+replaces+conf+price
+   +(p.question?'<div class="cr-need-s" style="margin:6px 0">'+esc(p.question)+'</div>':'')
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="knowDecide('+id+',\'approve\')">Approve</button>'
+   +'<button class="btn btn-ghost btn-sm" onclick="knowMode('+id+',\'approve_edited\')">Edit then approve</button>'
+   +'<button class="btn btn-ghost btn-sm" onclick="knowMode('+id+',\'reject\')">Not approved</button>'
+   +'<button class="btn btn-ghost btn-sm" onclick="knowMode('+id+',\'one_off\')">One-off</button></div>'
+   +'<div id="kn-x-'+id+'" style="margin-top:8px"></div></div>';
+}
+function knowMode(id,mode){
+  const c=crKnow.find(x=>x.id===id);if(!c)return;
+  const box=document.getElementById('kn-x-'+id);if(!box)return;
+  const edit=mode==='approve_edited';
+  const lbl=edit?'Edit the wording':mode==='reject'?'Why not? (required, the agents learn from this)':'Why is this one-off? (required)';
+  box.innerHTML='<div class="cr-dr-l">'+lbl+'</div><textarea id="kn-t-'+id+'" rows="3" style="width:100%;box-sizing:border-box">'+esc(edit?((c.payload||{}).body||''):'')+'</textarea>'
+   +'<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="knowDecide('+id+',\''+mode+'\')">'+(edit?'Approve edited':'Save')+'</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'kn-x-'+id+'\').innerHTML=\'\'">Cancel</button></div>';
+  const t=document.getElementById('kn-t-'+id);if(t)t.focus();
+}
+async function knowDecide(id,decision){
+  const t=document.getElementById('kn-t-'+id);
+  const val=t?t.value.trim():'';
+  let text=null,note=null;
+  if(decision==='approve_edited'){if(!val){showToast('The wording is empty','error');return;}text=val;}
+  else if(decision==='reject'||decision==='one_off'){if(!val){showToast('A reason is needed','error');return;}note=val;}
+  try{
+    const r=await sb('rpc/cr_decide_knowledge',{method:'POST',body:JSON.stringify({p_token:crToken(),p_proposal:id,p_decision:decision,p_text:text,p_note:note})});
+    if(r&&r.ok){showToast(decision==='approve'||decision==='approve_edited'?'Rule approved. Agents will use it once step 5 is switched on.':'Recorded','success');}
+    else{showToast((r&&r.error)||'Could not record','error');return;}
+  }catch(e){showToast(e.message,'error');return;}
+  crKnow=crKnow.filter(x=>x.id!==id);
+  if(document.getElementById('knowModal')&&document.getElementById('knowModal').classList.contains('open'))knowRenderModal();
+  else if(currentPageId==='control-room')renderControlRoom();
+}
+async function knowledgeCardsHtml(soft){
+  const r=await soft(sb('rpc/cr_knowledge_cards',{method:'POST',body:JSON.stringify({p_token:crToken()})}));
+  crKnow=(r&&r.ok&&r.cards)||[];
+  const head='<section class="cr-tile"><div class="cr-th"><h2'+(crKnow.length?' style="color:#f0b429"':'')+'>Rules waiting for you</h2><span>'+(crKnow.length?crKnow.length+' to decide':'None waiting')+'. Nothing goes live until you approve.</span></div>';
+  if(!crKnow.length)return head+'<div class="cr-need-s">Nothing to decide. New rules appear here when the agents learn something from your replies.</div></section>';
+  return head+crKnow.map(knowCardHtml).join('')+'</section>';
+}
+function knowRenderModal(){
+  let m=document.getElementById('knowModal');
+  if(!m){m=document.createElement('div');m.id='knowModal';m.className='modal-overlay';document.body.appendChild(m);}
+  if(!crKnow.length){m.classList.remove('open');return;}
+  m.innerHTML='<div class="modal"><div class="cr-th"><h2>Rule to approve</h2><span>'+crKnow.length+' waiting</span></div>'+knowCardHtml(crKnow[0])
+   +'<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="knowLater()">Later</button>'+(currentPageId==='control-room'?'':'<button class="btn btn-ghost btn-sm" onclick="knowLater();navigate(\'control-room\')">See all in Control room</button>')+'</div></div>';
+  m.classList.add('open');
+}
+function knowLater(){
+  try{sessionStorage.setItem('cr_know_snooze','1');}catch(e){}
+  const m=document.getElementById('knowModal');if(m)m.classList.remove('open');
+  if(currentPageId==='control-room')renderControlRoom();
+}
+async function knowPopupCheck(){
+  try{
+    if(crIsEmployee()||!crToken())return;
+    try{if(sessionStorage.getItem('cr_know_snooze')==='1')return;}catch(e){}
+    const r=await sb('rpc/cr_knowledge_cards',{method:'POST',body:JSON.stringify({p_token:crToken()})});
+    crKnow=(r&&r.ok&&r.cards)||[];
+    if(crKnow.length)knowRenderModal();
+  }catch(e){console.warn('know popup',e);}
+}
 async function reschedProposalsHtml(soft){
   const rows=await soft(sb('agent_proposals?agent=eq.dispatcher&action_type=eq.reschedule_visit&order=created_at.desc&limit=8&select=id,created_at,summary,payload,status,decided_by'));
   const head='<section class="cr-tile"><div class="cr-th"><h2>Proposed visit moves (shadow)</h2><span>Nothing moves until you tap Apply</span></div>';
@@ -3599,6 +3673,7 @@ async function renderControlRoom(){
   const salesHtml=await salesDraftsHtml(soft);
   const serviceHtml=await serviceDraftsHtml(soft);
   const closedHtml=await closedByAgentsHtml(soft);
+  const knowHtml=await knowledgeCardsHtml(soft);
 
   const byAgent={};agents.forEach(a=>byAgent[a.code]={a,ev:[],today:0});
   events.forEach(e=>{const g=byAgent[e.agent];if(!g)return;g.ev.push(e);if(new Date(e.ts)>=sod)g.today++;});
@@ -3681,6 +3756,7 @@ async function renderControlRoom(){
    ${silent?`<span class="cr-pill r">${silent} agent${silent>1?'s':''} silent</span>`:''}
    ${notReporting?`<span class="cr-pill n">${notReporting} not reporting yet</span>`:''}
   </div></div>
+  ${knowHtml}
   <section class="cr-tile"><div class="cr-th"><h2>Where the work is, and who has it</h2><span>Dots are work moving. Rings are agents working in the last 30 minutes.</span></div>
    <svg viewBox="0 40 1000 300" class="cr-svg" role="img" aria-label="Pipeline of stages with the agent responsible under each" font-family="Inter,sans-serif">${paths}<g>${dots}</g>${nodeSvg}</svg></section>
   <div class="cr-row">
