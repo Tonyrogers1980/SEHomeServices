@@ -1618,7 +1618,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='276';
+const BUILD_VERSION='277';
 const BUILD_DATE='15 Nov 2026 14:06';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -3622,15 +3622,20 @@ async function knowledgeCardsHtml(soft){
 // v1.0.276: weekly knowledge review (learning loop step 6b)
 let crReview=null;
 const GAP_KIND={rule_missing:['Needs your answer','#f0b429'],data_missing:['Data the agents cannot see','#7aa2ff'],inconsistency:['Check for a mismatch','#ff8a8a'],other:['Other','#8a9bb0']};
+// v1.0.277: standing-rule intent. Recorded on the rule only; it never changes what an agent is allowed to do.
+const GAP_INTENT={draft_for_approval:'Draft for my approval',always_hand_to_tony:'Always hand to me',answer_and_tell:'Answer, then tell me',answer_alone:'Answer on its own'};
 function gapHtml(g,i){
   const k=GAP_KIND[g.kind]||GAP_KIND.other;
   const tag='<span class="cr-f-tag" style="background:rgba(255,255,255,.07);color:'+k[1]+'">'+esc(k[0])+'</span>';
   const head='<div class="cr-dr-h"><b>'+esc(g.topic||'Gap')+'</b>'+tag+'<span class="cr-need-s">'+esc(String(g.count||1))+' draft'+((g.count||1)===1?'':'s')+'</span></div><div class="cr-dr-b">'+esc(g.why||'')+'</div>';
-  if(g.answered_card)return '<div class="cr-dr">'+head+'<div class="cr-need-s" style="color:#5be584">Saved as a rule from your answer.</div></div>';
+  if(g.answered_card)return '<div class="cr-dr">'+head+'<div class="cr-need-s" style="color:#5be584">Saved as a rule from your answer.'+(g.intent&&GAP_INTENT[g.intent]?' Handling in future: '+esc(GAP_INTENT[g.intent])+' (recorded only; the agents stay in suggest-only mode).':'')+'</div></div>';
   if(g.dismissed)return '<div class="cr-dr">'+head+'<div class="cr-need-s">Dismissed: '+esc(g.dismissed_note||'')+'</div></div>';
   let ans='';
   if(g.kind==='rule_missing'&&g.proposed_policy_key){
     ans='<div class="cr-dr-l">'+esc(g.question_for_tony||'What should the agents do?')+'</div><textarea id="gp-a-'+i+'" rows="3" style="width:100%;box-sizing:border-box" placeholder="Your answer in a sentence or two. No prices."></textarea>'
+      +'<div class="cr-dr-l" style="margin-top:6px">How should the agents handle this kind of message in future?</div><select id="gp-i-'+i+'" style="width:100%;box-sizing:border-box">'
+      +'<option value="">Not sure yet</option>'+Object.keys(GAP_INTENT).map(function(k){return '<option value="'+k+'">'+esc(GAP_INTENT[k])+'</option>';}).join('')+'</select>'
+      +'<div class="cr-need-s" style="margin-top:2px">This is your intent only. Agents stay in suggest-only mode and complaints, refunds, cancellations and price changes always come to you.</div>'
       +'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="gapAnswer('+i+')">Save as a rule</button><button class="btn btn-ghost btn-sm" onclick="gapMode('+i+')">Dismiss</button></div>';
   }else{
     ans='<div style="margin-top:6px"><button class="btn btn-ghost btn-sm" onclick="gapMode('+i+')">Dismiss</button></div>';
@@ -3653,7 +3658,8 @@ async function gapCall(fn,body,okMsg){
 function gapAnswer(i){
   const t=document.getElementById('gp-a-'+i);const v=t?t.value.trim():'';
   if(!v){showToast('Write the answer first','error');return;}
-  return gapCall('cr_answer_gap',{p_gap:i,p_text:v},'Rule saved. The agents use it from their next draft (drafts are never sent).');
+  const sel=document.getElementById('gp-i-'+i);const intent=sel&&sel.value?sel.value:null;
+  return gapCall('cr_answer_gap_v2',{p_gap:i,p_text:v,p_intent:intent},'Rule saved. The agents use it from their next draft (drafts are never sent).');
 }
 function gapDismiss(i){
   const t=document.getElementById('gp-d-'+i);const v=t?t.value.trim():'';
