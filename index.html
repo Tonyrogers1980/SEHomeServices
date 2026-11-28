@@ -1618,7 +1618,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='274';
+const BUILD_VERSION='275';
 const BUILD_DATE='15 Nov 2026 14:06';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -3590,19 +3590,34 @@ async function knowDecide(id,decision){
   else if(decision==='reject'||decision==='one_off'){if(!val){showToast('A reason is needed','error');return;}note=val;}
   try{
     const r=await sb('rpc/cr_decide_knowledge',{method:'POST',body:JSON.stringify({p_token:crToken(),p_proposal:id,p_decision:decision,p_text:text,p_note:note})});
-    if(r&&r.ok){showToast(decision==='approve'||decision==='approve_edited'?'Rule approved. Agents will use it once step 5 is switched on.':'Recorded','success');}
+    if(r&&r.ok){showToast(decision==='approve'||decision==='approve_edited'?'Rule approved. The agents use it from their next draft (drafts are never sent).':'Recorded','success');}
     else{showToast((r&&r.error)||'Could not record','error');return;}
   }catch(e){showToast(e.message,'error');return;}
   crKnow=crKnow.filter(x=>x.id!==id);
   if(document.getElementById('knowModal')&&document.getElementById('knowModal').classList.contains('open'))knowRenderModal();
   else if(currentPageId==='control-room')renderControlRoom();
 }
+let crLearnOn=true;
+function knowSwitchHtml(st){
+  if(!st||!st.ok)return '';
+  crLearnOn=!!st.enabled;
+  return '<div class="cr-need-s" style="margin:6px 0 10px">Rules you approve here are '+(st.enabled?'<b>ON</b>':'<b style="color:#f0b429">OFF</b>')+' for the agents ('+esc(String(st.learned_active))+' in use). Drafts are never sent. <a href="#" onclick="event.preventDefault();knowSwitch('+(st.enabled?'false':'true')+')">Switch '+(st.enabled?'off':'on')+'</a></div>';
+}
+async function knowSwitch(on){
+  if(!on&&!confirm('Switch off approved card rules? The agents go back to only the original rules. You can switch them on again.'))return;
+  try{
+    const r=await sb('rpc/cr_set_learned_rules',{method:'POST',body:JSON.stringify({p_token:crToken(),p_on:on})});
+    if(r&&r.ok)showToast(on?'Approved rules are on':'Approved rules are off','success');else showToast((r&&r.error)||'Could not change it','error');
+  }catch(e){showToast(e.message,'error');}
+  renderControlRoom();
+}
 async function knowledgeCardsHtml(soft){
-  const r=await soft(sb('rpc/cr_knowledge_cards',{method:'POST',body:JSON.stringify({p_token:crToken()})}));
+  const [r,st]=await Promise.all([soft(sb('rpc/cr_knowledge_cards',{method:'POST',body:JSON.stringify({p_token:crToken()})})),soft(sb('rpc/cr_learned_rules_state',{method:'POST',body:JSON.stringify({p_token:crToken()})}))]);
   crKnow=(r&&r.ok&&r.cards)||[];
+  const sw=knowSwitchHtml(st);
   const head='<section class="cr-tile"><div class="cr-th"><h2'+(crKnow.length?' style="color:#f0b429"':'')+'>Rules waiting for you</h2><span>'+(crKnow.length?crKnow.length+' to decide':'None waiting')+'. Nothing goes live until you approve.</span></div>';
-  if(!crKnow.length)return head+'<div class="cr-need-s">Nothing to decide. New rules appear here when the agents learn something from your replies.</div></section>';
-  return head+crKnow.map(knowCardHtml).join('')+'</section>';
+  if(!crKnow.length)return head+sw+'<div class="cr-need-s">Nothing to decide. New rules appear here when the agents learn something from your replies.</div></section>';
+  return head+sw+crKnow.map(knowCardHtml).join('')+'</section>';
 }
 function knowRenderModal(){
   let m=document.getElementById('knowModal');
