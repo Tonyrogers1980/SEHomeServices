@@ -1618,7 +1618,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='275';
+const BUILD_VERSION='276';
 const BUILD_DATE='15 Nov 2026 14:06';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -3619,6 +3619,56 @@ async function knowledgeCardsHtml(soft){
   if(!crKnow.length)return head+sw+'<div class="cr-need-s">Nothing to decide. New rules appear here when the agents learn something from your replies.</div></section>';
   return head+sw+crKnow.map(knowCardHtml).join('')+'</section>';
 }
+// v1.0.276: weekly knowledge review (learning loop step 6b)
+let crReview=null;
+const GAP_KIND={rule_missing:['Needs your answer','#f0b429'],data_missing:['Data the agents cannot see','#7aa2ff'],inconsistency:['Check for a mismatch','#ff8a8a'],other:['Other','#8a9bb0']};
+function gapHtml(g,i){
+  const k=GAP_KIND[g.kind]||GAP_KIND.other;
+  const tag='<span class="cr-f-tag" style="background:rgba(255,255,255,.07);color:'+k[1]+'">'+esc(k[0])+'</span>';
+  const head='<div class="cr-dr-h"><b>'+esc(g.topic||'Gap')+'</b>'+tag+'<span class="cr-need-s">'+esc(String(g.count||1))+' draft'+((g.count||1)===1?'':'s')+'</span></div><div class="cr-dr-b">'+esc(g.why||'')+'</div>';
+  if(g.answered_card)return '<div class="cr-dr">'+head+'<div class="cr-need-s" style="color:#5be584">Saved as a rule from your answer.</div></div>';
+  if(g.dismissed)return '<div class="cr-dr">'+head+'<div class="cr-need-s">Dismissed: '+esc(g.dismissed_note||'')+'</div></div>';
+  let ans='';
+  if(g.kind==='rule_missing'&&g.proposed_policy_key){
+    ans='<div class="cr-dr-l">'+esc(g.question_for_tony||'What should the agents do?')+'</div><textarea id="gp-a-'+i+'" rows="3" style="width:100%;box-sizing:border-box" placeholder="Your answer in a sentence or two. No prices."></textarea>'
+      +'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="gapAnswer('+i+')">Save as a rule</button><button class="btn btn-ghost btn-sm" onclick="gapMode('+i+')">Dismiss</button></div>';
+  }else{
+    ans='<div style="margin-top:6px"><button class="btn btn-ghost btn-sm" onclick="gapMode('+i+')">Dismiss</button></div>';
+  }
+  return '<div class="cr-dr">'+head+ans+'<div id="gp-x-'+i+'" style="margin-top:8px"></div></div>';
+}
+function gapMode(i){
+  const box=document.getElementById('gp-x-'+i);if(!box)return;
+  box.innerHTML='<div class="cr-dr-l">Why dismiss? (required, so it is not raised again)</div><textarea id="gp-d-'+i+'" rows="2" style="width:100%;box-sizing:border-box"></textarea><div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="gapDismiss('+i+')">Dismiss</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'gp-x-'+i+'\').innerHTML=\'\'">Cancel</button></div>';
+  const t=document.getElementById('gp-d-'+i);if(t)t.focus();
+}
+async function gapCall(fn,body,okMsg){
+  if(!crReview)return;
+  try{
+    const r=await sb('rpc/'+fn,{method:'POST',body:JSON.stringify(Object.assign({p_token:crToken(),p_review:crReview.id},body))});
+    if(r&&r.ok){showToast(okMsg,'success');renderControlRoom();}
+    else showToast((r&&r.error)||'Could not save','error');
+  }catch(e){showToast(e.message,'error');}
+}
+function gapAnswer(i){
+  const t=document.getElementById('gp-a-'+i);const v=t?t.value.trim():'';
+  if(!v){showToast('Write the answer first','error');return;}
+  return gapCall('cr_answer_gap',{p_gap:i,p_text:v},'Rule saved. The agents use it from their next draft (drafts are never sent).');
+}
+function gapDismiss(i){
+  const t=document.getElementById('gp-d-'+i);const v=t?t.value.trim():'';
+  if(!v){showToast('A reason is needed','error');return;}
+  return gapCall('cr_dismiss_gap',{p_gap:i,p_note:v},'Dismissed');
+}
+async function knowReviewHtml(soft){
+  const r=await soft(sb('rpc/cr_knowledge_review',{method:'POST',body:JSON.stringify({p_token:crToken()})}));
+  const rv=r&&r.ok&&r.review;crReview=rv||null;
+  const head='<section class="cr-tile"><div class="cr-th"><h2>Weekly knowledge review</h2><span>'+(rv?esc(new Date(rv.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})):'Sunday mornings')+'. Nothing here changes a rule until you answer.</span></div>';
+  if(!rv)return head+'<div class="cr-need-s">No review yet. One is written each Sunday from the week\'s drafts handed to you.</div></section>';
+  const p=rv.payload||{},gaps=p.gaps||[];
+  const open=gaps.filter(g=>!g.answered_card&&!g.dismissed).length;
+  return head+'<div class="cr-dr-b" style="margin-bottom:8px">'+esc(p.summary||'')+'</div><div class="cr-need-s" style="margin-bottom:6px">'+esc(String(p.handed_total||0))+' of '+esc(String(p.drafts_total||0))+' drafts were handed to you. '+(open?open+' gap'+(open===1?'':'s')+' open.':'All dealt with.')+'</div>'+gaps.map(gapHtml).join('')+'</section>';
+}
 function knowRenderModal(){
   let m=document.getElementById('knowModal');
   if(!m){m=document.createElement('div');m.id='knowModal';m.className='modal-overlay';document.body.appendChild(m);}
@@ -3689,6 +3739,7 @@ async function renderControlRoom(){
   const serviceHtml=await serviceDraftsHtml(soft);
   const closedHtml=await closedByAgentsHtml(soft);
   const knowHtml=await knowledgeCardsHtml(soft);
+  const reviewHtml=await knowReviewHtml(soft);
 
   const byAgent={};agents.forEach(a=>byAgent[a.code]={a,ev:[],today:0});
   events.forEach(e=>{const g=byAgent[e.agent];if(!g)return;g.ev.push(e);if(new Date(e.ts)>=sod)g.today++;});
@@ -3772,6 +3823,7 @@ async function renderControlRoom(){
    ${notReporting?`<span class="cr-pill n">${notReporting} not reporting yet</span>`:''}
   </div></div>
   ${knowHtml}
+  ${reviewHtml}
   <section class="cr-tile"><div class="cr-th"><h2>Where the work is, and who has it</h2><span>Dots are work moving. Rings are agents working in the last 30 minutes.</span></div>
    <svg viewBox="0 40 1000 300" class="cr-svg" role="img" aria-label="Pipeline of stages with the agent responsible under each" font-family="Inter,sans-serif">${paths}<g>${dots}</g>${nodeSvg}</svg></section>
   <div class="cr-row">
