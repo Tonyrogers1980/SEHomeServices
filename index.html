@@ -1618,7 +1618,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='277';
+const BUILD_VERSION='278';
 const BUILD_DATE='15 Nov 2026 14:06';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -5153,9 +5153,13 @@ async function loadCustomerQuotes(customerId){
     el.innerHTML=qs.map(q=>`<div class="sq-card" onclick="showQuote('${q.id}')" style="cursor:pointer"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><div class="sq-card-t">${esc(sqShortSvc(q.service_type)||'Quote')}${q.frequency&&q.frequency!=='one-off'?` · ${esc(q.frequency)}`:''}</div><div class="sq-card-r">${fmtShort(String(q.created_at).split('T')[0])}</div></div>${sqMoney(q.price)}</div><div class="sq-chips">${quoteStatusBadge(q)}${q.round_name?sqRoundChip(q.round_name):''}</div></div>`).join('');
   }catch(e){el.innerHTML='';}
 }
+// v1.0.278 — customer record job order. Pure helpers (unit-tested in Node).
+function cjJobDate(j){return String((j.status==='done'?(j.last_done||j.scheduled_date||j.next_due):(j.next_due||j.scheduled_date||j.last_done))||'').slice(0,10);}
+function cjSortJobs(list){return [...list].sort((a,b)=>cjJobDate(b).localeCompare(cjJobDate(a))||String(b.created_at||'').localeCompare(String(a.created_at||'')));}
 async function loadCustomerJobs(customerId){
   try{
-    const jobs=await sb(`wc_jobs?customer_id=eq.${customerId}&order=next_due.desc.nullslast,created_at.desc&limit=20`);
+    // v1.0.278: newest first by the date that matters (done = when it was done, else when it is due). 663 of 874 done jobs have no next_due, so the old next_due order scattered them and the 20-row cap hid recent ones.
+    const jobs=cjSortJobs(await sb(`wc_jobs?customer_id=eq.${customerId}&order=scheduled_date.desc.nullslast,created_at.desc&limit=300`)||[]);
     const el=document.getElementById('customerJobs');if(!el)return;
     const n=document.getElementById('custJobsN');if(n)n.textContent=jobs.length;
     if(!jobs.length){el.innerHTML=`<div class="sq-list"><div class="sq-item" style="cursor:default"><div class="sq-item-body"><div class="sq-item-v">No jobs yet</div></div></div></div>`;return;}
@@ -5170,10 +5174,10 @@ async function loadCustomerJobs(customerId){
     }catch(e){console.warn('paidIds',e);}
     const groups=new Map();
     jobs.forEach(j=>{const k=j.series_id||j.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(j);});
-    el.innerHTML=[...groups.values()].map(js=>{
+    el.innerHTML=[...groups.values()].sort((a,b)=>cjJobDate(b[0]).localeCompare(cjJobDate(a[0]))).map(js=>{
       const head=js.find(j=>j.status==='scheduled'||j.status==='pending_assignment')||js[0];
       const rows=js.slice(0,4).map(j=>{
-        const d=j.next_due||j.scheduled_date||j.last_done;const until=sqDaysUntil(d);
+        const d=cjJobDate(j)||null;const until=sqDaysUntil(d);
         const icn=j.status==='done'?['check','var(--done)','Done']:j.status==='skipped'?['xcircle','var(--warn)','Skipped']:j.status==='cant-access'?['xcircle','var(--danger)',"Can't access"]:j.status==='pending_assignment'?['clock','var(--warn)','Needs round']:(j.status==='scheduled'&&d&&until<0)?['clock','var(--danger)','Overdue']:['cal','var(--navy-400)','Upcoming'];
         const rel=d?(until===0?'today':until>0?`in ${until} day${until!==1?'s':''}`:`${-until} day${-until!==1?'s':''} ago`):'';
         return`<div class="sq-tl-row"><svg class="sq-tl-ic" viewBox="0 0 24 24" fill="none" stroke="${icn[1]}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${SQI[icn[0]]}"/></svg>
