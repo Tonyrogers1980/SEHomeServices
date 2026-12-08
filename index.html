@@ -55,6 +55,9 @@ body{font-family:'DM Sans',sans-serif;background:var(--navy-900);color:var(--tex
 /* TOPBAR */
 .topbar{background:var(--navy-800);border-bottom:1px solid var(--border);height:52px;display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0;position:sticky;top:0;z-index:50;}
 .topbar-logo{font-family:'DM Mono',monospace;font-size:15px;color:var(--white);}
+.nav-back{width:36px;height:36px;margin-left:-8px;border-radius:8px;background:transparent;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--gold);flex-shrink:0;}
+.nav-back svg{width:22px;height:22px;}
+.nav-back:hover{background:var(--navy-700);}
 .topbar-logo span{color:var(--gold);}
 .topbar-page{font-size:15px;font-weight:600;color:var(--white);flex:1;}
 .topbar-user{font-family:inherit;font-size:13px;font-weight:600;color:var(--text);background:var(--navy-900);border:1px solid var(--border);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;display:flex;align-items:center;gap:6px;flex-shrink:0;}
@@ -1091,6 +1094,7 @@ button.sq-tile{font-family:inherit;color:var(--text);width:100%;display:block;}
 
   <div class="desktop-content">
     <div class="topbar">
+      <button type="button" class="nav-back" id="navBackBtn" onclick="navBack()" title="Back" aria-label="Back" style="display:none"><svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
       <div class="topbar-logo" id="topbarLogo"><img src="logo.png" alt="SE" style="height:28px;width:28px;object-fit:contain;vertical-align:middle;margin-right:6px">clear<span>round</span></div>
       <div class="topbar-page" id="topbarPage"></div>
       <div class="topbar-action" id="topbarAction"></div>
@@ -1618,7 +1622,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='278';
+const BUILD_VERSION='279';
 const BUILD_DATE='15 Nov 2026 14:06';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -2060,7 +2064,7 @@ function launchApp(){
 function consumeDeepLinkConvId(){
   const m=location.hash.match(/#conv=([a-zA-Z0-9-]+)/);
   if(!m)return null;
-  history.replaceState(null,'',location.pathname+location.search);
+  history.replaceState(history.state,'',location.pathname+location.search);
   return m[1];
 }
 function scrollToConvCardWhenReady(convId,attemptsLeft){
@@ -2368,6 +2372,7 @@ function navigate(page){
   if(typeof stReleaseEditor==='function')stReleaseEditor();
   const pages=getPages();
   if(!pages.find(p=>p.id===page))page='round';
+  navRecord({page});
   currentPageId=page;
   document.querySelectorAll('[data-page]').forEach(el=>{
     el.classList.toggle('active',el.dataset.page===page);
@@ -2407,10 +2412,87 @@ function getCurrentPage(){
   return currentPageId;
 }
 
+// ── BACK NAVIGATION ───────────────────────────────────────────────────────────
+// Every screen change (navigate, customer / quote / invoice detail) adds a browser
+// history entry, so the phone's back gesture, the browser back button and the
+// topbar back arrow all return to the previous screen instead of leaving the app.
+// Filters and searches already live in globals (owingFilter, custQuery, ...), so
+// re-rendering the previous screen brings them back; scroll position is saved
+// with each entry and restored once the screen has loaded.
+let navCurrent=null,navDepth=0,navRestoring=false;
+function navScrollEl(){return document.querySelector('.main-scroll');}
+function navKey(r){return r?(r.view?r.view+':'+r.id:'page:'+r.page):'';}
+function navState(route,scroll){return {cr:1,route,depth:navDepth,scroll:scroll||0};}
+function navRecord(route){
+  if(navRestoring){navCurrent=route;return;}
+  try{
+    const sc=navScrollEl();const top=sc?sc.scrollTop:0;
+    if(!navCurrent){
+      // First screen of this load: keep the depth of any entry we were reloaded on
+      const st=history.state;navDepth=(st&&st.cr)?(st.depth||0):0;
+      navCurrent=route;history.replaceState(navState(route,0),'');
+    }else if(navKey(navCurrent)===navKey(route)){
+      // Same screen (refresh, tab switch): update in place, no new entry
+      navCurrent=Object.assign({},navCurrent,route);history.replaceState(navState(navCurrent,top),'');
+    }else{
+      history.replaceState(navState(navCurrent,top),'');
+      navCurrent=route;navDepth++;history.pushState(navState(route,0),'');
+    }
+  }catch(e){navCurrent=route;}
+  navUpdateBackBtn();
+}
+function navUpdateBackBtn(){
+  const b=document.getElementById('navBackBtn');
+  if(b)b.style.display=navDepth>0?'flex':'none';
+}
+function navBack(fallbackPage){
+  if(navDepth>0)history.back();
+  else if(fallbackPage)navigate(fallbackPage);
+}
+function navBackLabel(name){return navDepth>0?'Back':name;}
+function navShow(r){
+  if(!r)return;
+  if(r.view==='customer')return showCustomer(r.id,r.tab);
+  if(r.view==='quote')return showQuote(r.id);
+  if(r.view==='invoice')return showInvoice(r.id);
+  if(r.page==='customers'&&r.id){custSelectedId=r.id;if(r.tab)custTab=r.tab;}
+  return navigate(r.page||'dashboard');
+}
+function navRestoreScroll(top){
+  const sc=navScrollEl();if(!sc)return;
+  let tries=0;
+  const tick=()=>{
+    const mc=document.getElementById('mainContent');
+    const loading=mc&&mc.querySelector(':scope > .loading, #custDetailPane > .loading');
+    if(loading&&tries++<40){setTimeout(tick,100);return;}
+    sc.scrollTop=top||0;
+  };
+  setTimeout(tick,0);
+}
+window.addEventListener('popstate',e=>{
+  if(typeof currentUser==='undefined'||!currentUser)return;
+  // Back with a pop-up open closes the pop-up and stays on this screen
+  const openModal=document.querySelector('.modal-overlay.open');
+  if(openModal&&navCurrent){
+    closeModal(openModal.id);
+    try{history.pushState(navState(navCurrent,(navScrollEl()||{}).scrollTop||0),'');}catch(err){}
+    return;
+  }
+  const st=e.state;
+  if(!st||!st.cr||!st.route)return;
+  navDepth=st.depth||0;
+  navRestoring=true;
+  try{navShow(st.route);}finally{navRestoring=false;}
+  navCurrent=st.route;
+  navUpdateBackBtn();
+  navRestoreScroll(st.scroll);
+});
+
+
 function refreshCurrentPage(){
   const icon=document.getElementById('refreshIcon');
   if(icon)icon.style.animation='spin .6s linear infinite';
-  navigate(getCurrentPage());
+  navShow(navCurrent||{page:getCurrentPage()});
   setTimeout(()=>{if(icon)icon.style.animation='';},600);
 }
 
@@ -5026,10 +5108,11 @@ async function showCustomer(id,tab){
   if(custSplit()){
     // Split view lives on the Customers page - from anywhere else, go there with this customer selected
     if(!document.getElementById('custDetailPane')){custSelectedId=id;if(tab)custTab=tab;navigate('customers');return;}
+    navRecord({page:'customers',id,tab:custTab});
     el=document.getElementById('custDetailPane');
     custSelectedId=id;
     document.querySelectorAll('#customerList .sq-block').forEach(b=>b.classList.toggle('cu-sel',b.dataset.cid===id));
-  }
+  }else navRecord({view:'customer',id,tab:custTab});
   if(!document.getElementById('custHeroId')||document.getElementById('custHeroId').dataset.id!==id)el.innerHTML='<div class="loading"><div class="spinner"></div></div>';
   let c=customers.find(x=>x.id===id);
   try{const [fresh]=await sb(`wc_customers?id=eq.${id}&select=*`);if(fresh){c=fresh;const i=customers.findIndex(x=>x.id===id);if(i>-1)customers[i]=fresh;else customers.push(fresh);}}catch(e){}
@@ -5041,7 +5124,7 @@ async function showCustomer(id,tab){
   const tabs=[['customer','Customer','user'],['finance','Finance','bank'],['messages','Messages','chat']];
   el.innerHTML=`
     <span id="custHeroId" data-id="${id}"></span>
-    <button class="back-btn" onclick="renderCustomers()"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>Customers</button>
+    <button class="back-btn" onclick="navBack('customers')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>${navBackLabel('Customers')}</button>
     <div class="sq-hero">
       <div class="sq-hero-top">
         ${sqAv(c.name,rounds.length?sqColor(rounds[0]):'#33475f',null,'lg')}
@@ -5870,6 +5953,7 @@ function quoteCard(q){
 function sqTl(icn,color,title,detail,onclick){return`<div class="sq-tl-row${onclick?' link':''}" ${onclick?`onclick="${onclick}"`:''}><svg class="sq-tl-ic" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${SQI[icn]}"/></svg><div class="sq-tl-body"><div class="sq-tl-t">${title}</div>${detail?`<div class="sq-tl-d">${detail}</div>`:''}</div></div>`;}
 function sqDt(d){return d?`${fmtShort(String(d).split('T')[0])} · ${sqTime(d)}`:'';}
 async function showQuote(id){
+  navRecord({view:'quote',id});
   const el=document.getElementById('mainContent');
   el.innerHTML='<div class="loading"><div class="spinner"></div></div>';
   let q=quotes.find(x=>x.id===id);
@@ -5885,7 +5969,7 @@ async function showQuote(id){
     :`<button class="sq-btn" onclick="reopenQuote('${q.id}')">Reopen as draft</button>`;
   const item=(t,v)=>v?`<div class="sq-block"><div class="sq-item" style="cursor:default"><div class="sq-item-body"><div class="sq-item-t">${t}</div><div class="sq-item-v" style="white-space:pre-wrap">${esc(v)}</div></div></div></div>`:'';
   el.innerHTML=`
-    <button class="back-btn" onclick="renderQuotes()"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>Quotes</button>
+    <button class="back-btn" onclick="navBack('quotes')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>${navBackLabel('Quotes')}</button>
     <div class="sq-hero">
       <div class="sq-hero-top"><div class="sq-av lg" style="background:${col}">${ic(icn)}</div>
         <div style="min-width:0"><div class="sq-hero-name" ${c.id?`onclick="showCustomer('${c.id}')" style="cursor:pointer"`:''}>${esc(c.name||'Unknown')}</div><div class="sq-hero-addr">${esc(c.address||'')}${c.postcode?', '+esc(c.postcode):''}</div></div>
@@ -6353,6 +6437,7 @@ function invoiceRow(inv,compact){
   </div></div>`;
 }
 async function showInvoice(id){
+  navRecord({view:'invoice',id});
   const el=document.getElementById('mainContent');
   el.innerHTML='<div class="loading"><div class="spinner"></div></div>';
   let inv=invoices.find(x=>x.id===id);
@@ -6369,7 +6454,7 @@ async function showInvoice(id){
   const method={stripe:'Card (Stripe)',cash:'Cash',bank_transfer:'Bank transfer'}[inv.payment_method];
   const item=(t,v,mono)=>v?`<div class="sq-block"><div class="sq-item" style="cursor:default"><div class="sq-item-body"><div class="sq-item-t">${t}</div><div class="sq-item-v"${mono?` style="font-family:'DM Mono',monospace"`:''}>${v}</div></div></div></div>`:'';
   el.innerHTML=`
-    <button class="back-btn" onclick="renderInvoices()"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>Invoices</button>
+    <button class="back-btn" onclick="navBack('invoices')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>${navBackLabel('Invoices')}</button>
     <div class="sq-hero">
       <div class="sq-hero-top"><div class="sq-av lg" style="background:${col}">${ic(icn)}</div>
         <div style="min-width:0"><div class="sq-hero-name" ${c.id?`onclick="showCustomer('${c.id}')" style="cursor:pointer"`:''}>${esc(c.name||'Unknown')}</div><div class="sq-hero-addr">${esc(c.address||'')}${c.postcode?', '+esc(c.postcode):''}</div></div>
