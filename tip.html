@@ -99,14 +99,15 @@
     <button class="go" id="go" disabled>Add tip</button>
     <div class="msg" id="msg"></div>
     <button class="link hidden" id="cancel">Remove my tip</button>
-    <div class="note">The tip is added to your next card payment, taken after your clean is done. All of it goes to your window cleaner.</div>
+    <div class="note" id="note">The tip is added to your next card payment, taken after your clean is done. All of it goes to your window cleaner.</div>
   </div>
   <div id="stop" class="hidden"><p id="stopText"></p></div>
 </div>
 <script>
 const API='https://uetdrzzgydintdscvckn.supabase.co/functions/v1/tip-pledge';
 const t=new URLSearchParams(location.search).get('t')||'';
-let chosen=null;
+let chosen=null,payNow=false; // payNow: no saved card, so the tip is paid now by card through Stripe Checkout
+const PAID=new URLSearchParams(location.search).get('paid');
 const XMAS=new Date().getMonth()===11||new URLSearchParams(location.search).get('xmas')==='1'; // December: Christmas wording and look (back to plain from 1 January)
 if(XMAS){document.body.classList.add('xmas');startSnow();}
 function startSnow(){
@@ -139,6 +140,7 @@ function setPending(p){
   $('cancel').classList.toggle('hidden',!p);
   if(p){$('msg').className='msg ok';$('msg').textContent=(XMAS?'Thank you, and Merry Christmas! A £':'Thank you! A £')+Number(p).toFixed(2)+(XMAS?' Christmas tip':' tip')+' will be added to your next payment.';}
 }
+function goLabel(){return payNow?(XMAS?'Pay Christmas tip by card':'Pay tip by card'):(XMAS?'Add Christmas tip':'Add tip');}
 function pick(v,fromOther){
   chosen=v>0?v:null;
   document.querySelectorAll('.amt').forEach(b=>b.classList.toggle('sel',!fromOther&&Number(b.dataset.v)===v));
@@ -155,9 +157,16 @@ async function post(body){
 $('go').onclick=async()=>{
   if(!chosen)return;
   if(chosen<1||chosen>100){$('msg').className='msg err';$('msg').textContent='Please choose an amount between £1 and £100.';return;}
-  $('go').disabled=true;$('go').textContent='Saving…';
+  $('go').disabled=true;$('go').textContent=payNow?'Opening secure payment…':'Saving…';
+  if(payNow){
+    const p=await post({amount:chosen,pay:true});
+    if(p.ok&&p.url){location.href=p.url;return;}
+    $('go').textContent=goLabel();$('go').disabled=false;
+    $('msg').className='msg err';$('msg').textContent='Sorry, we could not open the payment page. Please try again.';
+    return;
+  }
   const d=await post({amount:chosen});
-  $('go').textContent=XMAS?'Add Christmas tip':'Add tip';
+  $('go').textContent=goLabel();
   if(d.ok){setPending(d.pending);pick(null,false);}
   else{$('msg').className='msg err';$('msg').textContent=d.error==='no_card'?'Tips can only be added to a saved card at the moment. Please message us on WhatsApp.':'Sorry, something went wrong. Please try again.';$('go').disabled=false;}
 };
@@ -176,12 +185,14 @@ $('cancel').onclick=async()=>{
       document.title='Leave a Christmas tip · SE Home Services';
       $('title').textContent=(d.first_name?'Hi '+d.first_name+', l':'L')+'eave a Christmas tip for '+who+'?';
       $('intro').textContent='Merry Christmas from all of us at SE Home Services, and thank you for your support this year.'+(d.cleaner&&d.next_visit?' '+d.cleaner+' is due with you on '+fmtDate(d.next_visit)+'.':'')+' There is no obligation at all.';
-      $('go').textContent='Add Christmas tip';
     }else{
       $('title').textContent=d.first_name?('Hi '+d.first_name+', tip '+who+'?'):'Tip '+who+'?';
       $('intro').textContent=d.cleaner&&d.next_visit?(d.cleaner+' is due with you on '+fmtDate(d.next_visit)+'. Thank you for thinking of them.'):'Thank you for thinking of your window cleaner.';
     }
-    if(!d.card_ready){stop('Tips are added to your saved card payment, and we do not have a card saved for you yet. Please message us on WhatsApp and we will sort it.');return;}
+    if(PAID){stop((XMAS?'Thank you, and Merry Christmas! ':'Thank you! ')+'Your £'+Number(PAID).toFixed(2)+' tip has been paid. All of it goes to '+(d.cleaner||'your window cleaner')+'.');return;}
+    payNow=!d.card_ready;
+    if(payNow)$('note').textContent='You pay by card on a secure Stripe page. All of it goes to your window cleaner.';
+    $('go').textContent=goLabel();
     show('main');
     setPending(d.pending);
   }catch(e){stop('Sorry, something went wrong. Please try again later.');}
