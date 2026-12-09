@@ -1,4 +1,4 @@
-const CACHE = 'clearround-v117';
+const CACHE = 'clearround-v118';
 const PRECACHE = ['/SEHomeServices/', '/SEHomeServices/index.html', '/SEHomeServices/badge.png', '/SEHomeServices/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -19,7 +19,11 @@ self.addEventListener('fetch', e => {
   // browser's ordinary HTTP cache (GitHub Pages sends ~10min max-age), so
   // "network-first" was silently serving a stale disk-cached response instead
   // of actually hitting the network. no-store forces a real round-trip every time.
-  if (e.request.url.includes('index.html') || e.request.url.endsWith('/SEHomeServices/') || e.request.url.endsWith('/SEHomeServices')) {
+  // v1.0.283: every HTML page (tip.html and any future public page), not only index.html, goes network-first.
+  // Before this, tip.html fell into the cache-first branch below, so anyone who had opened ClearRound in the
+  // same browser kept seeing the first copy of the tip page they ever loaded.
+  const isPage = e.request.mode === 'navigate' || /\.html(\?|$)/.test(new URL(e.request.url).pathname + '?');
+  if (isPage || e.request.url.includes('index.html') || e.request.url.endsWith('/SEHomeServices/') || e.request.url.endsWith('/SEHomeServices')) {
     e.respondWith(
       fetch(e.request, { cache: 'no-store' }).then(r => {
         const clone = r.clone();
