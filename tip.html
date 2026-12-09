@@ -53,13 +53,14 @@
 const API='https://uetdrzzgydintdscvckn.supabase.co/functions/v1/tip-pledge';
 const t=new URLSearchParams(location.search).get('t')||'';
 let chosen=null;
+const XMAS=new Date().getMonth()===11; // December: Christmas wording (back to plain from 1 January)
 const $=id=>document.getElementById(id);
 function show(id){['loading','main','stop'].forEach(x=>$(x).classList.toggle('hidden',x!==id));}
 function stop(text){$('stopText').textContent=text;show('stop');}
 function fmtDate(s){return s?new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):'';}
 function setPending(p){
   $('cancel').classList.toggle('hidden',!p);
-  if(p){$('msg').className='msg ok';$('msg').textContent='Thank you! A £'+Number(p).toFixed(2)+' tip will be added to your next payment.';}
+  if(p){$('msg').className='msg ok';$('msg').textContent=(XMAS?'Thank you, and Merry Christmas! A £':'Thank you! A £')+Number(p).toFixed(2)+(XMAS?' Christmas tip':' tip')+' will be added to your next payment.';}
 }
 function pick(v,fromOther){
   chosen=v>0?v:null;
@@ -79,7 +80,7 @@ $('go').onclick=async()=>{
   if(chosen<1||chosen>100){$('msg').className='msg err';$('msg').textContent='Please choose an amount between £1 and £100.';return;}
   $('go').disabled=true;$('go').textContent='Saving…';
   const d=await post({amount:chosen});
-  $('go').textContent='Add tip';
+  $('go').textContent=XMAS?'Add Christmas tip':'Add tip';
   if(d.ok){setPending(d.pending);pick(null,false);}
   else{$('msg').className='msg err';$('msg').textContent=d.error==='no_card'?'Tips can only be added to a saved card at the moment. Please message us on WhatsApp.':'Sorry, something went wrong. Please try again.';$('go').disabled=false;}
 };
@@ -94,8 +95,15 @@ $('cancel').onclick=async()=>{
     const d=await r.json();
     if(!d.ok){stop('We could not find this link. Please message us on WhatsApp.');return;}
     const who=d.cleaner?d.cleaner:'your window cleaner';
-    $('title').textContent=d.first_name?('Hi '+d.first_name+', tip '+who+'?'):'Tip '+who+'?';
-    $('intro').textContent=d.cleaner&&d.next_visit?(d.cleaner+' is due with you on '+fmtDate(d.next_visit)+'. Thank you for thinking of them.'):'Thank you for thinking of your window cleaner.';
+    if(XMAS){
+      document.title='Leave a Christmas tip · SE Home Services';
+      $('title').textContent=(d.first_name?'Hi '+d.first_name+', l':'L')+'eave a Christmas tip for '+who+'?';
+      $('intro').textContent='Merry Christmas from all of us at SE Home Services, and thank you for your support this year.'+(d.cleaner&&d.next_visit?' '+d.cleaner+' is due with you on '+fmtDate(d.next_visit)+'.':'')+' There is no obligation at all.';
+      $('go').textContent='Add Christmas tip';
+    }else{
+      $('title').textContent=d.first_name?('Hi '+d.first_name+', tip '+who+'?'):'Tip '+who+'?';
+      $('intro').textContent=d.cleaner&&d.next_visit?(d.cleaner+' is due with you on '+fmtDate(d.next_visit)+'. Thank you for thinking of them.'):'Thank you for thinking of your window cleaner.';
+    }
     if(!d.card_ready){stop('Tips are added to your saved card payment, and we do not have a card saved for you yet. Please message us on WhatsApp and we will sort it.');return;}
     show('main');
     setPending(d.pending);
