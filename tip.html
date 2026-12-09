@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tip your window cleaner · SE Home Services</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--bg:#050d17;--card:#101f30;--gold:#ffb200;--text:#e8eef5;--muted:#8fa3b8;--border:#1d3349;--ok:#5be584;--err:#ff6b6b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;max-width:420px;width:100%;padding:26px 22px}
+  .logo{display:block;width:84px;margin:0 auto 14px}
+  h1{font-size:21px;margin:0 0 8px;text-align:center}
+  p{color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 16px;text-align:center}
+  .amounts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 12px}
+  .amt{background:transparent;border:1.5px solid var(--border);color:var(--text);border-radius:12px;padding:16px 0;font-size:20px;font-weight:700;cursor:pointer}
+  .amt.sel{border-color:var(--gold);background:rgba(255,178,0,.12);color:var(--gold)}
+  .other{display:flex;align-items:center;gap:8px;border:1.5px solid var(--border);border-radius:12px;padding:0 14px;margin-bottom:18px}
+  .other.sel{border-color:var(--gold)}
+  .other span{font-size:18px;color:var(--muted)}
+  .other input{flex:1;background:transparent;border:0;color:var(--text);font-size:18px;padding:14px 0;outline:none}
+  .go{width:100%;background:var(--gold);color:#1a1200;border:0;border-radius:12px;padding:16px;font-size:17px;font-weight:700;cursor:pointer}
+  .go:disabled{opacity:.5;cursor:default}
+  .note{font-size:13px;color:var(--muted);text-align:center;margin-top:14px;line-height:1.5}
+  .msg{font-size:15px;text-align:center;margin-top:14px}
+  .ok{color:var(--ok)}.err{color:var(--err)}
+  .link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;cursor:pointer;display:block;margin:12px auto 0}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <img class="logo" src="logo.png" alt="SE Home Services">
+  <div id="loading"><p>Loading…</p></div>
+  <div id="main" class="hidden">
+    <h1 id="title">Tip your window cleaner</h1>
+    <p id="intro"></p>
+    <div class="amounts">
+      <button class="amt" data-v="2">£2</button>
+      <button class="amt" data-v="5">£5</button>
+      <button class="amt" data-v="10">£10</button>
+    </div>
+    <label class="other" id="otherWrap"><span>£</span><input id="other" type="number" inputmode="decimal" min="1" max="100" step="0.5" placeholder="Other amount"></label>
+    <button class="go" id="go" disabled>Add tip</button>
+    <div class="msg" id="msg"></div>
+    <button class="link hidden" id="cancel">Remove my tip</button>
+    <div class="note">The tip is added to your next card payment, taken after your clean is done. All of it goes to your window cleaner.</div>
+  </div>
+  <div id="stop" class="hidden"><p id="stopText"></p></div>
+</div>
+<script>
+const API='https://uetdrzzgydintdscvckn.supabase.co/functions/v1/tip-pledge';
+const t=new URLSearchParams(location.search).get('t')||'';
+let chosen=null;
+const $=id=>document.getElementById(id);
+function show(id){['loading','main','stop'].forEach(x=>$(x).classList.toggle('hidden',x!==id));}
+function stop(text){$('stopText').textContent=text;show('stop');}
+function fmtDate(s){return s?new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):'';}
+function setPending(p){
+  $('cancel').classList.toggle('hidden',!p);
+  if(p){$('msg').className='msg ok';$('msg').textContent='Thank you! A £'+Number(p).toFixed(2)+' tip will be added to your next payment.';}
+}
+function pick(v,fromOther){
+  chosen=v>0?v:null;
+  document.querySelectorAll('.amt').forEach(b=>b.classList.toggle('sel',!fromOther&&Number(b.dataset.v)===v));
+  $('otherWrap').classList.toggle('sel',!!fromOther&&!!chosen);
+  if(!fromOther)$('other').value='';
+  $('go').disabled=!chosen;
+}
+document.querySelectorAll('.amt').forEach(b=>b.onclick=()=>pick(Number(b.dataset.v),false));
+$('other').oninput=()=>pick(Number($('other').value),true);
+async function post(body){
+  const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({t},body))});
+  return r.json().catch(()=>({ok:false}));
+}
+$('go').onclick=async()=>{
+  if(!chosen)return;
+  if(chosen<1||chosen>100){$('msg').className='msg err';$('msg').textContent='Please choose an amount between £1 and £100.';return;}
+  $('go').disabled=true;$('go').textContent='Saving…';
+  const d=await post({amount:chosen});
+  $('go').textContent='Add tip';
+  if(d.ok){setPending(d.pending);pick(null,false);}
+  else{$('msg').className='msg err';$('msg').textContent=d.error==='no_card'?'Tips can only be added to a saved card at the moment. Please message us on WhatsApp.':'Sorry, something went wrong. Please try again.';$('go').disabled=false;}
+};
+$('cancel').onclick=async()=>{
+  const d=await post({cancel:true});
+  if(d.ok){$('msg').className='msg';$('msg').textContent='Your tip has been removed.';$('cancel').classList.add('hidden');}
+};
+(async()=>{
+  if(!t){stop('This link is not complete. Please use the link from your message.');return;}
+  try{
+    const r=await fetch(API+'?t='+encodeURIComponent(t));
+    const d=await r.json();
+    if(!d.ok){stop('We could not find this link. Please message us on WhatsApp.');return;}
+    const who=d.cleaner?d.cleaner:'your window cleaner';
+    $('title').textContent=d.first_name?('Hi '+d.first_name+', tip '+who+'?'):'Tip '+who+'?';
+    $('intro').textContent=d.cleaner&&d.next_visit?(d.cleaner+' is due with you on '+fmtDate(d.next_visit)+'. Thank you for thinking of them.'):'Thank you for thinking of your window cleaner.';
+    if(!d.card_ready){stop('Tips are added to your saved card payment, and we do not have a card saved for you yet. Please message us on WhatsApp and we will sort it.');return;}
+    show('main');
+    setPending(d.pending);
+  }catch(e){stop('Sorry, something went wrong. Please try again later.');}
+})();
+</script>
+</body>
+</html>

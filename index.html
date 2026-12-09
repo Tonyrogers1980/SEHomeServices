@@ -1622,8 +1622,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='279';
-const BUILD_DATE='15 Nov 2026 14:06';
+const BUILD_VERSION='280';
+const BUILD_DATE='9 Dec 2026 12:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -4894,11 +4894,12 @@ async function autoInvoiceJob(jobId){
     const [already]=await sb(`wc_invoices?job_id=eq.${jobId}&status=in.(sent,paid)&select=id&limit=1`);
     if(already)return; // never double-invoice a job
     if(eff.autoCharge&&c.stripe_customer_id){
-      const inv=await ensureInvoice(jobId,job.price,job.service_type);
+      const prep=await prepareCardCharge(jobId,job.price,job.service_type);
+      const inv=prep.inv;
       let data={};
       try{
         const res=await fetch(N8N_CHARGE_SAVED_CARD_WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-          stripe_customer_id:c.stripe_customer_id,amount:parseFloat(job.price),invoice_id:inv?.id,description:job.service_type||'Window Cleaning'
+          stripe_customer_id:c.stripe_customer_id,amount:prep.total,invoice_id:inv?.id,description:prep.description
         })});
         data=await res.json().catch(()=>({}));
       }catch(e){data={ok:false,error:'Could not reach the payment service'};}
@@ -4907,7 +4908,10 @@ async function autoInvoiceJob(jobId){
         const reason=chargeFailReason(data);
         await recordChargeFailure(inv?.id,reason);
         showToast((c.name||'Customer')+': charge failed ('+reason+') — still owing','error');
-      }else showToast('Charged '+(c.name||'customer')+' ✓','success');
+      }else{
+        await markTipCharged(prep,jobId);
+        showToast('Charged '+(c.name||'customer')+(prep.tipAmt>0?` incl. £${prep.tipAmt.toFixed(2)} tip`:'')+' ✓','success');
+      }
       return;
     }
     if(!eff.sendOnCompletion)return;
@@ -5187,7 +5191,7 @@ function renderCustomerTab(c){
   if(c.stripe_customer_id)loadPaymentMethod(c.stripe_customer_id);
 }
 // v1.0.266: everything the system sent this customer automatically (agents read the same ledger)
-const TP_LABEL={day_before_reminder:'Day-before reminder',quote_sent:'Quote sent',quote_followup:'Quote follow-up',enquiry_checkin:'Enquiry check-in',invoice_sent:'Invoice sent',overdue_reminder:'Overdue reminder',card_setup_link:'Card setup link',review_request:'Review request',job_rescheduled:'Visit moved',job_cant_attend:'Cannot attend notice',job_confirmed:'Booking confirmed',marketing:'Marketing'};
+const TP_LABEL={day_before_reminder:'Day-before reminder',quote_sent:'Quote sent',quote_followup:'Quote follow-up',enquiry_checkin:'Enquiry check-in',invoice_sent:'Invoice sent',overdue_reminder:'Overdue reminder',card_setup_link:'Card setup link',review_request:'Review request',job_rescheduled:'Visit moved',job_cant_attend:'Cannot attend notice',job_confirmed:'Booking confirmed',marketing:'Marketing',tip_offer:'Tip offer'};
 async function loadCustomerTouchpoints(id){
   const el=document.getElementById('customerTouchpoints'),n=document.getElementById('custTpN');
   if(!el)return;
@@ -5216,8 +5220,58 @@ async function renderFinanceTab(c){
     ${owing.length?`<div class="sq-list">${owing.map(owingRow).join('')}</div>`:`<div class="sq-list">${'<div class="sq-item" style="cursor:default"><div class="sq-item-body"><div class="sq-item-v">Nothing owing ✓</div></div></div>'}</div>`}
     <div class="sq-sec"><span>Invoices<span class="n">${invs.length}</span></span></div>
     ${invs.length?`<div class="sq-list">${invs.map(i=>invoiceRow({...i,wc_customers:c},true)).join('')}</div>`:`<div class="sq-list"><div class="sq-item" style="cursor:default"><div class="sq-item-body"><div class="sq-item-v">No invoices yet</div></div></div></div>`}
+    <div class="sq-sec"><span>Tips<span class="n" id="custTipsN"></span></span></div>
+    <div id="customerTips"><div class="loading"><div class="spinner"></div></div></div>
     <div class="sq-sec"><span>Payment settings</span></div>
     <div class="sq-list"><div class="sq-block"><div class="sq-item" onclick="openEditCustomer('${c.id}')"><div class="sq-item-body"><div class="sq-item-t">How ${esc(c.name.split(' ')[0])} pays</div><div class="sq-item-v">${esc(payerSummary(c))}</div></div>${ic('go','sq-go')}</div></div></div>`;
+  loadCustomerTips(c);
+}
+// v1.0.280: tips. One pending tip per customer, added to the next card charge, 100% to the cleaner on that job.
+async function loadCustomerTips(c){
+  const el=document.getElementById('customerTips'),n=document.getElementById('custTipsN');
+  if(!el)return;
+  let rows=[];
+  try{rows=await sb(`wc_tips?customer_id=eq.${c.id}&status=neq.cancelled&order=created_at.desc&limit=20&select=id,amount,status,source,created_at,charged_at,worker_id`)||[];}catch(e){rows=[];}
+  await loadUsers().catch(()=>{});
+  const pending=rows.find(r=>r.status==='pending');
+  const charged=rows.filter(r=>r.status==='charged');
+  if(n)n.textContent=charged.length?String(charged.length):'';
+  const card=!!c.stripe_customer_id;
+  const who=id=>{const u=(wcUsers||[]).find(x=>x.id===id);return u?String(u.name).split(' ')[0]:'not recorded';};
+  const link=TIP_PAGE_URL+(c.tip_token||'');
+  el.innerHTML=`<div class="sq-list">
+    <div class="sq-block"><div class="sq-item" style="cursor:default"><div class="sq-item-body">
+      <div class="sq-item-t">${pending?`Pending tip £${parseFloat(pending.amount).toFixed(2)}`:'No tip waiting'}</div>
+      <div class="sq-item-v">${pending?`Added to the next card charge · left ${esc(crRel(pending.created_at))}${pending.source==='app'?' (added in ClearRound)':''}`:card?'A tip the customer leaves is added to their next card charge and goes to the cleaner on that visit.':'Tips need a saved card. This customer has no Stripe card, so the tip link will not take a tip.'}</div>
+      <div class="sq-acts" style="padding:10px 0 0">
+        ${card?`<button class="sq-act primary" onclick="setCustomerTip('${c.id}',${pending?parseFloat(pending.amount):0})">${pending?'Change tip':'+ Add tip'}</button>`:''}
+        ${pending?`<button class="sq-act" onclick="cancelCustomerTip('${pending.id}','${c.id}')">Remove tip</button>`:''}
+        ${card&&c.tip_token?`<button class="sq-act" onclick="navigator.clipboard&&navigator.clipboard.writeText('${jsq(link)}');showToast('Tip link copied','success')">🔗 Copy tip link</button>`:''}
+      </div></div></div></div>
+    ${charged.map(r=>`<div class="sq-block"><div class="sq-item" style="cursor:default"><div class="sq-item-body"><div class="sq-item-t">£${parseFloat(r.amount).toFixed(2)} tip charged <span style="opacity:.6;font-weight:400">· ${r.charged_at?esc(fmtShort(String(r.charged_at).split('T')[0])):''}</span></div><div class="sq-item-v">For ${esc(who(r.worker_id))}</div></div></div></div>`).join('')}
+  </div>`;
+}
+async function setCustomerTip(customerId,current){
+  const raw=prompt('Tip amount in £ (added to the next card charge, goes to the cleaner on that visit):',current?String(current):'5');
+  if(raw==null)return;
+  const v=Math.round(parseFloat(String(raw).replace(/[£\s]/g,''))*100)/100;
+  if(!(v>=1&&v<=100)){showToast('Enter an amount between £1 and £100','error');return;}
+  try{
+    await sb(`wc_tips?customer_id=eq.${customerId}&status=eq.pending`,{method:'PATCH',body:JSON.stringify({status:'cancelled',cancelled_at:new Date().toISOString(),note:'replaced in ClearRound'}),prefer:'return=minimal'});
+    await sb('wc_tips',{method:'POST',body:JSON.stringify({business_id:BUSINESS_ID,customer_id:customerId,amount:v,source:'app'}),prefer:'return=minimal'});
+    showToast(`Tip of £${v.toFixed(2)} added`,'success');
+    const c=(customers||[]).find(x=>x.id===customerId);
+    if(c)loadCustomerTips(c);else refreshCurrentPage();
+  }catch(e){showToast(e.message,'error');}
+}
+async function cancelCustomerTip(tipId,customerId){
+  if(!confirm('Remove this tip? It will not be charged.'))return;
+  try{
+    await sb(`wc_tips?id=eq.${tipId}&status=eq.pending`,{method:'PATCH',body:JSON.stringify({status:'cancelled',cancelled_at:new Date().toISOString(),note:'removed in ClearRound'}),prefer:'return=minimal'});
+    showToast('Tip removed','success');
+    const c=(customers||[]).find(x=>x.id===customerId);
+    if(c)loadCustomerTips(c);else refreshCurrentPage();
+  }catch(e){showToast(e.message,'error');}
 }
 function renderMessagesTab(c){
   emailCust=c;
@@ -7043,17 +7097,51 @@ async function syncStripeCards(btn){
   renderCustomers();
 }
 
+// ── TIPS (v1.0.280) ─────────────────────────────────────────────────────────────
+// A customer leaves a tip on tip.html (or Tony adds one on the Finance tab). It sits as ONE pending wc_tips row
+// and is added to the customer's next CARD charge. When that charge succeeds the tip is marked charged and
+// credited 100% to the cleaner assigned to the charged job (Payroll adds it on top of their pay).
+const TIP_PAGE_URL='https://tonyrogers1980.github.io/SEHomeServices/tip.html?t=';
+function tipAddToCharge(base,invTip,pendingTip){
+  // base: invoice amount without any tip already on it. Returns the new total and tip.
+  const b=Math.round((parseFloat(base)||0)*100)/100,t=Math.round((parseFloat(pendingTip)||0)*100)/100;
+  return{total:Math.round((b+t)*100)/100,tip:t,changed:Math.abs((parseFloat(invTip)||0)-t)>0.004};
+}
+async function prepareCardCharge(jobId,amount,serviceType){
+  const [job]=await sb(`wc_jobs?id=eq.${jobId}&select=customer_id,assigned_to`)||[];
+  let tip=null;
+  try{if(job?.customer_id)[tip]=await sb(`wc_tips?customer_id=eq.${job.customer_id}&status=eq.pending&select=id,amount&limit=1`)||[];}catch(e){tip=null;}
+  let inv=await ensureInvoice(jobId,amount,serviceType);
+  const invTip=parseFloat(inv?.tip_amount||0);
+  const base=inv?parseFloat(inv.amount||0)-invTip:parseFloat(amount);
+  const r=tipAddToCharge(base,invTip,tip?tip.amount:0);
+  if(inv&&r.changed){
+    await sb(`wc_invoices?id=eq.${inv.id}`,{method:'PATCH',body:JSON.stringify({amount:r.total,tip_amount:r.tip}),prefer:'return=minimal'});
+    inv={...inv,amount:r.total,tip_amount:r.tip};
+  }
+  const total=inv?parseFloat(inv.amount):r.total;
+  return{inv,tip,job,total,tipAmt:r.tip,description:(serviceType||'Window Cleaning')+(r.tip>0?` + £${r.tip.toFixed(2)} tip`:'')};
+}
+async function markTipCharged(prep,jobId){
+  if(!prep||!prep.tip)return;
+  try{await sb(`wc_tips?id=eq.${prep.tip.id}&status=eq.pending`,{method:'PATCH',body:JSON.stringify({
+    status:'charged',charged_at:new Date().toISOString(),job_id:jobId,worker_id:prep.job?.assigned_to||null,invoice_id:prep.inv?.id||null
+  }),prefer:'return=minimal'});}catch(e){console.warn('tip mark',e);}
+}
+
 async function chargeJobStripe(jobId,customerName,amount,serviceType,email,phone,stripeCustomerId){
   if(stripeCustomerId){
     showToast('Charging saved card…');
     try{
-      const inv=await ensureInvoice(jobId,amount,serviceType);
+      const prep=await prepareCardCharge(jobId,amount,serviceType);
+      const inv=prep.inv;
       const res=await fetch(N8N_CHARGE_SAVED_CARD_WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        stripe_customer_id:stripeCustomerId,amount:parseFloat(amount),invoice_id:inv?.id,description:serviceType||'Window Cleaning'
+        stripe_customer_id:stripeCustomerId,amount:prep.total,invoice_id:inv?.id,description:prep.description
       })});
       const data=await res.json().catch(()=>({}));
       if(data.ok){
-        showToast('Charged ✓','success');
+        await markTipCharged(prep,jobId);
+        showToast(prep.tipAmt>0?`Charged ✓ (incl. £${prep.tipAmt.toFixed(2)} tip)`:'Charged ✓','success');
         refreshCurrentPage();
       }else{
         const reason=chargeFailReason(data);
@@ -7215,7 +7303,19 @@ function pyEarned(plan,row){
     else{const half=plan.half_day_rate==null?full/2:parseFloat(plan.half_day_rate);work=row.full_days*full+row.half_days*half;}
   }
   const cash=plan.deduct_cash?cashG:0;
-  return{work,cash,net:work-cash,missing:!ok};
+  const tips=parseFloat(row.tips||0); // v1.0.280: customer tips go 100% to the cleaner, on top of their pay
+  return{work,cash,tips,net:work-cash+tips,missing:!ok};
+}
+// v1.0.280: attach tips (cr_payroll_tips) to the payroll month rows; a month with tips but no jobs gets an empty row.
+function pyMergeTips(rows,tipRows){
+  const out=rows.map(r=>({...r,tips:0,tip_count:0}));
+  for(const t of tipRows||[]){
+    const mo=String(t.month).slice(0,10);
+    let r=out.find(x=>x.user_id===t.user_id&&String(x.month).slice(0,10)===mo);
+    if(!r){r={user_id:t.user_id,month:mo,jobs:0,gross:0,cash_gross:0,cash_jobs:0,full_days:0,half_days:0,tips:0,tip_count:0};out.push(r);}
+    r.tips=parseFloat(t.tips||0);r.tip_count=t.tip_count||0;
+  }
+  return out;
 }
 function pyPlanText(p){
   if(!p)return'No pay plan set';
@@ -7233,17 +7333,18 @@ async function renderPayroll(){
   el.innerHTML='<div class="loading"><div class="spinner"></div> Loading…</div>';
   if(!payrollMonth)payrollMonth=pyMonthStart(new Date());
   const m=payrollMonth;
-  let rows,plans,recs,costs;
+  let rows,plans,recs,costs,tipRows;
   try{
     await loadUsers();
-    [rows,plans,recs,costs]=await Promise.all([
+    [rows,plans,recs,costs,tipRows]=await Promise.all([
       sb('rpc/cr_payroll_months',{method:'POST',body:'{}'}),
       sb(`wc_pay_plans?business_id=eq.${BUSINESS_ID}&order=effective_from.asc`),
       sb(`wc_pay_records?business_id=eq.${BUSINESS_ID}&order=period.asc,created_at.asc`),
-      sb(`wc_recurring_costs?business_id=eq.${BUSINESS_ID}&order=kind.desc,name.asc`)
+      sb(`wc_recurring_costs?business_id=eq.${BUSINESS_ID}&order=kind.desc,name.asc`),
+      sb('rpc/cr_payroll_tips',{method:'POST',body:'{}'}).catch(()=>[])
     ]);
   }catch(e){el.innerHTML=`<div class="empty"><div class="empty-title">Could not load payroll</div><div class="empty-sub">${esc(e.message)}</div></div>`;return;}
-  rows=rows||[];plans=plans||[];recs=recs||[];
+  rows=pyMergeTips(rows||[],tipRows||[]);plans=plans||[];recs=recs||[];
   costs=costs||[];
   window._py={rows,plans,recs,m,costs};
   const people=wcUsers.filter(u=>u.role!=='owner');
@@ -7335,7 +7436,7 @@ async function renderPayroll(){
         <div><div style="font-size:16px;font-weight:600;color:var(--white)">${esc(u.name)}</div>
         <div style="font-size:12px;color:var(--text-muted)">${esc(pyPlanText(plan))}</div></div>
       </div>
-      ${work}${cashLine}
+      ${work}${cashLine}${(e.tips||0)>0.004?line(`Tips from customers (${row&&row.tip_count||0})`,pyMoney(e.tips),{color:'var(--done)'}):''}
       ${line('Earned this month',pyMoney(e.net),{top:true,bold:true})}
       ${bf}${paid}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
