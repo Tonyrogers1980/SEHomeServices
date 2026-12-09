@@ -1631,8 +1631,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='284';
-const BUILD_DATE='9 Dec 2026 17:50';
+const BUILD_VERSION='285';
+const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -7395,8 +7395,8 @@ function pyEarned(plan,row){
     else{const half=plan.half_day_rate==null?full/2:parseFloat(plan.half_day_rate);work=row.full_days*full+row.half_days*half;}
   }
   const cash=plan.deduct_cash?cashG:0;
-  const tips=parseFloat(row.tips||0); // v1.0.280: customer tips go 100% to the cleaner, on top of their pay
-  return{work,cash,tips,net:work-cash+tips,missing:!ok};
+  const tips=parseFloat(row.tips||0); // customer tips: 100% to the cleaner, paid out separately from pay (v1.0.285), so not in net
+  return{work,cash,tips,net:work-cash,missing:!ok};
 }
 // v1.0.280: attach tips (cr_payroll_tips) to the payroll month rows; a month with tips but no jobs gets an empty row.
 function pyMergeTips(rows,tipRows){
@@ -7436,9 +7436,11 @@ async function renderPayroll(){
       sb('rpc/cr_payroll_tips',{method:'POST',body:'{}'}).catch(()=>[])
     ]);
   }catch(e){el.innerHTML=`<div class="empty"><div class="empty-title">Could not load payroll</div><div class="empty-sub">${esc(e.message)}</div></div>`;return;}
-  rows=pyMergeTips(rows||[],tipRows||[]);plans=plans||[];recs=recs||[];
+  rows=pyMergeTips(rows||[],tipRows||[]);plans=plans||[];
+  // v1.0.285: tip payouts are recorded separately (kind 'tips') and never count against normal pay
+  const allRecs=recs||[];recs=allRecs.filter(x=>(x.kind||'pay')!=='tips');const tipRecs=allRecs.filter(x=>x.kind==='tips');
   costs=costs||[];
-  window._py={rows,plans,recs,m,costs};
+  window._py={rows,plans,recs,tipRecs,m,costs};
   const people=wcUsers.filter(u=>u.role!=='owner');
   const results=people.map(u=>{
     const uRows=rows.filter(r=>r.user_id===u.id);
@@ -7456,11 +7458,13 @@ async function renderPayroll(){
     const paidRecs=recs.filter(x=>x.user_id===u.id&&x.period===m);
     const paidNow=paidRecs.reduce((s,x)=>s+parseFloat(x.amount),0);
     const toPay=e.net+broughtFwd-paidNow;
-    return{u,plan,row,e,broughtFwd,paidRecs,paidNow,toPay,missingPlanMonths};
+    const t=pyTipsFor(rows,tipRecs,u.id,m);
+    return{u,plan,row,e,broughtFwd,paidRecs,paidNow,toPay,missingPlanMonths,t};
   });
-  const hasAnything=r=>r.plan||r.row||r.paidRecs.length||Math.abs(r.broughtFwd)>0.004;
+  const hasAnything=r=>r.plan||r.row||r.paidRecs.length||Math.abs(r.broughtFwd)>0.004||r.t.any;
   const shown=results.filter(hasAnything);
   const totalToPay=shown.reduce((s,r)=>s+Math.max(0,r.toPay),0);
+  const totalTips=shown.reduce((s,r)=>s+Math.max(0,r.t.toPay),0);
   const unassigned=rows.find(r=>!r.user_id&&r.month===m);
   const isFuture=m>pyMonthStart(new Date());
 
@@ -7528,7 +7532,7 @@ async function renderPayroll(){
         <div><div style="font-size:16px;font-weight:600;color:var(--white)">${esc(u.name)}</div>
         <div style="font-size:12px;color:var(--text-muted)">${esc(pyPlanText(plan))}</div></div>
       </div>
-      ${work}${cashLine}${(e.tips||0)>0.004?line(`Tips from customers (${row&&row.tip_count||0})`,pyMoney(e.tips),{color:'var(--done)'}):''}
+      ${work}${cashLine}
       ${line('Earned this month',pyMoney(e.net),{top:true,bold:true})}
       ${bf}${paid}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
@@ -7540,6 +7544,7 @@ async function renderPayroll(){
         <button class="btn btn-primary btn-sm" onclick="openPayRecordModal('${u.id}')">Record payment</button>
         <button class="btn btn-ghost btn-sm" onclick="openPayPlanModal('${u.id}')">Pay plan</button>
       </div>
+      ${pyTipsBlock(r,line)}
       ${history(r)}
     </div>`;
   };
@@ -7561,6 +7566,7 @@ async function renderPayroll(){
     </div>
     <div class="round-summary" style="margin-bottom:14px">
       <div class="round-stat"><div class="round-stat-val" style="font-size:20px;color:var(--gold)">${pyMoney(totalToPay)}</div><div class="round-stat-label">Total to pay out${isFuture?' (future month)':''}</div></div>
+      ${totalTips>0.004||shown.some(r=>r.t.any)?`<div class="round-stat"><div class="round-stat-val" style="font-size:20px;color:var(--done)">${pyMoney(totalTips)}</div><div class="round-stat-label">Tips to pay out</div></div>`:''}
     </div>
     </div>
     ${unassigned?`<div style="background:rgba(255,178,0,.12);border:1.5px solid rgba(255,178,0,.4);border-radius:8px;padding:9px 11px;font-size:12.5px;color:var(--text);margin-bottom:12px">${unassigned.jobs} done job${unassigned.jobs===1?'':'s'} (${pyMoney(unassigned.gross)}) this month have no assignee, so they aren't in anyone's pay. Assign them in Jobs.</div>`:''}
@@ -7648,11 +7654,11 @@ async function toggleCostActive(id,active){
   }catch(e){showToast('Could not update: '+e.message,'error');}
 }
 
-function openPayRecordModal(uid){
+function openPayRecordModal(uid,kind){
   const py=window._py,u=wcUsers.find(x=>x.id===uid);
-  const mth=py.m;
-  // suggested amount = what's still to pay for this person this month
-  openPayModal(`Record payment — ${u?esc(u.name):''}`,`
+  const mth=py.m;const tips=kind==='tips';
+  // suggested amount = what's still to pay for this person this month (pay or tips, kept separate)
+  openPayModal(`${tips?'Record tip payment':'Record payment'} — ${u?esc(u.name):''}`,`
     <div class="field"><label>Pay period</label><input value="${pyMonthLabel(mth)}" disabled></div>
     <div class="field"><label>Amount paid (£) *</label><input id="py-amount" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></div>
     <div class="form-row">
@@ -7660,9 +7666,45 @@ function openPayRecordModal(uid){
       <div class="field"><label>Method</label><select id="py-method"><option>Bank transfer</option><option>Cash</option><option>Other</option></select></div>
     </div>
     <div class="field"><label>Note</label><input id="py-note" placeholder="Optional"></div>
-    <div class="form-actions"><button class="btn btn-ghost" onclick="closeModal('payrollModal')">Cancel</button><button class="btn btn-primary" id="py-save" onclick="savePayRecord('${uid}')">Save payment</button></div>`);
+    <div class="form-actions"><button class="btn btn-ghost" onclick="closeModal('payrollModal')">Cancel</button><button class="btn btn-primary" id="py-save" onclick="savePayRecord('${uid}','${tips?'tips':'pay'}')">${tips?'Save tip payment':'Save payment'}</button></div>`);
   // prefill with the outstanding amount
-  setTimeout(()=>{const t=pyOutstanding(uid);const a=document.getElementById('py-amount');if(a&&t>0.004)a.value=t.toFixed(2);},0);
+  setTimeout(()=>{const t=tips?pyTipsFor(py.rows,py.tipRecs||[],uid,mth).toPay:pyOutstanding(uid);const a=document.getElementById('py-amount');if(a&&t>0.004)a.value=t.toFixed(2);},0);
+}
+// v1.0.285: tips are paid out separately from pay. Running balance per person: tips charged (by month) less tip payouts recorded.
+function pyTipsFor(rows,tipRecs,uid,m){
+  const r=(rows||[]).filter(x=>x.user_id===uid);
+  const before=r.filter(x=>String(x.month).slice(0,10)<m).reduce((s,x)=>s+parseFloat(x.tips||0),0);
+  const cur=r.find(x=>String(x.month).slice(0,10)===m);
+  const tips=cur?parseFloat(cur.tips||0):0,count=cur?(cur.tip_count||0):0;
+  const recs=(tipRecs||[]).filter(x=>x.user_id===uid);
+  const paidBefore=recs.filter(x=>x.period<m).reduce((s,x)=>s+parseFloat(x.amount),0);
+  const paidRecs=recs.filter(x=>x.period===m);
+  const paidNow=paidRecs.reduce((s,x)=>s+parseFloat(x.amount),0);
+  const broughtFwd=before-paidBefore;
+  const toPay=tips+broughtFwd-paidNow;
+  const any=tips>0.004||Math.abs(broughtFwd)>0.004||paidRecs.length>0;
+  return{tips,count,broughtFwd,paidRecs,paidNow,toPay,any};
+}
+function pyTipsBlock(r,line){
+  const t=r.t;if(!t||!t.any)return'';
+  const settled=Math.abs(t.toPay)<0.005,credit=t.toPay<-0.004;
+  const big=settled?'Settled':credit?`${pyMoney(-t.toPay)} overpaid`:pyMoney(t.toPay);
+  const col=settled?'var(--done)':credit?'var(--navy-400)':'var(--done)';
+  const list=t.paidRecs.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-muted);padding:3px 0">
+      <span>${pyMoney(x.amount)} · ${pyDateLabel(x.paid_on)}${x.method?' · '+esc(x.method):''}${x.note?' · '+esc(x.note):''}</span>
+      <button class="btn btn-ghost btn-sm" style="color:var(--danger);padding:2px 8px" onclick="deletePayRecord('${x.id}')">Remove</button></div>`).join('');
+  return`<div style="margin-top:14px;padding:12px;border:1px solid rgba(91,229,132,.35);border-radius:var(--radius-sm);background:rgba(91,229,132,.05)">
+      <div style="font-size:13px;font-weight:600;color:var(--done);margin-bottom:4px">Tips from customers · paid separately</div>
+      ${line(`Tips charged this month (${t.count})`,pyMoney(t.tips))}
+      ${Math.abs(t.broughtFwd)>0.004?line(t.broughtFwd>0?'Tips brought forward (unpaid)':'Tips brought forward (overpaid)',pyMoney(t.broughtFwd)):''}
+      ${t.paidRecs.length?line('Tips paid this month','-'+pyMoney(t.paidNow),{color:'var(--done)'}):''}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+        <span style="font-size:13px;color:var(--text-soft)">Tips to pay out</span>
+        <span style="font-size:19px;font-weight:700;color:${col}">${big}</span>
+      </div>
+      ${list?`<div style="margin-top:6px">${list}</div>`:''}
+      <div style="margin-top:10px"><button class="btn btn-ghost btn-sm" style="border-color:var(--done);color:var(--done)" onclick="openPayRecordModal('${r.u.id}','tips')">Record tip payment</button></div>
+    </div>`;
 }
 function pyOutstanding(uid){
   const py=window._py;if(!py)return 0;
@@ -7677,17 +7719,17 @@ function openPayModal(title,body){
   document.getElementById('payrollModalBody').innerHTML=body;
   document.getElementById('payrollModal').classList.add('open');
 }
-async function savePayRecord(uid){
+async function savePayRecord(uid,kind){
   const amt=parseFloat(document.getElementById('py-amount').value);
   if(!isFinite(amt)||amt<=0){showToast('Enter the amount paid','error');return;}
   const btn=document.getElementById('py-save');btn.disabled=true;
   try{
     await sb('wc_pay_records',{method:'POST',prefer:'return=representation',body:JSON.stringify({
-      business_id:BUSINESS_ID,user_id:uid,period:window._py.m,amount:amt,
+      business_id:BUSINESS_ID,user_id:uid,period:window._py.m,amount:amt,kind:kind==='tips'?'tips':'pay',
       paid_on:document.getElementById('py-date').value||null,
       method:document.getElementById('py-method').value,
       note:document.getElementById('py-note').value.trim()||null})});
-    closeModal('payrollModal');showToast('Payment recorded');renderPayroll();
+    closeModal('payrollModal');showToast(kind==='tips'?'Tip payment recorded':'Payment recorded');renderPayroll();
   }catch(e){btn.disabled=false;showToast('Could not save: '+e.message,'error');}
 }
 async function deletePayRecord(id){
