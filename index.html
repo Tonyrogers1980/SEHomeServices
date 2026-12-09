@@ -1241,6 +1241,15 @@ button.sq-tile{font-family:inherit;color:var(--text);width:100%;display:block;}
   </div>
 </div>
 
+<div class="modal-overlay" id="tipChargeModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <div class="modal-title">Charge tip now</div>
+      <button class="modal-close" onclick="closeModal('tipChargeModal')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div id="tipChargeBody"></div>
+  </div>
+</div>
 <div class="modal-overlay" id="paymentChoiceModal">
   <div class="modal" style="max-width:380px">
     <div class="modal-header">
@@ -1622,8 +1631,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='283';
-const BUILD_DATE='9 Dec 2026 17:20';
+const BUILD_VERSION='284';
+const BUILD_DATE='9 Dec 2026 17:50';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -5244,7 +5253,8 @@ async function loadCustomerTips(c){
       <div class="sq-item-t">${pending?`Pending tip £${parseFloat(pending.amount).toFixed(2)}`:'No tip waiting'}</div>
       <div class="sq-item-v">${pending?`Added to the next card charge · left ${esc(crRel(pending.created_at))}${pending.source==='app'?' (added in ClearRound)':''}`:card?'A tip the customer leaves is added to their next card charge and goes to the cleaner on that visit.':'Tips need a saved card. This customer has no Stripe card, so the tip link will not take a tip.'}</div>
       <div class="sq-acts" style="padding:10px 0 0">
-        ${card?`<button class="sq-act primary" onclick="setCustomerTip('${c.id}',${pending?parseFloat(pending.amount):0})">${pending?'Change tip':'+ Add tip'}</button>`:''}
+        ${card&&pending?`<button class="sq-act green" onclick="openTipCharge('${pending.id}','${c.id}')">💳 Charge tip now</button>`:''}
+        ${card?`<button class="sq-act${pending?'':' primary'}" onclick="setCustomerTip('${c.id}',${pending?parseFloat(pending.amount):0})">${pending?'Change tip':'+ Add tip'}</button>`:''}
         ${pending?`<button class="sq-act" onclick="cancelCustomerTip('${pending.id}','${c.id}')">Remove tip</button>`:''}
         ${card&&c.tip_token?`<button class="sq-act" onclick="navigator.clipboard&&navigator.clipboard.writeText('${jsq(link)}');showToast('Tip link copied','success')">🔗 Copy tip link</button>`:''}
       </div></div></div></div>
@@ -5263,6 +5273,88 @@ async function setCustomerTip(customerId,current){
     const c=(customers||[]).find(x=>x.id===customerId);
     if(c)loadCustomerTips(c);else refreshCurrentPage();
   }catch(e){showToast(e.message,'error');}
+}
+// v1.0.284: charge a pending tip on its own, straight away, from the Finance tab (instead of waiting for the next clean's charge).
+// It gets its own invoice (no job, tip_amount = amount) so it shows in the customer's invoices and never gets mixed up
+// with a job's invoice. If the card is declined the invoice is voided and the tip stays pending.
+let tipChargeCtx=null,tipChargeBusy=false;
+function tipDefaultWorker(lastDone,nextJob){
+  // Who the tip is for: the cleaner on their last completed visit, otherwise the cleaner on their next visit.
+  return (lastDone&&lastDone.assigned_to)||(nextJob&&nextJob.assigned_to)||null;
+}
+async function openTipCharge(tipId,customerId){
+  const body=document.getElementById('tipChargeBody');
+  body.innerHTML='<div class="loading" style="padding:20px"><div class="spinner"></div></div>';
+  document.getElementById('tipChargeModal').classList.add('open');
+  try{
+    const [[tip],[c],[lastDone],[nextJob]]=await Promise.all([
+      sb(`wc_tips?id=eq.${tipId}&status=eq.pending&select=id,amount,customer_id`),
+      sb(`wc_customers?id=eq.${customerId}&select=id,name,stripe_customer_id,stripe_card_brand,stripe_card_last4`),
+      sb(`wc_jobs?customer_id=eq.${customerId}&status=eq.done&order=last_done.desc.nullslast,scheduled_date.desc&limit=1&select=id,assigned_to,last_done,scheduled_date`),
+      sb(`wc_jobs?customer_id=eq.${customerId}&status=eq.scheduled&scheduled_date=gte.${todayStr()}&order=scheduled_date.asc&limit=1&select=id,assigned_to,scheduled_date`),
+      loadUsers().catch(()=>{})
+    ].map(x=>Promise.resolve(x).then(r=>r||[])));
+    if(!tip){body.innerHTML='<div style="padding:16px;color:var(--text-muted)">This tip is no longer pending.</div>';return;}
+    if(!c||!c.stripe_customer_id){body.innerHTML='<div style="padding:16px;color:var(--text-muted)">No saved card for this customer.</div>';return;}
+    const crew=(wcUsers||[]).filter(u=>u.active!==false);
+    const def=tipDefaultWorker(lastDone,nextJob);
+    const amt=parseFloat(tip.amount);
+    const visit=lastDone?`last visit ${fmtShort(String(lastDone.last_done||lastDone.scheduled_date).split('T')[0])}`:(nextJob?`next visit ${fmtShort(nextJob.scheduled_date)}`:'no visits found');
+    tipChargeCtx={tip,c,amt,lastDone,nextJob};
+    body.innerHTML=`<div style="padding:0 16px 16px">
+      <div style="font-size:26px;font-weight:700;color:var(--gold);margin:4px 0 2px">£${amt.toFixed(2)}</div>
+      <div style="font-size:13px;color:var(--text-muted);margin-bottom:14px">${esc(c.name)} · ${esc(c.stripe_card_brand||'Card')}${c.stripe_card_last4?' ••'+esc(c.stripe_card_last4):''}</div>
+      <label style="display:block;font-size:12.5px;color:var(--text-soft);margin-bottom:6px">Tip goes to</label>
+      <select id="tc-worker" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--navy-900);color:var(--text);font-family:inherit;font-size:15px">
+        ${crew.map(u=>`<option value="${u.id}"${u.id===def?' selected':''}>${esc(u.name)}</option>`).join('')}
+      </select>
+      <div style="font-size:12px;color:var(--text-muted);margin:6px 0 16px">Suggested from their ${esc(visit)}. The full amount is added to that person's pay.</div>
+      <button class="btn btn-primary btn-full" id="tc-go" onclick="confirmTipCharge()">Charge £${amt.toFixed(2)} now</button>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:10px;text-align:center">Charged on its own, not added to a clean.</div>
+    </div>`;
+  }catch(e){body.innerHTML=`<div style="padding:16px;color:var(--danger)">${esc(e.message)}</div>`;}
+}
+async function confirmTipCharge(){
+  const ctx=tipChargeCtx;if(!ctx||tipChargeBusy)return;
+  const workerId=document.getElementById('tc-worker')?.value||null;
+  const btn=document.getElementById('tc-go');
+  tipChargeBusy=true;if(btn){btn.disabled=true;btn.textContent='Charging…';}
+  const xmas=new Date().getMonth()===11;
+  const who=((wcUsers||[]).find(u=>u.id===workerId)?.name||'').split(' ')[0];
+  let inv=null;
+  try{
+    [inv]=await sb('wc_invoices?select=*',{method:'POST',body:JSON.stringify({
+      business_id:BUSINESS_ID,customer_id:ctx.c.id,job_id:null,job_date:todayStr(),amount:ctx.amt,tip_amount:ctx.amt,
+      notes:(xmas?'Christmas tip':'Tip')+(who?' for '+who:''),status:'sent',sent_at:new Date().toISOString()
+    }),prefer:'return=representation'});
+    let data={};
+    try{
+      const res=await fetch(N8N_CHARGE_SAVED_CARD_WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        stripe_customer_id:ctx.c.stripe_customer_id,amount:ctx.amt,invoice_id:inv?.id,description:(xmas?'Christmas tip':'Tip')+' for your window cleaner'
+      })});
+      data=await res.json().catch(()=>({}));
+    }catch(e){data={ok:false,error:'Could not reach the payment service'};}
+    if(data.ok){
+      const jobId=(ctx.lastDone&&ctx.lastDone.assigned_to===workerId)?ctx.lastDone.id:((ctx.nextJob&&ctx.nextJob.assigned_to===workerId)?ctx.nextJob.id:null);
+      await sb(`wc_tips?id=eq.${ctx.tip.id}&status=eq.pending`,{method:'PATCH',body:JSON.stringify({
+        status:'charged',charged_at:new Date().toISOString(),worker_id:workerId,invoice_id:inv?.id||null,job_id:jobId,note:'charged on its own from the Finance tab'
+      }),prefer:'return=minimal'});
+      closeModal('tipChargeModal');
+      showToast(`Tip of £${ctx.amt.toFixed(2)} charged ✓`,'success');
+      const c=(customers||[]).find(x=>x.id===ctx.c.id);
+      if(custTab==='finance'&&c)renderFinanceTab(c);else refreshCurrentPage();
+    }else{
+      const reason=chargeFailReason(data);
+      if(inv?.id)await sb(`wc_invoices?id=eq.${inv.id}`,{method:'PATCH',body:JSON.stringify({status:'void',notes:'Tip charge failed: '+reason}),prefer:'return=minimal'}).catch(()=>{});
+      showToast('Tip not charged: '+String(reason).replace(/\.+$/,'')+'. It is still pending.','error');
+      if(btn){btn.disabled=false;btn.textContent=`Charge £${ctx.amt.toFixed(2)} now`;}
+    }
+  }catch(e){
+    if(inv?.id&&inv.status!=='paid')await sb(`wc_invoices?id=eq.${inv.id}&status=eq.sent`,{method:'PATCH',body:JSON.stringify({status:'void',notes:'Tip charge error: '+e.message}),prefer:'return=minimal'}).catch(()=>{});
+    showToast('Failed: '+e.message,'error');
+    if(btn){btn.disabled=false;btn.textContent=`Charge £${ctx.amt.toFixed(2)} now`;}
+  }
+  tipChargeBusy=false;
 }
 async function cancelCustomerTip(tipId,customerId){
   if(!confirm('Remove this tip? It will not be charged.'))return;
