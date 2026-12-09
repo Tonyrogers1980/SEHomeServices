@@ -1631,7 +1631,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='286';
+const BUILD_VERSION='287';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -5288,7 +5288,7 @@ async function openTipCharge(tipId,customerId){
   document.getElementById('tipChargeModal').classList.add('open');
   try{
     const [[tip],[c],[lastDone],[nextJob]]=await Promise.all([
-      sb(`wc_tips?id=eq.${tipId}&status=eq.pending&select=id,amount,customer_id`),
+      sb(`wc_tips?id=eq.${tipId}&status=eq.pending&select=id,amount,customer_id,recipient_id,for_team`),
       sb(`wc_customers?id=eq.${customerId}&select=id,name,stripe_customer_id,stripe_card_brand,stripe_card_last4`),
       sb(`wc_jobs?customer_id=eq.${customerId}&status=eq.done&order=last_done.desc.nullslast,scheduled_date.desc&limit=1&select=id,assigned_to,last_done,scheduled_date`),
       sb(`wc_jobs?customer_id=eq.${customerId}&status=eq.scheduled&scheduled_date=gte.${todayStr()}&order=scheduled_date.asc&limit=1&select=id,assigned_to,scheduled_date`),
@@ -5296,8 +5296,9 @@ async function openTipCharge(tipId,customerId){
     ].map(x=>Promise.resolve(x).then(r=>r||[])));
     if(!tip){body.innerHTML='<div style="padding:16px;color:var(--text-muted)">This tip is no longer pending.</div>';return;}
     if(!c||!c.stripe_customer_id){body.innerHTML='<div style="padding:16px;color:var(--text-muted)">No saved card for this customer.</div>';return;}
-    const crew=(wcUsers||[]).filter(u=>u.active!==false);
-    const def=tipDefaultWorker(lastDone,nextJob);
+    const crew=await sb('wc_users?tip_team=eq.true&active=eq.true&order=name.asc&select=id,name').catch(()=>[])||[]; // Danny and Tony (Phil has left)
+    let def=tip.for_team?'team':(tip.recipient_id||tipDefaultWorker(lastDone,nextJob));
+    if(def!=='team'&&!crew.some(u=>u.id===def))def='team';
     const amt=parseFloat(tip.amount);
     const visit=lastDone?`last visit ${fmtShort(String(lastDone.last_done||lastDone.scheduled_date).split('T')[0])}`:(nextJob?`next visit ${fmtShort(nextJob.scheduled_date)}`:'no visits found');
     tipChargeCtx={tip,c,amt,lastDone,nextJob};
@@ -5307,8 +5308,9 @@ async function openTipCharge(tipId,customerId){
       <label style="display:block;font-size:12.5px;color:var(--text-soft);margin-bottom:6px">Tip goes to</label>
       <select id="tc-worker" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--navy-900);color:var(--text);font-family:inherit;font-size:15px">
         ${crew.map(u=>`<option value="${u.id}"${u.id===def?' selected':''}>${esc(u.name)}</option>`).join('')}
+        <option value="team"${def==='team'?' selected':''}>The whole team (split equally)</option>
       </select>
-      <div style="font-size:12px;color:var(--text-muted);margin:6px 0 16px">Suggested from their ${esc(visit)}. The full amount is added to that person's pay.</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:6px 0 16px">${tip.for_team||tip.recipient_id?'Chosen by the customer.':'Suggested from their '+esc(visit)+'.'} Tips are paid out separately from pay.</div>
       <button class="btn btn-primary btn-full" id="tc-go" onclick="confirmTipCharge()">Charge £${amt.toFixed(2)} now</button>
       <div style="font-size:12px;color:var(--text-muted);margin-top:10px;text-align:center">Charged on its own, not added to a clean.</div>
     </div>`;
@@ -5316,11 +5318,12 @@ async function openTipCharge(tipId,customerId){
 }
 async function confirmTipCharge(){
   const ctx=tipChargeCtx;if(!ctx||tipChargeBusy)return;
-  const workerId=document.getElementById('tc-worker')?.value||null;
+  const sel=document.getElementById('tc-worker')?.value||null;
+  const forTeam=sel==='team',workerId=forTeam?null:sel;
   const btn=document.getElementById('tc-go');
   tipChargeBusy=true;if(btn){btn.disabled=true;btn.textContent='Charging…';}
   const xmas=new Date().getMonth()===11;
-  const who=((wcUsers||[]).find(u=>u.id===workerId)?.name||'').split(' ')[0];
+  const who=forTeam?'the team':((document.querySelector('#tc-worker option:checked')?.textContent)||'').split(' ')[0];
   let inv=null;
   try{
     [inv]=await sb('wc_invoices?select=*',{method:'POST',body:JSON.stringify({
@@ -5337,7 +5340,7 @@ async function confirmTipCharge(){
     if(data.ok){
       const jobId=(ctx.lastDone&&ctx.lastDone.assigned_to===workerId)?ctx.lastDone.id:((ctx.nextJob&&ctx.nextJob.assigned_to===workerId)?ctx.nextJob.id:null);
       await sb(`wc_tips?id=eq.${ctx.tip.id}&status=eq.pending`,{method:'PATCH',body:JSON.stringify({
-        status:'charged',charged_at:new Date().toISOString(),worker_id:workerId,invoice_id:inv?.id||null,job_id:jobId,note:'charged on its own from the Finance tab'
+        status:'charged',charged_at:new Date().toISOString(),worker_id:workerId,for_team:forTeam,recipient_id:workerId||ctx.tip.recipient_id||null,invoice_id:inv?.id||null,job_id:jobId,note:'charged on its own from the Finance tab'
       }),prefer:'return=minimal'});
       closeModal('tipChargeModal');
       showToast(`Tip of £${ctx.amt.toFixed(2)} charged ✓`,'success');
@@ -7202,7 +7205,7 @@ function tipAddToCharge(base,invTip,pendingTip){
 async function prepareCardCharge(jobId,amount,serviceType){
   const [job]=await sb(`wc_jobs?id=eq.${jobId}&select=customer_id,assigned_to`)||[];
   let tip=null;
-  try{if(job?.customer_id)[tip]=await sb(`wc_tips?customer_id=eq.${job.customer_id}&status=eq.pending&select=id,amount&limit=1`)||[];}catch(e){tip=null;}
+  try{if(job?.customer_id)[tip]=await sb(`wc_tips?customer_id=eq.${job.customer_id}&status=eq.pending&select=id,amount,recipient_id,for_team&limit=1`)||[];}catch(e){tip=null;}
   let inv=await ensureInvoice(jobId,amount,serviceType);
   const invTip=parseFloat(inv?.tip_amount||0);
   const base=inv?parseFloat(inv.amount||0)-invTip:parseFloat(amount);
@@ -7214,10 +7217,12 @@ async function prepareCardCharge(jobId,amount,serviceType){
   const total=inv?parseFloat(inv.amount):r.total;
   return{inv,tip,job,total,tipAmt:r.tip,description:(serviceType||'Window Cleaning')+(r.tip>0?` + £${r.tip.toFixed(2)} tip`:'')};
 }
+function tipWorkerFor(tip,assignee){if(!tip)return assignee||null;if(tip.for_team)return null;return tip.recipient_id||assignee||null;}
 async function markTipCharged(prep,jobId){
   if(!prep||!prep.tip)return;
   try{await sb(`wc_tips?id=eq.${prep.tip.id}&status=eq.pending`,{method:'PATCH',body:JSON.stringify({
-    status:'charged',charged_at:new Date().toISOString(),job_id:jobId,worker_id:prep.job?.assigned_to||null,invoice_id:prep.inv?.id||null
+    // v1.0.287: the customer chose who the tip is for (a person, or the whole team: Payroll splits team tips equally)
+    status:'charged',charged_at:new Date().toISOString(),job_id:jobId,worker_id:tipWorkerFor(prep.tip,prep.job?.assigned_to),invoice_id:prep.inv?.id||null
   }),prefer:'return=minimal'});}catch(e){console.warn('tip mark',e);}
 }
 
