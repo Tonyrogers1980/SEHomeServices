@@ -610,6 +610,9 @@ button.sq-tile{font-family:inherit;color:var(--text);width:100%;display:block;}
 .cr-hb-s{flex:0 0 120px;text-align:right;font-size:12px;color:#8a9bb0;white-space:nowrap;}.cr-hb-s.ok{color:#5be584;}
 .cr-feed{display:flex;align-items:baseline;gap:14px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);flex-wrap:wrap;}
 .cr-dr{padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}.cr-dr-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.cr-dr-l{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#8a9bb0;margin-top:6px}.cr-dr-b{font-size:14px;line-height:1.45;color:#e6ecf3;white-space:pre-wrap}
+.fb-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}.fb-chip{background:transparent;color:#c9d4e0;border:1px solid rgba(255,255,255,.18);border-radius:999px;min-height:34px;padding:0 12px;font-size:13px;cursor:pointer}.fb-chip.on{background:rgba(255,178,0,.16);border-color:#ffb200;color:#ffb200}
+.fb-card{border-top:none;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;margin-top:10px;background:#0b141e}.fb-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.fb-form textarea,.fb-form input,.fb-form select{width:100%;box-sizing:border-box;margin-top:4px}.fb-k{border:1px dashed rgba(0,224,207,.4);border-radius:10px;padding:8px 10px;margin-top:8px}
+.gl-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.gl-pct{font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;font-weight:600}.gl-lane{padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}.gl-item{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:14px}.gl-ic{flex:0 0 20px;font-weight:700;text-align:center}.gl-ic.y{color:#5be584}.gl-ic.n{color:#8a9bb0}.gl-d{color:#8a9bb0;font-size:12.5px}
 .cr-f-t{flex:0 0 52px;font-size:13px;color:#8a9bb0;}.cr-f-a{flex:0 0 108px;font-size:13px;font-weight:500;}.cr-f-x{flex:1 1 260px;font-size:14.5px;}.cr-f-tag{font-size:12px;padding:3px 10px;border-radius:999px;}
 @media (prefers-reduced-motion:reduce){.cr-ping{animation:none}}
 /* ═══ v1.0.254 — dashboard redesign ═══ */
@@ -1632,7 +1635,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='289';
+const BUILD_VERSION='290';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -2057,7 +2060,7 @@ function launchApp(){
   document.body.classList.toggle('dan-ok',!crIsEmployee());
   try{if(!crIsEmployee()&&window.innerWidth>=1180&&localStorage.getItem('cr_dan_open')==='1')danToggle(true);}catch(e){}
   setTimeout(sweepUnbilledJobs,4000);
-  setTimeout(knowPopupCheck,3500);
+  setTimeout(needsPopupCheck,3500);
   const deepLinkConvId=consumeDeepLinkConvId();
   if(deepLinkConvId){
     convTab='allActive';
@@ -3632,10 +3635,11 @@ async function reopenClosedConv(id){
   renderControlRoom();
 }
 function draftLabelHtml(d){
-  const cur=(d.payload||{}).tony_label;
+  const p=d.payload||{},cur=p.tony_label;
   const L=[['send_as_is','Send as is'],['minor_edit','Minor edit'],['rewritten','Rewrite'],['wrong','Wrong']];
-  if(cur){const n=(L.find(x=>x[0]===cur)||[0,cur])[1];return '<div class="cr-need-s">You marked this: <b>'+esc(n)+'</b> <a href="#" onclick="event.preventDefault();labelAgentDraft('+d.id+',null)">change</a></div>';}
-  return '<div class="cr-dr-l">Would you have sent it?</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+L.map(x=>'<button class="btn btn-ghost btn-sm" onclick="labelAgentDraft('+d.id+',\''+x[0]+'\')">'+x[1]+'</button>').join('')+'</div>';
+  if(cur){const n=(L.find(x=>x[0]===cur)||[0,cur])[1];return '<div class="cr-need-s">You marked this: <b>'+esc(n)+'</b>'+(p.tony_reason?' · '+esc(p.tony_reason):'')+' <a href="#" onclick="event.preventDefault();labelAgentDraft('+d.id+',null)">change</a></div>';}
+  if(p.tony_skipped)return '<div class="cr-need-s">Skipped</div>';
+  return '<div class="cr-need-s">Waiting for your feedback at the top of this page</div>';
 }
 async function labelAgentDraft(id,label){
   if(!label){const v=prompt('send_as_is, minor_edit, rewritten or wrong');if(!v)return;label=v.trim();}
@@ -3767,6 +3771,265 @@ async function knowReviewHtml(soft){
   const open=gaps.filter(g=>!g.answered_card&&!g.dismissed).length;
   return head+'<div class="cr-dr-b" style="margin-bottom:8px">'+esc(p.summary||'')+'</div><div class="cr-need-s" style="margin-bottom:6px">'+esc(String(p.handed_total||0))+' of '+esc(String(p.drafts_total||0))+' drafts were handed to you. '+(open?open+' gap'+(open===1?'':'s')+' open.':'All dealt with.')+'</div>'+gaps.map(gapHtml).join('')+'</section>';
 }
+// v1.0.290: Your feedback queue (shadow drafts, rule cards, weekly review gaps) and Progress to live
+let fbDrafts=[],fbFilter='all',fbShown=10;
+const FB_AGENT={sales:['Sales','#7aa2ff'],customer_service:['Customer Service','#00e0cf'],front_desk:['Front Desk','#b18bff']};
+const FB_LABEL={send_as_is:'Send as is',minor_edit:'Minor edit',rewritten:'Rewrite',wrong:'Wrong'};
+const FB_AREA={faq:'Customer questions',replies:'How to reply',services:'Services',scheduling:'Visits and scheduling',billing:'Billing and payments',customer:'Customer handling',access:'Access',comms:'Messages we send'};
+function fbClip(t,n){t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n)+'…':t;}
+function fbTag(t,bg,fg){return '<span class="cr-f-tag" style="background:'+bg+';color:'+fg+'">'+t+'</span>';}
+function fbOpenGaps(){
+  const g=(crReview&&crReview.payload&&crReview.payload.gaps)||[];
+  return g.map((x,i)=>({g:x,i})).filter(o=>!o.g.answered_card&&!o.g.dismissed);
+}
+function fbCounts(){
+  const c={all:0,knowledge:crKnow.length+fbOpenGaps().length,sales:0,customer_service:0,front_desk:0};
+  fbDrafts.forEach(d=>{if(c[d.agent]!=null)c[d.agent]++;});
+  c.all=c.knowledge+fbDrafts.length;
+  return c;
+}
+function fbDraftHtml(d){
+  const p=d.payload||{},a=FB_AGENT[d.agent]||[d.agent,'#8a9bb0'],id=d.id;
+  const flag=p.no_reply_needed?fbTag('no reply needed','rgba(138,155,176,.16)','#8a9bb0')
+    :p.hand_to_sales?fbTag('would pass to Sales','rgba(255,178,0,.14)','#ffb200')
+    :p.escalate?fbTag('would hand to Tony'+(p.reason_code?' · '+esc(p.reason_code):''),'rgba(255,178,0,.14)','#ffb200')
+    :p.would_send_quote?fbTag('would send quote','rgba(0,224,207,.14)','#00e0cf'):fbTag('would reply','rgba(0,224,207,.14)','#00e0cf');
+  const c=p.checks||{};
+  const failed=(Array.isArray(p.checks_failed)&&p.checks_failed.length)?p.checks_failed.join(', '):(c.prices_ok===false||c.frequencies_ok===false)?'price or frequency':'';
+  const bad=failed?fbTag('check failed: '+esc(failed),'rgba(255,90,90,.16)','#ff5a5a'):'';
+  const act=d.actual;
+  const sent=act?'<div class="cr-dr-l">Actually sent by '+(act.by==='human'?'Tony':'Jarvis')+'</div><div class="cr-dr-b">'+esc(fbClip(act.text,400))+'</div>':'<div class="cr-dr-l">Actually sent</div><div class="cr-need-s">Nothing sent after this message</div>';
+  return '<div class="cr-dr fb-card" id="fb-d-'+id+'"><div class="cr-dr-h">'+fbTag(esc(a[0]),'rgba(255,255,255,.07)',a[1])+'<b>'+esc(d.who||'Customer')+'</b>'+flag+bad+'<span class="cr-need-s">'+esc(crRel(d.created_at))+'</span></div>'
+    +'<div class="cr-dr-l">Customer said</div><div class="cr-dr-b">'+esc(d.inbound?fbClip(d.inbound,400):'(message not found)')+'</div>'
+    +'<div class="cr-dr-l">'+esc(a[0])+' draft'+(p.confidence!=null?' · confidence '+Math.round(p.confidence*100)+'%':'')+'</div><div class="cr-dr-b">'+(p.no_reply_needed?'<i>No reply needed</i>':esc(p.reply||''))+'</div>'
+    +(p.escalate&&p.escalate_reason?'<div class="cr-need-s">Reason: '+esc(fbClip(p.escalate_reason,220))+'</div>':'')
+    +(p.suggested_for_tony?'<div class="cr-need-s">Suggested for you: '+esc(fbClip(p.suggested_for_tony,300))+'</div>':'')
+    +sent
+    +'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="fbSave('+id+',\'send_as_is\')">Send as is</button>'
+    +'<button class="btn btn-ghost btn-sm" onclick="fbMode('+id+',\'minor_edit\')">Minor edit</button>'
+    +'<button class="btn btn-ghost btn-sm" onclick="fbMode('+id+',\'rewritten\')">Rewrite</button>'
+    +'<button class="btn btn-ghost btn-sm" onclick="fbMode('+id+',\'wrong\')">Wrong</button>'
+    +'<button class="btn btn-ghost btn-sm" onclick="fbMode('+id+',\'send_as_is\',true)">+ Knowledge</button>'
+    +'<button class="btn btn-ghost btn-sm" onclick="fbSave('+id+',\'skip\')">Skip</button></div>'
+    +'<div id="fb-x-'+id+'"></div></div>';
+}
+function fbAreaSelect(elId){
+  return '<select id="'+elId+'">'+Object.keys(FB_AREA).map(k=>'<option value="'+k+'">'+esc(FB_AREA[k])+'</option>').join('')+'</select>';
+}
+function fbKnowFields(pre){
+  return '<div class="cr-dr-l">Title</div><input id="'+pre+'-kt" maxlength="120" placeholder="e.g. Arrival times">'
+    +'<div class="cr-dr-l">Area</div>'+fbAreaSelect(pre+'-ka')
+    +'<div class="cr-dr-l">What the agents should know or do</div><textarea id="'+pre+'-kx" rows="3" maxlength="800" placeholder="In a sentence or two. No prices (the quote engine owns them)."></textarea>'
+    +'<div class="cr-need-s">Saved straight away as a rule. The agents use it from their next draft (drafts are never sent).</div>';
+}
+function fbMode(id,label,know){
+  const box=document.getElementById('fb-x-'+id);if(!box)return;
+  const need=label==='rewritten'||label==='wrong';
+  const why=label==='minor_edit'?'What would you change? (optional)':need?'Exactly why is it wrong? (required)':'Anything to note? (optional)';
+  box.innerHTML='<div class="fb-form" style="margin-top:10px">'
+    +'<div class="cr-dr-l">Your verdict</div><select id="fb-l-'+id+'">'+Object.keys(FB_LABEL).map(k=>'<option value="'+k+'"'+(k===label?' selected':'')+'>'+esc(FB_LABEL[k])+'</option>').join('')+'</select>'
+    +'<div class="cr-dr-l">'+why+'</div><textarea id="fb-r-'+id+'" rows="3" maxlength="1000"></textarea>'
+    +'<div class="cr-dr-l">What should it have said? (optional)</div><textarea id="fb-b-'+id+'" rows="3" maxlength="1600"></textarea>'
+    +'<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="fb-kc-'+id+'" style="width:auto;margin:0" onchange="document.getElementById(\'fb-k-'+id+'\').style.display=this.checked?\'block\':\'none\'"'+(know?' checked':'')+'> Add knowledge for the agents</label>'
+    +'<div class="fb-k" id="fb-k-'+id+'" style="display:'+(know?'block':'none')+'">'+fbKnowFields('fb-'+id)+'</div>'
+    +'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="fbSave('+id+')">Save</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'fb-x-'+id+'\').innerHTML=\'\'">Cancel</button></div></div>';
+  const t=document.getElementById(know?'fb-'+id+'-kt':'fb-r-'+id);if(t)t.focus();
+}
+function fbVal(elId){const e=document.getElementById(elId);return e?String(e.value||'').trim():'';}
+async function fbSave(id,quick){
+  const label=quick||fbVal('fb-l-'+id);
+  const body={p_token:crToken(),p_proposal:id,p_label:label};
+  if(!quick){
+    body.p_reason=fbVal('fb-r-'+id)||null;body.p_better=fbVal('fb-b-'+id)||null;
+    if((label==='rewritten'||label==='wrong')&&!body.p_reason){showToast('Say exactly why it is wrong','error');return;}
+    const kc=document.getElementById('fb-kc-'+id);
+    if(kc&&kc.checked){
+      body.p_k_text=fbVal('fb-'+id+'-kx');body.p_k_title=fbVal('fb-'+id+'-kt')||null;body.p_k_area=fbVal('fb-'+id+'-ka')||null;
+      if(!body.p_k_text){showToast('Write the knowledge, or untick the box','error');return;}
+    }
+  }
+  try{
+    const r=await sb('rpc/cr_draft_feedback',{method:'POST',body:JSON.stringify(body)});
+    if(!r||!r.ok){showToast((r&&r.error)||'Could not save','error');return;}
+    showToast(label==='skip'?'Skipped':r.knowledge_key?'Saved, and the knowledge is live for the agents':'Saved','success');
+  }catch(e){showToast(e.message,'error');return;}
+  fbDrafts=fbDrafts.filter(d=>d.id!==id);
+  fbRefresh();
+}
+function fbListHtml(){
+  const f=fbFilter,parts=[];
+  if(f==='all'||f==='knowledge'){
+    crKnow.forEach(c=>parts.push(knowCardHtml(c).replace('class="cr-dr"','class="cr-dr fb-card"')));
+    const og=fbOpenGaps();
+    if(og.length)parts.push('<div class="cr-need-s" style="margin-top:10px">From the weekly review'+(crReview&&crReview.created_at?' of '+esc(new Date(crReview.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})):'')+(crReview&&crReview.payload&&crReview.payload.summary?': '+esc(fbClip(crReview.payload.summary,300)):'')+'</div>');
+    og.forEach(o=>parts.push(gapHtml(o.g,o.i).replace('class="cr-dr"','class="cr-dr fb-card"')));
+  }
+  const ds=fbDrafts.filter(d=>f==='all'||d.agent===f);
+  if(f!=='knowledge'){
+    ds.slice(0,fbShown).forEach(d=>parts.push(fbDraftHtml(d)));
+    if(ds.length>fbShown)parts.push('<button class="cr-btn" onclick="fbShown+=10;fbRefresh()">Show 10 more ('+(ds.length-fbShown)+' left)</button>');
+  }
+  if(!parts.length)return '<div class="cr-need-s" style="color:#5be584;margin-top:6px">✓ Nothing waiting. New drafts and questions appear here.</div>';
+  return parts.join('');
+}
+function fbHtml(st){
+  const c=fbCounts();
+  const chip=(k,l)=>'<button class="fb-chip'+(fbFilter===k?' on':'')+'" onclick="fbFilter=\''+k+'\';fbShown=10;fbRefresh()">'+l+' '+c[k]+'</button>';
+  const old=fbDrafts.filter(d=>Date.now()-new Date(d.created_at).getTime()>14*86400000).length;
+  return '<div class="cr-th"><h2'+(c.all?' style="color:#f0b429"':'')+'>Your feedback</h2><span>'+(c.all?c.all+' waiting. Each one disappears once done.':'All done')+'</span></div>'
+    +knowSwitchHtml(st)
+    +'<div class="fb-chips">'+chip('all','All')+chip('knowledge','Knowledge')+chip('sales','Sales')+chip('customer_service','Customer Service')+chip('front_desk','Front Desk')
+    +'<button class="fb-chip" onclick="fbAddOpen()">+ Add knowledge</button></div>'
+    +'<div id="fb-add"></div>'
+    +(old?'<div class="cr-need-s">'+old+' draft'+(old===1?' is':'s are')+' over 14 days old. <a href="#" onclick="event.preventDefault();fbSkipOld()">Skip them</a></div>':'')
+    +'<div id="fb-list">'+fbListHtml()+'</div>';
+}
+let fbLearnState=null;
+async function feedbackQueueHtml(soft){
+  const tok=crToken(),post=fn=>soft(sb('rpc/'+fn,{method:'POST',body:JSON.stringify({p_token:tok})}));
+  const [q,k,st,rv]=await Promise.all([post('cr_feedback_queue'),post('cr_knowledge_cards'),post('cr_learned_rules_state'),post('cr_knowledge_review')]);
+  fbDrafts=(q&&q.ok&&q.drafts)||[];
+  crKnow=(k&&k.ok&&k.cards)||[];
+  crReview=(rv&&rv.ok&&rv.review)||null;
+  fbLearnState=st;
+  if(!q||!q.ok)return '<section class="cr-tile" id="cr-feedback"><div class="cr-th"><h2>Your feedback</h2></div><div class="cr-need-s">Could not load the drafts waiting for feedback.</div></section>';
+  return '<section class="cr-tile" id="cr-feedback">'+fbHtml(st)+'</section>';
+}
+function fbRefresh(){
+  const el=document.getElementById('cr-feedback');if(el)el.innerHTML=fbHtml(fbLearnState);
+  goLiveRefresh();
+}
+function fbAddOpen(){
+  const box=document.getElementById('fb-add');if(!box)return;
+  box.innerHTML='<div class="fb-k fb-form">'+fbKnowFields('fba')
+    +'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="fbAddSave()">Save knowledge</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'fb-add\').innerHTML=\'\'">Cancel</button></div></div>';
+  const t=document.getElementById('fba-kt');if(t)t.focus();
+}
+async function fbAddSave(){
+  const text=fbVal('fba-kx');if(!text){showToast('Write the knowledge first','error');return;}
+  try{
+    const r=await sb('rpc/cr_add_knowledge',{method:'POST',body:JSON.stringify({p_token:crToken(),p_title:fbVal('fba-kt')||null,p_area:fbVal('fba-ka')||null,p_text:text})});
+    if(!r||!r.ok){showToast((r&&r.error)||'Could not save','error');return;}
+    showToast('Knowledge saved. The agents use it from their next draft.','success');
+    const b=document.getElementById('fb-add');if(b)b.innerHTML='';
+  }catch(e){showToast(e.message,'error');}
+}
+async function fbSkipOld(){
+  if(!confirm('Skip every draft over 14 days old? They will not count towards the go-live checks.'))return;
+  try{
+    const r=await sb('rpc/cr_skip_old_drafts',{method:'POST',body:JSON.stringify({p_token:crToken(),p_days:14})});
+    if(!r||!r.ok){showToast((r&&r.error)||'Could not skip','error');return;}
+    showToast(r.skipped+' skipped','success');
+  }catch(e){showToast(e.message,'error');return;}
+  const cut=Date.now()-14*86400000;
+  fbDrafts=fbDrafts.filter(d=>new Date(d.created_at).getTime()>=cut);
+  fbRefresh();
+}
+// Progress to live: gates of the go-live plan, checked in the database (cr_go_live_progress)
+function goLiveCalc(g,lane){
+  const items=(g.foundations||[]).concat(lane.checks||[]);
+  const met=items.filter(x=>x.met).length;
+  return {items,met,total:items.length,pct:items.length?Math.round(met/items.length*100):0};
+}
+function goLiveItem(x){
+  return '<div class="gl-item"><span class="gl-ic '+(x.met?'y':'n')+'">'+(x.met?'✓':'○')+'</span><div><div>'+esc(x.label)+'</div><div class="gl-d">'+esc(x.detail||'')+'</div>'
+    +(x.progress!=null&&!x.met?'<div class="cr-bar" style="margin-top:4px;max-width:220px"><i style="width:'+Math.round(x.progress*100)+'%"></i></div>':'')+'</div></div>';
+}
+function goLiveBody(g){
+  if(!g||!g.ok)return '<div class="cr-th"><h2>Progress to live</h2></div><div class="cr-need-s">Could not load the go-live checks.</div>';
+  const lanes=g.lanes||[];
+  const lane=lanes.map((l,i)=>{
+    const c=goLiveCalc(g,l),ready=c.met===c.total;
+    return '<div class="gl-lane"><div class="gl-head"><span class="gl-pct" style="color:'+(ready?'#5be584':i===0?'#ffb200':'#8a9bb0')+'">'+c.pct+'%</span><b>'+esc(l.name)+'</b><span class="cr-need-s">'+(ready?'Ready to go live: you tap Send on each draft':c.met+' of '+c.total+' checks met'+(i===0?' · goes live first':' · after Sales'))+'</span></div>'
+      +'<div class="cr-bar" style="margin:6px 0 8px"><i style="width:'+c.pct+'%;background:'+(ready?'#5be584':'#00e0cf')+'"></i></div>'
+      +(l.checks||[]).map(goLiveItem).join('')
+      +'<div class="gl-d">'+esc(String(l.reviewed||0))+' reviewed · '+esc(String(l.usable||0))+' usable · '+esc(String(l.wrong||0))+' wrong · '+esc(String(l.waiting||0))+' waiting for you</div></div>';
+  }).join('');
+  const jc=g.jarvis_comparison;
+  return '<div class="cr-th"><h2>Progress to live</h2><span>Checked from the data each time you open this. Agents stay in shadow until every check is met.</span></div>'
+    +'<div class="cr-dr-l">Foundations (both lanes)</div>'+(g.foundations||[]).map(goLiveItem).join('')
+    +lane
+    +(jc?'<div class="gl-lane"><div class="cr-dr-l">Later, before agents send without your tap</div>'+goLiveItem(jc)+'</div>':'');
+}
+async function goLiveHtml(soft){
+  const g=await soft(sb('rpc/cr_go_live_progress',{method:'POST',body:JSON.stringify({p_token:crToken()})}));
+  return '<section class="cr-tile" id="cr-golive">'+goLiveBody(g)+'</section>';
+}
+async function goLiveRefresh(){
+  const el=document.getElementById('cr-golive');if(!el)return;
+  try{const g=await sb('rpc/cr_go_live_progress',{method:'POST',body:JSON.stringify({p_token:crToken()})});el.innerHTML=goLiveBody(g);}catch(e){console.warn('golive',e);}
+}
+// v1.0.290: "Needs you" pop-up every time the app is opened (and when it comes back after 10+ minutes away).
+// Uses the dashboard's own rules (loadOpsToday / convBucket), so it always matches the dashboard's Needs you list.
+let needsHiddenAt=0,needsBusy=false;
+async function needsYouData(){
+  const soft=p=>p.catch(e=>{console.warn('needs popup',e);return null;});
+  const tok=crToken(),post=fn=>soft(sb('rpc/'+fn,{method:'POST',body:JSON.stringify({p_token:tok})}));
+  const [openEsc,allConvs,custForMatch,emailRows,cards,review,queue]=await Promise.all([
+    soft(sb(`escalations?business_id=eq.${BUSINESS_ID}&status=eq.OPEN&select=id,reason_code,created_at,conversation_id,conversations!inner(customer_name,last_message_at,stage)&conversations.deleted_at=is.null&order=created_at.desc`)),
+    soft(sb(`conversations?business_id=eq.${BUSINESS_ID}&deleted_at=is.null&order=last_message_at.desc&select=id,customer_name,customer_phone,topic,wc_customer_id,stage,controlled_by,last_message_direction,last_message_at,created_at,last_outbound_at,last_outbound_source`)),
+    soft(sb(`wc_customers?business_id=eq.${BUSINESS_ID}&select=id,phone,whatsapp_number,alt_phone`)),
+    soft(sb(`email_messages?handled=eq.false&or=(bucket.eq.unsorted,and(bucket.eq.enquiry,is_read.eq.false))&select=id`)),
+    post('cr_knowledge_cards'),post('cr_knowledge_review'),post('cr_feedback_queue')
+  ]);
+  let ops=null;
+  if(allConvs&&openEsc&&custForMatch){
+    customerIdByPhone={};
+    custForMatch.forEach(c=>{[c.whatsapp_number,c.phone,c.alt_phone].forEach(p=>{const k=phoneKey(p);if(k&&!/^0+$/.test(k))customerIdByPhone[k]=c.id;});});
+    try{await loadQuoteStateByCustomer();}catch(e){console.warn('needs popup quotes',e);}
+    openEscalationByConv={};
+    openEsc.forEach(e=>{if(e.conversation_id&&!openEscalationByConv[e.conversation_id])openEscalationByConv[e.conversation_id]=e;});
+    try{ops=await loadOpsToday(allConvs);}catch(e){console.warn('needs popup ops',e);}
+  }
+  const rv=review&&review.ok&&review.review;
+  const gaps=rv?((rv.payload&&rv.payload.gaps)||[]).filter(g=>!g.answered_card&&!g.dismissed).length:0;
+  const drafts=(queue&&queue.ok&&queue.drafts)||[];
+  return {ok:!!ops,ops,emails:(emailRows||[]).length,cards:(cards&&cards.ok&&cards.cards)||[],gaps,drafts};
+}
+function needsYouRows(d){
+  const rows=[],o=d.ops||{},names=a=>[...new Set(a.filter(Boolean))].slice(0,3).join(', ')+(a.length>3?' and '+(a.length-3)+' more':'');
+  const add=(n,title,sub,go,colour)=>{if(n)rows.push({n,title,sub,go,colour:colour||'#ffb200'});};
+  add((o.needsConvs||[]).length,'Conversation'+((o.needsConvs||[]).length===1?'':'s')+' waiting for you',names((o.needsConvs||[]).map(c=>c.customer_name||c.customer_phone)),"navigate('messaging')",'#ff5c72');
+  add((o.payFails||[]).length,'Card payment'+((o.payFails||[]).length===1?'':'s')+' failed',names((o.payFails||[]).map(p=>p.name)),(o.payFails||[]).length===1?"showCustomer('"+o.payFails[0].id+"','customer')":"navigate('control-room')",'#ff5c72');
+  add((o.crewUnacked||[]).length,'Customer change'+((o.crewUnacked||[]).length===1?'':'s')+' not yet seen by the crew',names((o.crewUnacked||[]).map(a=>((o.convById||{})[a.conversation_id]||{}).customer_name)),"navigate('round')",'#ff5c72');
+  add((o.needSlot||[]).length,'Job'+((o.needSlot||[]).length===1?'':'s')+' needing a day or a person',names((o.needSlot||[]).map(j=>(o.nameById||{})[j.customer_id])),"navigate('jobs')");
+  add(d.emails,'Email'+(d.emails===1?'':'s')+' to sort','',"navigate('email')");
+  add(d.cards.length,'Rule'+(d.cards.length===1?'':'s')+' waiting for your approval','',"needsClose();crKnow=needsLast.cards;knowRenderModal()");
+  add(d.gaps,'Question'+(d.gaps===1?'':'s')+' from the weekly knowledge review','',"navigate('control-room')");
+  const bl={};d.drafts.forEach(x=>{bl[x.agent]=(bl[x.agent]||0)+1;});
+  add(d.drafts.length,'Agent draft'+(d.drafts.length===1?'':'s')+' waiting for your feedback',[bl.sales?bl.sales+' Sales':'',bl.customer_service?bl.customer_service+' Customer Service':'',bl.front_desk?bl.front_desk+' Front Desk':''].filter(Boolean).join(' · '),"navigate('control-room')",'#00e0cf');
+  return rows;
+}
+let needsLast=null;
+function needsRender(d){
+  let m=document.getElementById('needsModal');
+  if(!m){m=document.createElement('div');m.id='needsModal';m.className='modal-overlay';document.body.appendChild(m);}
+  const rows=needsYouRows(d);
+  if(!rows.length&&d.ok){m.classList.remove('open');return false;}
+  const body=rows.map(r=>'<div class="cr-dr" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="needsClose();'+r.go.replace(/"/g,'&quot;')+'"><span class="gl-pct" style="font-size:24px;min-width:34px;text-align:center;color:'+r.colour+'">'+esc(String(r.n))+'</span><div style="flex:1;min-width:0"><div style="font-weight:600">'+esc(r.title)+'</div>'+(r.sub?'<div class="cr-need-s">'+esc(r.sub)+'</div>':'')+'</div><span style="color:#8a9bb0">›</span></div>').join('');
+  m.innerHTML='<div class="modal" style="max-height:85vh;overflow:auto"><div class="cr-th"><h2 style="color:#f0b429">Needs you</h2><span>'+rows.length+' thing'+(rows.length===1?'':'s')+'. Tap one to go to it.</span></div>'
+    +(d.ok?'':'<div class="cr-need-s" style="color:#ff8a8a;margin:6px 0">Part of this check could not load. Open the Dashboard to be sure nothing is missed.</div>')
+    +body+'<div style="margin-top:12px"><button class="btn btn-primary btn-sm" onclick="needsClose()">Got it</button></div></div>';
+  m.classList.add('open');
+  return true;
+}
+function needsClose(){const m=document.getElementById('needsModal');if(m)m.classList.remove('open');}
+async function needsPopupCheck(){
+  if(needsBusy)return;
+  try{
+    if(typeof crIsEmployee==='function'&&crIsEmployee())return;
+    if(!crToken())return;
+    needsBusy=true;
+    const d=await needsYouData();needsLast=d;
+    needsRender(d);
+  }catch(e){console.warn('needs popup',e);}
+  finally{needsBusy=false;}
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){needsHiddenAt=Date.now();return;}
+  if(needsHiddenAt&&Date.now()-needsHiddenAt>=10*60000&&typeof currentUser!=='undefined'&&currentUser)needsPopupCheck();
+  needsHiddenAt=0;
+});
 function knowRenderModal(){
   let m=document.getElementById('knowModal');
   if(!m){m=document.createElement('div');m.id='knowModal';m.className='modal-overlay';document.body.appendChild(m);}
@@ -3836,8 +4099,7 @@ async function renderControlRoom(){
   const salesHtml=await salesDraftsHtml(soft);
   const serviceHtml=await serviceDraftsHtml(soft);
   const closedHtml=await closedByAgentsHtml(soft);
-  const knowHtml=await knowledgeCardsHtml(soft);
-  const reviewHtml=await knowReviewHtml(soft);
+  const [feedbackHtml,goliveHtml]=await Promise.all([feedbackQueueHtml(soft),goLiveHtml(soft)]);
 
   const byAgent={};agents.forEach(a=>byAgent[a.code]={a,ev:[],today:0});
   events.forEach(e=>{const g=byAgent[e.agent];if(!g)return;g.ev.push(e);if(new Date(e.ts)>=sod)g.today++;});
@@ -3920,8 +4182,8 @@ async function renderControlRoom(){
    ${silent?`<span class="cr-pill r">${silent} agent${silent>1?'s':''} silent</span>`:''}
    ${notReporting?`<span class="cr-pill n">${notReporting} not reporting yet</span>`:''}
   </div></div>
-  ${knowHtml}
-  ${reviewHtml}
+  ${feedbackHtml}
+  ${goliveHtml}
   <section class="cr-tile"><div class="cr-th"><h2>Where the work is, and who has it</h2><span>Dots are work moving. Rings are agents working in the last 30 minutes.</span></div>
    <svg viewBox="0 40 1000 300" class="cr-svg" role="img" aria-label="Pipeline of stages with the agent responsible under each" font-family="Inter,sans-serif">${paths}<g>${dots}</g>${nodeSvg}</svg></section>
   <div class="cr-row">
