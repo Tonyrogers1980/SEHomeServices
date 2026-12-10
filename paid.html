@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payment received · SE Home Services</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--bg:#050d17;--card:#101f30;--gold:#ffb200;--text:#e8eef5;--muted:#8fa3b8;--border:#1d3349;--ok:#5be584}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px}
+  body.xmas{background:radial-gradient(ellipse at top,#0d2238 0%,#050d17 70%)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;max-width:420px;width:100%;padding:30px 24px;text-align:center}
+  .logo{display:block;width:96px;margin:0 auto 16px}
+  .tick{width:56px;height:56px;border-radius:50%;background:rgba(91,229,132,.14);color:var(--ok);font-size:30px;line-height:56px;margin:0 auto 14px}
+  h1{font-size:22px;margin:0 0 10px}
+  p{color:var(--muted);font-size:15px;line-height:1.55;margin:0 0 14px}
+  .wa{display:inline-block;margin-top:8px;background:#25D366;color:#06210f;text-decoration:none;font-weight:700;border-radius:12px;padding:13px 22px;font-size:15px}
+  .small{font-size:13px;color:var(--muted);margin-top:18px}
+</style>
+</head>
+<body>
+<!-- v1.0.288: thank-you page after paying an invoice by Stripe payment link (replaces the missing sehomeservices.co.uk/thank-you). -->
+<div class="card">
+  <img class="logo" src="logo.png" alt="SE Home Services">
+  <div class="tick" aria-hidden="true">✓</div>
+  <h1 id="title">Thank you, your payment has been received</h1>
+  <p id="msg">Thank you for choosing SE Home Services.</p>
+  <a class="wa" href="https://wa.me/447587997284">Message us on WhatsApp</a>
+  <div class="small">SE Home Services · 07587 997284 · support@sehomeservices.co.uk</div>
+</div>
+<script>
+  // December: a Christmas greeting (back to plain from 1 January), matching tip.html.
+  if(new Date().getMonth()===11||new URLSearchParams(location.search).get('xmas')==='1'){
+    document.body.classList.add('xmas');
+    document.getElementById('msg').textContent='Thank you for your support this year, and Merry Christmas from all of us at SE Home Services.';
+  }
+</script>
+</body>
+</html>
