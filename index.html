@@ -1635,7 +1635,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='291';
+const BUILD_VERSION='292';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -2753,18 +2753,15 @@ function renderConvCard(conv,msgs,badge){
         <details class="conv-actions-corner">
           <summary class="conv-actions-toggle">Update ▾</summary>
           <div class="conv-actions-list">
-            <button class="btn btn-primary btn-sm" onclick="closeConversationBau('${conv.id}')">Close</button>
-            <button class="btn btn-neutral btn-sm" onclick="openMarkStageModal('${conv.id}','QUOTED')">Quote sent</button>
-            <button class="btn btn-done btn-sm" onclick="openMarkStageModal('${conv.id}','BOOKED')">Booked</button>
+            ${isTerminalConv(conv)?`<button class="btn btn-primary btn-sm" onclick="convReopen('${conv.id}')">Reopen</button>`:`<button class="btn btn-primary btn-sm" onclick="closeConversationBau('${conv.id}')">Hand to Jarvis</button>
+            ${convCloseAsButtons(conv.id)}`}
             ${conv.on_hold?`<button class="btn btn-neutral btn-sm" style="background:var(--gold);color:var(--navy-900)" onclick="setConvHold('${conv.id}',false)">Take off hold</button>`:`<button class="btn btn-neutral btn-sm" onclick="setConvHold('${conv.id}',true)">Hold</button>`}
-            <button class="btn btn-neutral btn-sm" onclick="openMarkStageModal('${conv.id}','TIME_WASTER')">Time waster</button>
-            <button class="btn btn-outline-danger btn-sm" onclick="openMarkStageModal('${conv.id}','FAILED_TO_CONVERT')">Failed to convert</button>
-            <button class="btn btn-neutral btn-sm" onclick="openMarkStageModal('${conv.id}','CLOSED')">Mark closed</button>
             <button class="btn btn-outline-danger btn-sm" onclick="openDeleteConversationModal('${conv.id}','${jsq(conv.customer_name||'this conversation').replace(/'/g,"\\'")}')">Delete</button>
           </div>
         </details>
       </div>
     </div>
+    ${convStatusLine(conv)}
     ${convOutcomeStrip(conv.id,msgs,conv.controlled_by)}
     ${followupStatusPills(conv,msgs)}
     ${lastInbound?`<div style="font-size:13px;color:var(--text);background:var(--navy-900);border-radius:8px;padding:8px 10px;width:100%;box-sizing:border-box;white-space:pre-wrap">${esc(lastInbound.message_text||'')}${renderMessageMedia(lastInbound)}</div>`:''}
@@ -2902,6 +2899,58 @@ function useSuggestedReply(conversationId){
   ta.focus();
   ta.scrollIntoView({block:'center',behavior:'smooth'});
 }
+// v1.0.292: Close as (outcome) replaces Mark as (stage). The database closes, logs and keeps Jarvis's stage in step.
+const NOT_A_LEAD_REASONS=['Spam','Out of area','Time waster','Wrong number','Not a customer (supplier, other)'];
+function convCloseAsButtons(id){
+  return [['booked','Close: booked'],['resolved','Close: resolved'],['declined','Close: declined'],['no_response','Close: no response'],['not_a_lead','Close: not a lead'],['duplicate','Close: duplicate']]
+    .map(([o,l])=>`<button class="btn btn-neutral btn-sm" onclick="openCloseAsModal('${id}','${o}')">${l}</button>`).join('');
+}
+let closeAsConvId=null,closeAsOutcome=null;
+function openCloseAsModal(conversationId,outcome){
+  closeAsConvId=conversationId;closeAsOutcome=outcome;markStageConvId=null;
+  const conv=messagingConvById[conversationId];
+  const name=(conv&&conv.customer_name)||'this conversation';
+  const el=document.getElementById('markStageModalText');
+  el.innerHTML=esc(`Close ${name} as "${CONV_OUTCOME_LABELS[outcome]}"? It moves to Closed, open items on it are resolved and the AI stops replying. A new message from them reopens it.`)
+    +(outcome==='not_a_lead'?`<div style="margin-top:10px"><select id="closeAsReason" style="width:100%"><option value="">Why is it not a lead?</option>${NOT_A_LEAD_REASONS.map(r=>`<option>${esc(r)}</option>`).join('')}</select></div>`:'')
+    +(outcome==='booked'?'<div class="cr-need-s" style="margin-top:8px">Tip: it also closes as Booked on its own once the job has a date and a person.</div>':'');
+  document.getElementById('markStageModal').classList.add('open');
+}
+async function convCloseAs(){
+  const reasonEl=document.getElementById('closeAsReason');
+  const note=reasonEl?reasonEl.value:'';
+  if(closeAsOutcome==='not_a_lead'&&!note){showToast('Choose why it is not a lead','error');return;}
+  try{
+    const r=await sb('rpc/cr_conversation_close',{method:'POST',body:JSON.stringify({p_token:crToken(),p_conv:closeAsConvId,p_outcome:closeAsOutcome,p_note:note||null})});
+    if(!r||!r.ok){showToast((r&&r.error)||'Could not close','error');return;}
+  }catch(e){showToast(e.message,'error');return;}
+  closeModal('markStageModal');
+  showToast('Closed as '+CONV_OUTCOME_LABELS[closeAsOutcome],'success');
+  closeAsConvId=null;closeAsOutcome=null;
+  renderMessaging();
+}
+async function convReopen(id){
+  try{
+    const r=await sb('rpc/cr_reopen_conversation',{method:'POST',body:JSON.stringify({p_token:crToken(),p_conv:id})});
+    if(!r||!r.ok){showToast((r&&r.error)||'Could not reopen','error');return;}
+    showToast('Reopened','success');
+  }catch(e){showToast(e.message,'error');return;}
+  renderMessaging();
+}
+async function convHistoryLoad(id){
+  const box=document.getElementById('conv-hist-'+id);if(!box||box.dataset.loaded)return;
+  box.dataset.loaded='1';box.innerHTML='<div class="cr-need-s">Loading…</div>';
+  try{
+    const r=await sb('rpc/cr_conversation_history',{method:'POST',body:JSON.stringify({p_token:crToken(),p_conv:id})});
+    const log=(r&&r.ok&&r.log)||[];
+    box.innerHTML=log.length?log.map(l=>`<div class="cr-need-s">${esc(new Date(l.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} · ${esc(l.to_status==='closed'?'Closed · '+(CONV_OUTCOME_LABELS[l.outcome]||''):(CONV_STATUS_LABELS[l.to_status]||l.to_status))}${l.waiting_on?' · '+esc(CONV_WAITING_LABELS[l.waiting_on]||''):''}${l.reason?' · '+esc(l.reason):''}</div>`).join(''):'<div class="cr-need-s">No history yet</div>';
+  }catch(e){box.innerHTML='<div class="cr-need-s">Could not load the history</div>';delete box.dataset.loaded;}
+}
+function convStatusLine(c){
+  if(!c.status)return'';
+  const st=c.status==='closed'?'Closed · '+(CONV_OUTCOME_LABELS[convOutcome(c)]||''):(CONV_STATUS_LABELS[c.status]||c.status);
+  return `<details class="conv-status-line" style="width:100%;font-size:12px;color:var(--text-soft)" ontoggle="if(this.open)convHistoryLoad('${c.id}')"><summary style="cursor:pointer">${esc(st)}${c.waiting_on?' · '+esc(CONV_WAITING_LABELS[c.waiting_on]):''}${c.status_since?' · since '+esc(escTimeAgo(c.status_since)):''}${c.status_reason?' · '+esc(c.status_reason):''}</summary><div id="conv-hist-${c.id}" style="margin-top:4px"></div></details>`;
+}
 function openMarkStageModal(conversationId,stage){
   markStageConvId=conversationId;markStageValue=stage;
   const labels={QUOTED:'Quote sent',BOOKED:'Booked',FAILED_TO_CONVERT:'Failed to convert',TIME_WASTER:'Time waster',CLOSED:'Closed'};
@@ -2914,6 +2963,7 @@ function openMarkStageModal(conversationId,stage){
   document.getElementById('markStageModal').classList.add('open');
 }
 async function confirmMarkConversationStage(){
+  if(closeAsConvId)return convCloseAs();
   const labels={QUOTED:'Quote sent',BOOKED:'Booked',FAILED_TO_CONVERT:'Failed to convert',TIME_WASTER:'Time waster',CLOSED:'Closed'};
   const TERMINAL=['BOOKED','FAILED_TO_CONVERT','TIME_WASTER','CLOSED'];
   try{
@@ -2955,6 +3005,13 @@ async function setConvHold(conversationId,hold){
   }catch(e){showToast(e.message,'error');}
 }
 const TERMINAL_STAGE_LABELS={BOOKED:'Booked',FAILED_TO_CONVERT:'Failed to convert',TIME_WASTER:'Time waster',CLOSED:'Closed'};
+// v1.0.292: conversation status is worked out by the database (conversation_refresh) from quotes, jobs, messages and open items.
+const CONV_STATUS_LABELS={enquiry:'New enquiry',details:'Getting details',price_given:'Price given',quote_sent:'Quote sent',accepted:'Accepted, needs booking',query:'Customer query',answered:'Answered',closed:'Closed'};
+const CONV_OUTCOME_LABELS={booked:'Booked',resolved:'Resolved',declined:'Declined',no_response:'No response',not_a_lead:'Not a lead',duplicate:'Duplicate'};
+const CONV_WAITING_LABELS={you:'Waiting on you',agent:'Agent handling',customer:'Waiting on customer'};
+const CONV_SALES_STATUSES=['enquiry','details','price_given','quote_sent','accepted'];
+const LEGACY_OUTCOME={BOOKED:'booked',FAILED_TO_CONVERT:'no_response',TIME_WASTER:'not_a_lead',CLOSED:'resolved'};
+function convOutcome(c){return c.outcome||LEGACY_OUTCOME[c.stage]||'resolved';}
 const STAGE_LABELS={NEW:'New',QUALIFYING:'Qualifying',QUOTED:'Quote sent',BOOKED:'Booked',FAILED_TO_CONVERT:'Failed to convert',TIME_WASTER:'Time waster',CLOSED:'Closed'};
 const TONE_STYLE={
   urgent:{color:'var(--danger)',onColor:'var(--white)'},
@@ -2966,6 +3023,14 @@ const TONE_STYLE={
   neutral:{color:'var(--text-soft)',onColor:'var(--navy-900)'},
 };
 function getConvBadge(c){
+  if(c.status){
+    if(c.status==='closed')return {label:CONV_OUTCOME_LABELS[convOutcome(c)]||'Closed',tone:'archived'};
+    const lbl=CONV_STATUS_LABELS[c.status]||c.status;
+    if(c.waiting_on==='you')return {label:'Needs you · '+lbl,tone:'urgent'};
+    if(c.on_hold)return {label:lbl,tone:'hold'};
+    if(c.waiting_on==='agent')return {label:lbl+' · agent',tone:'ai'};
+    return {label:lbl,tone:['quote_sent','accepted'].includes(c.status)?'quoted':'neutral'};
+  }
   if(TERMINAL_STAGE_LABELS[c.stage]) return {label:TERMINAL_STAGE_LABELS[c.stage],tone:'archived'};
   if(c.controlled_by==='human'&&c.last_message_direction==='inbound') return {label:'Awaiting your reply',tone:'urgent'};
   if(convQuoteSent(c)) return {label:'Quote sent',tone:'quoted'};
@@ -2980,7 +3045,7 @@ const TERMINAL_STAGES=['BOOKED','FAILED_TO_CONVERT','TIME_WASTER','CLOSED'];
 // Old tab ids (responseRequired, escalations, aiHandling, onHold, quoteSent) saved in localStorage fall back to Needs reply.
 let convTab=(()=>{const t=localStorage.getItem('convTab');return CONV_TABS.includes(t)?t:'needsReply';})();
 let convSubFilter='live';
-let archiveFilter=localStorage.getItem('archiveFilter')||'ALL';
+let archiveFilter=(()=>{const v=localStorage.getItem('archiveFilter');return v&&(v==='ALL'||CONV_OUTCOME_LABELS[v])?v:'ALL';})();
 let convSectionCache=null; // {convs, escalations, messagesByConv} — cached so tab switches don't refetch
 function setConvTab(name){
   convTab=name;
@@ -2997,11 +3062,13 @@ function setArchiveFilter(stage){
   localStorage.setItem('archiveFilter',stage);
   renderMessagingFromCache();
 }
-function isTerminalConv(c){return TERMINAL_STAGES.includes(c.stage);}
+function isTerminalConv(c){return c.status?c.status==='closed':TERMINAL_STAGES.includes(c.stage);}
 function isExistingCustomerConv(c){return !!(c.wc_customer_id||customerIdByPhone[phoneKey(c.customer_phone)]);}
 // What the conversation is about. conversations.topic is set by the AI front desk (sales / customer_service / not_customer);
 // older conversations have no topic, so fall back to whether the phone number belongs to an existing customer.
 function convKind(c){
+  if(c.topic==='not_customer'&&c.status!=='query'&&!CONV_SALES_STATUSES.includes(c.status))return'other';
+  if(c.status&&c.status!=='closed')return CONV_SALES_STATUSES.includes(c.status)?'sales':'service';
   if(c.topic==='not_customer')return'other';
   if(c.topic==='sales')return'sales';
   if(c.topic==='customer_service')return'service';
@@ -3011,6 +3078,7 @@ function convKind(c){
 // Deliberately NOT filtering on on_hold (2026-09-15 audit fix): hold is a note, not a reason to hide something awaiting a reply.
 function convNeedsReply(c){
   if(openEscalationByConv[c.id])return true;
+  if(c.status)return c.status!=='closed'&&c.waiting_on==='you';
   if(isTerminalConv(c))return false;
   return c.controlled_by==='human'&&c.last_message_direction==='inbound';
 }
@@ -3026,6 +3094,12 @@ function convGroups(){
   };
 }
 function applyConvSub(list,sub){
+  if(sub==='enquiry')return list.filter(c=>c.status==='enquiry'||c.status==='details');
+  if(sub==='price')return list.filter(c=>c.status==='price_given');
+  if(sub==='accepted')return list.filter(c=>c.status==='accepted');
+  if(sub==='quoted'&&list.some(c=>c.status))return list.filter(c=>c.status==='quote_sent');
+  if(sub==='agent')return list.filter(c=>c.waiting_on==='agent');
+  if(sub==='customer')return list.filter(c=>c.waiting_on==='customer');
   if(sub==='waiting')return list.filter(convNeedsReply);
   if(sub==='ai')return list.filter(c=>c.controlled_by==='ai');
   if(sub==='hold')return list.filter(c=>c.on_hold);
@@ -3051,15 +3125,22 @@ function convQuoteInfo(c){
   const ok=t=>!!t&&(Date.parse(t)||0)>=since;
   return {sent:ok(st.sent)?st.sent:null,accepted:ok(st.accepted)?st.accepted:null,price:st._price};
 }
-function convQuoteSent(c){const q=convQuoteInfo(c);return !!(q.sent||q.accepted);}
-function convPriceGivenOnly(c){return c.stage==='QUOTED'&&!convQuoteSent(c);}
-function convStageLabel(c){if(!c)return'New';if(c.stage==='QUOTED')return convQuoteSent(c)?'Quote sent':'Price given';return STAGE_LABELS[c.stage]||c.stage||'New';}
+function convQuoteSent(c){if(c.status&&c.status!=='closed')return c.status==='quote_sent'||c.status==='accepted';const q=convQuoteInfo(c);return !!(q.sent||q.accepted);}
+function convPriceGivenOnly(c){if(c.status)return c.status==='price_given';return c.stage==='QUOTED'&&!convQuoteSent(c);}
+function convStageLabel(c){if(!c)return'New';if(c.status)return c.status==='closed'?'Closed · '+(CONV_OUTCOME_LABELS[convOutcome(c)]||'Closed'):(CONV_STATUS_LABELS[c.status]||c.status);if(c.stage==='QUOTED')return convQuoteSent(c)?'Quote sent':'Price given';return STAGE_LABELS[c.stage]||c.stage||'New';}
 // One status per live conversation, in the order you should look at them.
-const CONV_BUCKETS=[['action','Needs you','var(--danger)'],['quoted','Quote sent','var(--teal)'],['waiting','Waiting on customer','var(--gold)'],['ai','With Jarvis','var(--violet)'],['hold','On hold','var(--text-muted)']];
+const CONV_BUCKETS=[['action','Needs you','var(--danger)'],['accepted','Accepted, needs booking','var(--gold)'],['quoted','Quote sent','var(--teal)'],['price','Price given','var(--gold)'],['enquiry','New enquiries','var(--violet)'],['service','Customer service','var(--text-soft)'],['waiting','Waiting on customer','var(--gold)'],['ai','With Jarvis','var(--violet)'],['hold','On hold','var(--text-muted)']];
 function convBucket(c){
   if(isTerminalConv(c))return'archive';
   const acts=actionsByConv[c.id]||[];
   if(convNeedsReply(c)||acts.some(a=>a.owner!=='crew'||(a.requires_approval&&!a.approved_at)))return'action';
+  if(c.status){
+    if(c.status==='accepted')return'accepted';
+    if(c.status==='quote_sent')return'quoted';
+    if(c.status==='price_given')return'price';
+    if(c.status==='enquiry'||c.status==='details')return'enquiry';
+    return'service';
+  }
   if(convQuoteSent(c))return'quoted';
   if(c.on_hold)return'hold';
   if(c.controlled_by==='ai')return'ai';
@@ -3073,19 +3154,19 @@ function convInboxData(){
   const {convs,messagesByConv}=convSectionCache;
   const active=convs.filter(c=>!isTerminalConv(c)),arch=convs.filter(isTerminalConv);
   const bk=new Map(convs.map(c=>[c.id,convBucket(c)]));
-  let pool=convInboxView==='archive'?arch.filter(c=>archiveFilter==='ALL'||c.stage===archiveFilter):convInboxView==='all'?convs:active;
+  let pool=convInboxView==='archive'?arch.filter(c=>archiveFilter==='ALL'||convOutcome(c)===archiveFilter):convInboxView==='all'?convs:active;
   if(convKindFilter!=='all')pool=pool.filter(c=>convKind(c)===convKindFilter);
   const q=convSearch.trim().toLowerCase();
   if(q)pool=pool.filter(c=>{const last=(messagesByConv[c.id]||[]).slice(-1)[0];return [c.customer_name,c.customer_phone,last&&last.message_text].join(' ').toLowerCase().includes(q);});
   const groups=[];
-  if(convInboxView==='archive'){groups.push({key:'archive',label:'Archive',col:'var(--text-muted)',list:pool});}
+  if(convInboxView==='archive'){groups.push({key:'archive',label:'Closed',col:'var(--text-muted)',list:pool});}
   else{
     CONV_BUCKETS.forEach(([k,label,col])=>{
       let list=pool.filter(c=>bk.get(c.id)===k);
       if(k==='action')list=[...list].sort((a,b)=>String(a.last_message_at||'').localeCompare(String(b.last_message_at||''))); // longest waiting first
       if(list.length)groups.push({key:k,label,col,list});
     });
-    if(convInboxView==='all'){const l=pool.filter(isTerminalConv);if(l.length)groups.push({key:'archive',label:'Archive',col:'var(--text-muted)',list:l});}
+    if(convInboxView==='all'){const l=pool.filter(isTerminalConv);if(l.length)groups.push({key:'archive',label:'Closed',col:'var(--text-muted)',list:l});}
   }
   const ordered=groups.flatMap(g=>g.list);
   const counts={active:active.length,archive:arch.length,all:convs.length};
@@ -3100,7 +3181,8 @@ function ibRow(c,msgs,bucket,col){
   const chips=[`<span class="ib-chip">${esc(KIND_LABEL[convKind(c)])}</span>`];
   if(e)chips.push(`<span class="ib-chip hot">${esc(escalationReasonLabel(e.reason_code))}</span>`);
   if(convPriceGivenOnly(c))chips.push('<span class="ib-chip warn">Price given · no quote sent</span>');
-  if(bucket==='archive')chips.push(`<span class="ib-chip">${esc(convStageLabel(c))}</span>`);
+  if(bucket==='archive'||(c.status&&c.waiting_on==='you'))chips.push(`<span class="ib-chip">${esc(convStageLabel(c))}</span>`);
+  if(c.status&&c.status!=='closed'&&c.waiting_on&&c.waiting_on!=='you')chips.push(`<span class="ib-chip">${esc(CONV_WAITING_LABELS[c.waiting_on])}</span>`);
   return `<div class="ib-row${c.id===convSelId?' sel':''}" onclick="convSelect('${c.id}')" style="--bc:${col}">
     <div class="card-avatar${convCustomerId(c)?' card-avatar-customer':''}" style="width:36px;height:36px;font-size:14px;flex-shrink:0">${initial}</div>
     <div class="ib-rb">
@@ -3111,11 +3193,11 @@ function ibRow(c,msgs,bucket,col){
   </div>`;
 }
 function convListInner(d){
-  const views=[['active','Active',d.counts.active],['archive','Archive',d.counts.archive],['all','All',d.counts.all]];
+  const views=[['active','Open',d.counts.active],['archive','Closed',d.counts.archive],['all','All',d.counts.all]];
   const kinds=[['all','Everything'],['sales','Sales'],['service','Customer service']];
   const arch=d.convs.filter(isTerminalConv);
-  const ac={ALL:arch.length};arch.forEach(c=>{ac[c.stage]=(ac[c.stage]||0)+1;});
-  const archBar=convInboxView==='archive'?`<div class="sq-filters">${[['ALL','All'],['BOOKED','Booked'],['FAILED_TO_CONVERT','Failed to convert'],['TIME_WASTER','Time waster'],['CLOSED','Closed']].map(([id,l])=>`<button class="sq-fchip${archiveFilter===id?' on':''}" onclick="setArchiveFilter('${id}')">${l}<span class="n">${ac[id]||0}</span></button>`).join('')}</div>`:'';
+  const ac={ALL:arch.length};arch.forEach(c=>{const o=convOutcome(c);ac[o]=(ac[o]||0)+1;});
+  const archBar=convInboxView==='archive'?`<div class="sq-filters">${[['ALL','All'],...Object.entries(CONV_OUTCOME_LABELS)].map(([id,l])=>`<button class="sq-fchip${archiveFilter===id?' on':''}" onclick="setArchiveFilter('${id}')">${l}<span class="n">${ac[id]||0}</span></button>`).join('')}</div>`:'';
   const body=d.groups.length?d.groups.map(g=>`<div class="ib-sh" style="--bc:${g.col}"><i></i><span>${esc(g.label)}</span><b>${g.list.length}</b></div>`+g.list.map(c=>ibRow(c,d.messagesByConv[c.id],g.key,g.col)).join('')).join(''):`<div class="ib-empty">${convSearch?'No conversations match your search':convInboxView==='archive'?'Nothing archived yet':'Nothing here right now'}</div>`;
   return `<div class="sq-filters">${views.map(([id,l,n])=>`<button class="sq-fchip${convInboxView===id?' on':''}" onclick="convSetView('${id}')">${l}<span class="n">${n}</span></button>`).join('')}</div>
     <div class="sq-filters">${kinds.map(([id,l])=>`<button class="sq-fchip${convKindFilter===id?' on':''}" onclick="convSetKind('${id}')">${l}</button>`).join('')}</div>
@@ -3132,14 +3214,18 @@ function convDetailHtml(c,msgs,e){
   const initial=esc((c.customer_name||'?').trim().charAt(0).toUpperCase()||'?');
   const priceTxt=q.price!=null&&q.price!==''?`£${Number(q.price).toFixed(2)} `:'';
   let title='',sub='';
-  if(bucket==='action'){title='Needs you';sub=e?`Escalated · ${escalationReasonLabel(e.reason_code)} · ${escTimeAgo(e.created_at)}`:acts.length?'There is an open task on this conversation':`They messaged ${escTimeAgo(c.last_message_at)} and are waiting for your reply`;}
+  if(bucket==='action'){title='Needs you';sub=e?`Escalated · ${escalationReasonLabel(e.reason_code)} · ${escTimeAgo(e.created_at)}`:acts.length?'There is an open task on this conversation':c.status==='accepted'&&c.last_message_direction!=='inbound'?'Quote accepted. Give the job a date and a person and this closes as Booked':`They messaged ${escTimeAgo(c.last_message_at)} and are waiting for your reply`;}
   else if(bucket==='quoted'){title=q.accepted?'Quote accepted':'Quote sent';sub=q.accepted?`Accepted ${escTimeAgo(q.accepted)}`:`${priceTxt}quote sent ${escTimeAgo(q.sent)} · waiting for their answer`;}
   else if(bucket==='waiting'){title='Waiting on customer';sub=convPriceGivenOnly(c)?'A price was given in the chat, but no quote has been sent from ClearRound':'You replied last. Nothing needed from you yet';}
   else if(bucket==='ai'){title='With Jarvis';sub=convPriceGivenOnly(c)?'Jarvis gave a price in the chat. No formal quote has been sent':'Jarvis is handling this and will reply to their next message';}
   else if(bucket==='hold'){title='On hold';sub='Parked. It will not appear under Needs you unless they reply';}
-  else{title=convStageLabel(c);sub='Finished conversation';}
+  else if(bucket==='accepted'){title='Accepted, needs booking';sub=`Quote accepted${q.accepted?' '+escTimeAgo(q.accepted):''}. Give the job a date and a person and this closes as Booked`;}
+  else if(bucket==='price'){title='Price given';sub='A price was given in the chat. No quote has been sent from ClearRound';}
+  else if(bucket==='enquiry'){title=convStageLabel(c);sub=CONV_WAITING_LABELS[c.waiting_on]||'';}
+  else if(bucket==='service'){title=convStageLabel(c);sub=CONV_WAITING_LABELS[c.waiting_on]||'';}
+  else{title=convStageLabel(c);sub=c.status_reason?('Finished: '+c.status_reason):'Finished conversation';}
   const bubbles=msgs.map(m=>`<div class="ib-b ${m.direction==='inbound'?'in':'out'}"><div class="ib-bm">${m.direction==='inbound'?'Customer':(m.message_type==='email'?'✉ Emailed':(m.source==='ai'?'Jarvis':'You'))} · ${escTimeAgo(m.created_at)}</div><div class="ib-bt">${esc(m.message_text||'')}${renderMessageMedia(m)}</div></div>`).join('');
-  const more=[['QUOTED','Mark quote sent (sent it myself)'],['BOOKED','Booked'],['TIME_WASTER','Time waster'],['FAILED_TO_CONVERT','Failed to convert'],['CLOSED','Mark closed']].map(([st,l])=>`<button class="btn btn-neutral btn-sm" onclick="openMarkStageModal('${c.id}','${st}')">${l}</button>`).join('');
+  const more=isTerminalConv(c)?`<button class="btn btn-primary btn-sm" onclick="convReopen('${c.id}')">Reopen</button>`:convCloseAsButtons(c.id);
   return `<div class="ib-in" id="conv-card-${c.id}">
     <div class="ib-dh">
       <div class="card-avatar${cid?' card-avatar-customer':''}" style="width:44px;height:44px;font-size:17px;flex-shrink:0;${cid?'cursor:pointer':''}" ${cid?`title="Open customer record" onclick="showCustomer('${cid}')"`:''}>${initial}</div>
@@ -3149,6 +3235,7 @@ function convDetailHtml(c,msgs,e){
         <button class="btn btn-outline-danger btn-sm" onclick="convDelete('${c.id}')">Delete</button></div></details>
     </div>
     <div class="ib-banner" style="--bc:${col}"><i></i><div><b>${esc(title)}</b><span>${esc(sub)}</span></div></div>
+    <div style="padding:0 16px">${convStatusLine(c)}</div>
     ${acts.length||(c.follow_up_stage&&c.follow_up_stage!=='none')?`<div class="ib-extra">${acts.length?convOutcomeStrip(c.id,msgs,c.controlled_by):''}${followupStatusPills(c,msgs)}</div>`:''}
     <div class="ib-chat" id="ib-chat">${bubbles||'<div class="ib-empty">No messages yet</div>'}</div>
     ${windowClosed?`<div class="ib-win"><span>24h window closed. Send a follow-up to reopen free text</span><button class="btn btn-primary btn-sm" id="followup-btn-${c.id}" onclick="sendFollowupTemplate('${c.id}')">Send follow-up</button></div>`:''}
@@ -3157,7 +3244,7 @@ function convDetailHtml(c,msgs,e){
       <div class="ib-cr"><textarea id="reply-${c.id}" rows="2" ${windowClosed?'disabled':''} onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();sendManualReply('${c.id}');}" placeholder="${windowClosed?'Send a follow-up above to reopen free text':'Type a reply…'}"></textarea><button class="btn btn-primary btn-sm" id="send-btn-${c.id}" ${windowClosed?'disabled':''} onclick="sendManualReply('${c.id}')">Send</button></div>
       <div class="ib-acts">
         ${cqHidden(c)?'':`<button class="btn btn-primary btn-sm" data-cq="${c.id}" style="background:var(--gold);color:var(--navy-900);font-weight:700" onclick="createQuoteFromConversation('${c.id}')">Create quote</button>`}
-        ${isTerminalConv(c)?'':`<button class="btn btn-neutral btn-sm" onclick="convResolve('${c.id}')">${e?'Resolve & hand to Jarvis':'Close & hand to Jarvis'}</button>`}
+        ${isTerminalConv(c)?`<button class="btn btn-neutral btn-sm" onclick="convReopen('${c.id}')">Reopen</button>`:`<button class="btn btn-neutral btn-sm" onclick="convResolve('${c.id}')">${e?'Resolve & hand to Jarvis':'Hand to Jarvis'}</button>`}
         ${isTerminalConv(c)?'':(c.on_hold?`<button class="btn btn-neutral btn-sm" onclick="setConvHold('${c.id}',false)">Take off hold</button>`:`<button class="btn btn-neutral btn-sm" onclick="setConvHold('${c.id}',true)">Hold</button>`)}
       </div>
     </div>
@@ -3195,16 +3282,16 @@ function convResolve(id){const e=openEscalationByConv[id];e?resolveEscalation(e.
 function convBlock(id){const c=messagingConvById[id]||{};const e=openEscalationByConv[id];blockSender(c.customer_phone||'',e?e.id:'',id,c.customer_name||'this sender');}
 function convDelete(id){const c=messagingConvById[id]||{};openDeleteConversationModal(id,c.customer_name||'');}
 function convTabBar(counts){
-  const tabs=[['needsReply','Needs reply',counts.needsReply,'urgent'],['service','Customer service',counts.service,'neutral'],['sales','Sales',counts.sales,'neutral'],['archive','Archive',counts.archive,'archived'],['allActive','All',counts.all,'neutral']];
+  const tabs=[['needsReply','Needs reply',counts.needsReply,'urgent'],['service','Customer service',counts.service,'neutral'],['sales','Sales',counts.sales,'neutral'],['archive','Closed',counts.archive,'archived'],['allActive','All',counts.all,'neutral']];
   return `<div class="sq-filters">${tabs.map(([id,label,count,tone])=>`<button class="sq-fchip${convTab===id?' on':''}${tone==='urgent'&&count?' danger':''}" onclick="setConvTab('${id}')">${label}<span class="n">${count}</span></button>`).join('')}</div>`;
 }
 function convSubFilterBar(list,showQuoted){
-  const opts=[['live','Everything'],['waiting','Waiting on you'],['ai','With the AI'],['hold','On hold']];
-  if(showQuoted)opts.push(['quoted','Quote sent']);
+  const opts=showQuoted?[['live','Everything'],['waiting','Waiting on you'],['enquiry','New and details'],['price','Price given'],['quoted','Quote sent'],['accepted','Accepted, needs booking']]
+    :[['live','Everything'],['waiting','Waiting on you'],['agent','Agent handling'],['customer','Waiting on customer'],['hold','On hold']];
   return `<div class="sq-filters">${opts.map(([id,label])=>`<button class="sq-fchip${convSubFilter===id?' on':''}" onclick="setConvSubFilter('${id}')">${label}<span class="n">${applyConvSub(list,id).length}</span></button>`).join('')}</div>`;
 }
 function archiveFilterBar(counts){
-  const opts=[['ALL','All',counts.archive],['BOOKED','Booked',counts.archiveBooked],['FAILED_TO_CONVERT','Failed to convert',counts.archiveFailed],['TIME_WASTER','Time waster',counts.archiveTimeWaster],['CLOSED','Closed',counts.archiveClosed]];
+  const opts=[['ALL','All',counts.archive],...Object.entries(CONV_OUTCOME_LABELS).map(([k,l])=>[k,l,counts.archiveBy[k]||0])];
   return `<div class="sq-filters">${opts.map(([id,label,count])=>`<button class="sq-fchip${archiveFilter===id?' on':''}" onclick="setArchiveFilter('${id}')">${label}<span class="n">${count}</span></button>`).join('')}</div>`;
 }
 function convGroupHeader(label,n){
@@ -3218,10 +3305,7 @@ function renderMessagingFromCache(){
   const el=document.getElementById('mainContent');
   const counts={
     needsReply:g.needsReply.length,service:g.service.length,sales:g.sales.length,archive:g.archive.length,all:g.all.length,
-    archiveBooked:g.archive.filter(c=>c.stage==='BOOKED').length,
-    archiveFailed:g.archive.filter(c=>c.stage==='FAILED_TO_CONVERT').length,
-    archiveTimeWaster:g.archive.filter(c=>c.stage==='TIME_WASTER').length,
-    archiveClosed:g.archive.filter(c=>c.stage==='CLOSED').length,
+    archiveBy:g.archive.reduce((m,c)=>{const o=convOutcome(c);m[o]=(m[o]||0)+1;return m;},{}),
   };
   let bodyHtml='',emptyTitle='',barHtml='',subText='',shown=0;
   if(convTab==='needsReply'){
@@ -3239,7 +3323,7 @@ function renderMessagingFromCache(){
     shown=list.length;
     emptyTitle=convSubFilter==='live'?(convTab==='service'?'No live customer service conversations':'No live sales conversations'):'Nothing here right now';
   }else if(convTab==='archive'){
-    const filtered=archiveFilter==='ALL'?g.archive:g.archive.filter(c=>c.stage===archiveFilter);
+    const filtered=archiveFilter==='ALL'?g.archive:g.archive.filter(c=>convOutcome(c)===archiveFilter);
     bodyHtml=filtered.map(c=>convCardFor(c,messagesByConv,{useEscalation:false})).join('');
     shown=filtered.length;
     barHtml=archiveFilterBar(counts);
@@ -3251,7 +3335,7 @@ function renderMessagingFromCache(){
     emptyTitle='No conversations yet';
   }
   el.innerHTML=`
-    <div class="sq-top"><span class="sq-pill">${counts.needsReply} need a reply · ${counts.service} customer service · ${counts.sales} sales · ${counts.archive} archived</span></div>
+    <div class="sq-top"><span class="sq-pill">${counts.needsReply} need you · ${counts.sales} sales · ${counts.service} customer service · ${counts.archive} closed</span></div>
     ${convTabBar(counts)}
     ${subText}${barHtml}
     ${!shown?`<div class="empty"><div class="empty-title">${emptyTitle}</div></div>`:`<div class="cv-grid">${bodyHtml}</div>`}`;
@@ -3969,7 +4053,7 @@ async function needsYouData(){
   const tok=crToken(),post=fn=>soft(sb('rpc/'+fn,{method:'POST',body:JSON.stringify({p_token:tok})}));
   const [openEsc,allConvs,custForMatch,emailRows,cards,review,queue]=await Promise.all([
     soft(sb(`escalations?business_id=eq.${BUSINESS_ID}&status=eq.OPEN&select=id,reason_code,created_at,conversation_id,conversations!inner(customer_name,last_message_at,stage)&conversations.deleted_at=is.null&order=created_at.desc`)),
-    soft(sb(`conversations?business_id=eq.${BUSINESS_ID}&deleted_at=is.null&order=last_message_at.desc&select=id,customer_name,customer_phone,topic,wc_customer_id,stage,controlled_by,last_message_direction,last_message_at,created_at,last_outbound_at,last_outbound_source`)),
+    soft(sb(`conversations?business_id=eq.${BUSINESS_ID}&deleted_at=is.null&order=last_message_at.desc&select=id,customer_name,customer_phone,topic,wc_customer_id,stage,status,outcome,waiting_on,status_since,status_reason,controlled_by,last_message_direction,last_message_at,created_at,last_outbound_at,last_outbound_source`)),
     soft(sb(`wc_customers?business_id=eq.${BUSINESS_ID}&select=id,phone,whatsapp_number,alt_phone`)),
     soft(sb(`email_messages?handled=eq.false&or=(bucket.eq.unsorted,and(bucket.eq.enquiry,is_read.eq.false))&select=id`)),
     post('cr_knowledge_cards'),post('cr_knowledge_review'),post('cr_feedback_queue')
@@ -4328,7 +4412,7 @@ async function renderDashboard(){
       sb(`wc_jobs?scheduled_date=eq.${today}&next_due=is.null&business_id=eq.${BUSINESS_ID}&select=id,price,status,assigned_to`),
       sb(`escalations?business_id=eq.${BUSINESS_ID}&status=eq.OPEN&select=id,reason_code,created_at,conversation_id,conversations!inner(customer_name,last_message_at,stage)&conversations.deleted_at=is.null&order=created_at.desc`),
       sb(`wc_jobs?business_id=eq.${BUSINESS_ID}&status=eq.scheduled&select=next_due,price`),
-      sb(`conversations?business_id=eq.${BUSINESS_ID}&deleted_at=is.null&order=last_message_at.desc&select=id,customer_name,customer_phone,topic,wc_customer_id,stage,controlled_by,last_message_direction,last_message_at,created_at,last_outbound_at,last_outbound_source`),
+      sb(`conversations?business_id=eq.${BUSINESS_ID}&deleted_at=is.null&order=last_message_at.desc&select=id,customer_name,customer_phone,topic,wc_customer_id,stage,status,outcome,waiting_on,status_since,status_reason,controlled_by,last_message_direction,last_message_at,created_at,last_outbound_at,last_outbound_source`),
       sb(`wc_customers?business_id=eq.${BUSINESS_ID}&select=id,phone,whatsapp_number,alt_phone`),
     ]);
   }catch(e){el.innerHTML=`<div class="empty"><div class="empty-title">Could not load</div><div class="empty-sub">${esc(e.message)}</div></div>`;return;}
@@ -5969,13 +6053,13 @@ async function loadCustomerConversations(c){
   if(!keys.length){box.innerHTML='<div class="sq-item" style="cursor:default"><div class="sq-item-body"><div class="sq-item-v">No phone number to match conversations</div></div></div>';return;}
   try{
     const orFilter=keys.map(k=>`customer_phone.like.*${k}`).join(',');
-    const rows=await sb(`conversations?business_id=eq.${BUSINESS_ID}&deleted_at=is.null&or=(${orFilter})&order=last_message_at.desc&limit=2&select=id,stage,summary,last_message_at,booked_at,customer_phone`);
+    const rows=await sb(`conversations?business_id=eq.${BUSINESS_ID}&deleted_at=is.null&or=(${orFilter})&order=last_message_at.desc&limit=2&select=id,stage,status,outcome,summary,last_message_at,booked_at,customer_phone`);
     if(!rows.length){box.innerHTML='<div class="sq-item" style="cursor:default"><div class="sq-item-body"><div class="sq-item-v">No WhatsApp conversations</div></div></div>';return;}
     // summary is often empty, so fall back to the latest message as the preview
     const lastMsgs=await Promise.all(rows.map(r=>r.summary?Promise.resolve([]):sb(`messages?conversation_id=eq.${r.id}&order=created_at.desc&limit=1&select=direction,message_text`).catch(()=>[])));
     rows.forEach((r,i)=>{if(!r.summary&&lastMsgs[i][0]&&lastMsgs[i][0].message_text){const m=lastMsgs[i][0];r.summary=(m.direction==='inbound'?'Customer: ':'Us: ')+m.message_text;}});
     box.innerHTML=rows.map(r=>{
-      const label=STAGE_LABELS[r.stage]||r.stage||'New';
+      const label=r.status?convStageLabel(r):(STAGE_LABELS[r.stage]||r.stage||'New');
       const when=r.last_message_at?fmtShort(String(r.last_message_at).split('T')[0]):'';
       const snippet=r.summary?`<div style="font-size:12.5px;color:var(--text-soft);margin-top:4px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(r.summary)}</div>`:'';
       return `<div class="sq-block"><div class="sq-item" style="display:block" onclick="openConversationFromCustomer('${r.id}')">
@@ -6681,6 +6765,7 @@ async function loadQuoteStateByCustomer(){
 // Hide Create quote once a quote has gone out for this conversation and not been accepted
 function cqHidden(conv){
   if(!conv)return false;
+  if(conv.status)return ['closed','quote_sent','accepted'].includes(conv.status);
   if(['BOOKED','CLOSED','FAILED_TO_CONVERT','TIME_WASTER'].includes(conv.stage))return true;
   const cid=conv.wc_customer_id||customerIdByPhone[phoneKey(conv.customer_phone)]||null;
   const st=(cid&&quoteStateByCustomer[cid])||{};
