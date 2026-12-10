@@ -1154,6 +1154,7 @@ button.sq-tile{font-family:inherit;color:var(--text);width:100%;display:block;}
         <div class="field"><label>Email *</label><input id="f-email" type="email" placeholder="email@example.com" autocomplete="email"></div>
       </div>
       <div class="field"><label>Notes</label><textarea id="f-notes" placeholder="Access codes, dogs, gate codes…"></textarea></div>
+      <div class="field"><label>Extra reminder emails</label><textarea id="f-reminder-extra" rows="3" placeholder="One email per line, up to 12 (e.g. residents)"></textarea><div style="font-size:11px;color:var(--text-muted);margin-top:4px">Each address gets its own day-before reminder email only. Not used for invoices, quotes or marketing.</div></div>
       <div id="f-access-fields" class="form-grid"></div>
       <div id="f-payment-fields" class="form-grid"></div>
     </div>
@@ -1631,7 +1632,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='288';
+const BUILD_VERSION='289';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -5174,6 +5175,7 @@ function renderCustomerTab(c){
       ${item('Payment',esc(payerSummary(c)),`openEditCustomer('${c.id}')`)}
       ${item('Access',esc(accessSummary(c)),`openEditCustomer('${c.id}')`,accessMissing(c))}
       ${c.notes?item('Notes',esc(c.notes),`openEditCustomer('${c.id}')`,true):''}
+      ${(c.reminder_extra_emails||[]).length?item(`Extra reminder emails (${c.reminder_extra_emails.length})`,c.reminder_extra_emails.map(esc).join('<br>'),`openEditCustomer('${c.id}')`):''}
       <div class="sq-block"><div class="sq-item" style="cursor:default"><div class="sq-item-body"><div class="sq-item-t">Stripe</div>
         ${c.stripe_customer_id
           ?`<div class="sq-item-v" style="font-family:'DM Mono',monospace;color:var(--done)">${esc(c.stripe_customer_id)}</div><div id="stripePaymentMethod" class="sq-item-v">Checking card…</div>
@@ -5543,11 +5545,26 @@ function updatePaymentFields(){
 function openAddCustomer(){
   editingCustomerId=null;
   document.getElementById('customerModalTitle').textContent='Add customer';
-  ['name','address','postcode','phone','whatsapp','email','notes'].forEach(f=>document.getElementById('f-'+f).value='');
+  ['name','address','postcode','phone','whatsapp','email','notes','reminder-extra'].forEach(f=>document.getElementById('f-'+f).value='');
   getBillingSettings().then(updatePaymentFields);
   renderAccessFields({});
   renderPaymentFields({});
   document.getElementById('customerModal').classList.add('open');
+}
+// v1.0.289: extra addresses (e.g. residents) that get their own copy of the day-before reminder email only.
+// One per line (commas and semicolons also split), lower-cased, de-duplicated, the main email dropped, max 12.
+function parseReminderExtraEmails(text,mainEmail){
+  const main=String(mainEmail||'').trim().toLowerCase();
+  const list=[];
+  for(const raw of String(text||'').split(/[\n,;]+/)){
+    const e=raw.trim().toLowerCase();
+    if(!e)continue;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return{error:`"${raw.trim()}" is not a valid email address`};
+    if(e===main||list.includes(e))continue;
+    list.push(e);
+  }
+  if(list.length>12)return{error:`Up to 12 extra reminder emails (you entered ${list.length})`};
+  return{list};
 }
 function openEditCustomer(id){
   const c=customers.find(x=>x.id===id);if(!c)return;
@@ -5560,6 +5577,7 @@ function openEditCustomer(id){
   document.getElementById('f-whatsapp').value=c.whatsapp_number||'';
   document.getElementById('f-email').value=c.email||'';
   document.getElementById('f-notes').value=c.notes||'';
+  document.getElementById('f-reminder-extra').value=(c.reminder_extra_emails||[]).join('\n');
   getBillingSettings().then(updatePaymentFields);
   renderAccessFields(c);
   renderPaymentFields(c);
@@ -5686,6 +5704,8 @@ async function saveCustomer(){
   if(!phone){showToast('Phone number is required','error');return;}
   if(!isValidUKPhone(phone)){showToast('Enter a valid UK phone number, e.g. +447700900000','error');return;}
   if(!email){showToast('Email address is required','error');return;}
+  const extraR=parseReminderExtraEmails(document.getElementById('f-reminder-extra').value,email);
+  if(extraR.error){showToast(extraR.error,'error');return;}
   const payer=sqSegVal('f-payer-type');
   const prevForAccess=editingCustomerId?(customers||[]).find(x=>x.id===editingCustomerId):null;
   const acc=accessPayload(prevForAccess);
@@ -5702,6 +5722,7 @@ async function saveCustomer(){
   const payload={name,address,postcode,phone,email,
     whatsapp_number:whatsapp,
     notes:document.getElementById('f-notes').value.trim()||null,
+    reminder_extra_emails:extraR.list,
     ...acc.payload,
     payer_type:payer,
     cash_payer:payer==='cash',
