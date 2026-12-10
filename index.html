@@ -1635,7 +1635,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='290';
+const BUILD_VERSION='291';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -2061,6 +2061,8 @@ function launchApp(){
   try{if(!crIsEmployee()&&window.innerWidth>=1180&&localStorage.getItem('cr_dan_open')==='1')danToggle(true);}catch(e){}
   setTimeout(sweepUnbilledJobs,4000);
   setTimeout(needsPopupCheck,3500);
+  if(/#urgent=/.test(location.hash))history.replaceState(history.state,'',location.pathname+location.search);
+  setTimeout(urgStart,1500);
   const deepLinkConvId=consumeDeepLinkConvId();
   if(deepLinkConvId){
     convTab='allActive';
@@ -4030,6 +4032,116 @@ document.addEventListener('visibilitychange',()=>{
   if(needsHiddenAt&&Date.now()-needsHiddenAt>=10*60000&&typeof currentUser!=='undefined'&&currentUser)needsPopupCheck();
   needsHiddenAt=0;
 });
+// v1.0.291: urgent pop-up cards. The urgent-triage agent reads every customer message within about a minute;
+// anything urgent (chasing an arrival today, going out, access, complaint, damage...) pops up here with a summary
+// and reply options. Nothing is sent unless Tony taps Send. A card goes when he deals with it (or replies elsewhere).
+let urgAlerts=[],urgSeen=new Set(),urgSnoozeUntil=0,urgTimer=null,urgBusy=false;
+const URG_CAT={arrival_today:'Chasing arrival today',going_out:'Going out soon',access_today:'Access problem',cancel_today:'Cancel or move today',waiting_in:'Waiting in for us',complaint:'Complaint',damage:'Damage',safety:'Safety',payment_problem:'Payment problem',other:'Needs you now'};
+function urgKey(a){return a.id+':'+a.updated_at;}
+function urgVisit(v){
+  if(!Array.isArray(v)||!v.length)return 'No visit yesterday, today or tomorrow';
+  return v.map(x=>String(x.when||x.date||'')+': '+String(x.service||'visit')+' · '+String(x.status||'')+' · '+String(x.crew||'')).join('\n');
+}
+function urgCardHtml(a){
+  const id=a.id,sev=a.severity==='high'?['HIGH','#ffb200','rgba(255,178,0,.16)']:['URGENT','#ff5c72','rgba(255,92,114,.18)'];
+  const reps=(a.suggested_replies||[]).map((r,i)=>'<div style="border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;margin-top:6px"><div class="cr-dr-l" style="margin-top:0">'+esc(r.label||'Reply')+'</div><div class="cr-dr-b">'+esc(r.text||'')+'</div>'
+    +'<div class="fb-acts" style="margin-top:6px"><button class="btn btn-primary btn-sm" onclick="urgSend('+id+','+i+')">Send</button><button class="btn btn-ghost btn-sm" onclick="urgEdit('+id+','+i+')">Edit</button></div></div>').join('');
+  const acts=a.suggested_actions||[];
+  const tel=a.customer_phone?'<a class="btn btn-ghost btn-sm" href="tel:'+esc(String(a.customer_phone).replace(/[^\d+]/g,''))+'" onclick="urgCalled('+id+')">Call'+(acts.includes('call')?' (suggested)':'')+'</a>':'';
+  return '<div class="cr-dr fb-card" id="urg-'+id+'" style="border-color:'+sev[1]+'">'
+    +'<div class="cr-dr-h">'+fbTag(sev[0],sev[2],sev[1])+'<b>'+esc(a.customer_name||a.customer_phone||'Customer')+'</b>'+fbTag(esc(URG_CAT[a.category]||'Needs you'),'rgba(255,255,255,.07)','#e6ecf3')+'<span class="cr-need-s">'+esc(crRel(a.updated_at||a.created_at))+'</span></div>'
+    +'<div class="cr-dr-b" style="font-weight:600">'+esc(a.summary||'')+'</div>'
+    +'<div class="cr-dr-l">Customer said</div><div class="cr-dr-b">'+esc(a.customer_text||'')+'</div>'
+    +'<div class="cr-dr-l">Visit</div><div class="cr-dr-b">'+esc(urgVisit(a.visit))+'</div>'
+    +(acts.includes('tell_crew')||acts.includes('check_round')?'<div class="cr-need-s" style="margin-top:4px">Suggested: '+[acts.includes('check_round')?'check where the crew is on the round':'',acts.includes('tell_crew')?'tell the crew':''].filter(Boolean).join(' and ')+'</div>':'')
+    +(reps?'<div class="cr-dr-l">Reply options (nothing is sent until you tap Send)</div>'+reps:'')
+    +'<div class="cr-dr-l">Your own reply</div><textarea id="urg-t-'+id+'" rows="3" maxlength="1500" style="width:100%;box-sizing:border-box"></textarea>'
+    +'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="urgSend('+id+',-1)">Send my reply</button>'+tel
+    +'<button class="btn btn-ghost btn-sm" onclick="urgClose();openConversationFromDashboard(\''+esc(a.conversation_id)+'\')">Open conversation</button>'
+    +'<button class="btn btn-ghost btn-sm" onclick="urgDone('+id+',\'handled\')">Dealt with</button>'
+    +'<button class="btn btn-ghost btn-sm" onclick="urgNotUrgent('+id+')">Not urgent</button></div>'
+    +'<div id="urg-x-'+id+'"></div></div>';
+}
+function urgRender(){
+  let m=document.getElementById('urgModal');
+  if(!m){m=document.createElement('div');m.id='urgModal';m.className='modal-overlay';m.style.zIndex='320';document.body.appendChild(m);}
+  if(!urgAlerts.length){m.classList.remove('open');urgBadge();return;}
+  m.innerHTML='<div class="modal" style="max-height:90vh;overflow:auto;border-top:3px solid #ff5c72"><div class="cr-th"><h2 style="color:#ff5c72">🚨 Urgent</h2><span>'+urgAlerts.length+' customer'+(urgAlerts.length===1?'':'s')+' need you now</span></div>'
+    +urgAlerts.map(urgCardHtml).join('')
+    +'<div style="margin-top:12px"><button class="btn btn-ghost btn-sm" onclick="urgLater()">Later (10 min)</button></div></div>';
+  m.classList.add('open');urgBadge();
+}
+function urgBadge(){
+  let b=document.getElementById('urgBadge');
+  if(!urgAlerts.length){if(b)b.remove();return;}
+  if(!b){b=document.createElement('button');b.id='urgBadge';b.type='button';b.onclick=()=>{urgSnoozeUntil=0;urgRender();};
+    b.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:310;background:#ff5c72;color:#fff;border:none;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer';
+    document.body.appendChild(b);}
+  b.textContent='🚨 '+urgAlerts.length+' urgent';
+}
+function urgClose(){const m=document.getElementById('urgModal');if(m)m.classList.remove('open');}
+function urgLater(){urgSnoozeUntil=Date.now()+10*60000;urgClose();}
+async function urgentCheck(force){
+  if(urgBusy)return;
+  try{
+    if(crIsEmployee()||!crToken())return;
+    urgBusy=true;
+    const r=await sb('rpc/cr_urgent_open',{method:'POST',body:JSON.stringify({p_token:crToken()})});
+    if(!r||!r.ok)return;
+    urgAlerts=r.alerts||[];
+    const fresh=urgAlerts.some(a=>!urgSeen.has(urgKey(a)));
+    urgAlerts.forEach(a=>urgSeen.add(urgKey(a)));
+    const m=document.getElementById('urgModal'),isOpen=m&&m.classList.contains('open');
+    if(!urgAlerts.length){urgClose();urgBadge();return;}
+    if(force||fresh||Date.now()>=urgSnoozeUntil){if(!isOpen||fresh)urgRender();else urgBadge();}
+    else urgBadge();
+  }catch(e){console.warn('urgent check',e);}
+  finally{urgBusy=false;}
+}
+function urgStart(){
+  if(urgTimer)clearInterval(urgTimer);
+  urgentCheck(true);
+  urgTimer=setInterval(()=>{if(document.visibilityState==='visible')urgentCheck(false);},60000);
+}
+function urgRemove(id){urgAlerts=urgAlerts.filter(a=>a.id!==id);const el=document.getElementById('urg-'+id);if(el)el.remove();if(!urgAlerts.length)urgClose();urgRender();}
+async function urgDone(id,how,note,sent){
+  try{
+    const r=await sb('rpc/cr_urgent_handle',{method:'POST',body:JSON.stringify({p_token:crToken(),p_id:id,p_how:how,p_note:note||null,p_sent:sent||null})});
+    if(!r||!r.ok){showToast((r&&r.error)||'Could not save','error');return false;}
+  }catch(e){showToast(e.message,'error');return false;}
+  urgRemove(id);return true;
+}
+function urgEdit(id,i){
+  const a=urgAlerts.find(x=>x.id===id);const t=document.getElementById('urg-t-'+id);
+  if(!a||!t)return;t.value=((a.suggested_replies||[])[i]||{}).text||'';t.focus();
+}
+async function urgSend(id,i){
+  const a=urgAlerts.find(x=>x.id===id);if(!a)return;
+  const text=i>=0?(((a.suggested_replies||[])[i]||{}).text||''):String((document.getElementById('urg-t-'+id)||{}).value||'').trim();
+  if(!text){showToast('Write the reply first','error');return;}
+  if(!a.customer_phone){showToast('No phone number on this conversation. Open it instead.','error');return;}
+  if(!confirm('Send this to '+(a.customer_name||'the customer')+' on WhatsApp?\n\n'+text))return;
+  try{
+    const res=await fetch(MANUAL_REPLY_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({conversation_id:a.conversation_id,customer_phone:a.customer_phone,message_text:text,sender_user_id:(currentUser&&currentUser.id)||null})});
+    if(!res.ok)throw new Error('The reply did not send. Nothing was marked as done.');
+  }catch(e){showToast(e.message,'error');return;}
+  showToast('Reply sent','success');
+  await urgDone(id,'sent_reply',null,text);
+}
+function urgCalled(id){setTimeout(()=>{if(confirm('Did you speak to them? Tap OK to mark this as dealt with.'))urgDone(id,'called');},1500);}
+function urgNotUrgent(id){
+  const box=document.getElementById('urg-x-'+id);if(!box)return;
+  box.innerHTML='<div class="fb-form" style="margin-top:8px"><div class="cr-dr-l">Why is this not urgent? (required, so triage learns)</div><textarea id="urg-n-'+id+'" rows="2" style="width:100%;box-sizing:border-box"></textarea>'
+    +'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="urgNotUrgentSave('+id+')">Save</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'urg-x-'+id+'\').innerHTML=\'\'">Cancel</button></div></div>';
+  const t=document.getElementById('urg-n-'+id);if(t)t.focus();
+}
+function urgNotUrgentSave(id){
+  const v=String((document.getElementById('urg-n-'+id)||{}).value||'').trim();
+  if(!v){showToast('Say why, so triage learns','error');return;}
+  return urgDone(id,'not_urgent',v);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof currentUser!=='undefined'&&currentUser)urgentCheck(false);});
 function knowRenderModal(){
   let m=document.getElementById('knowModal');
   if(!m){m=document.createElement('div');m.id='knowModal';m.className='modal-overlay';document.body.appendChild(m);}
