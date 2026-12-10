@@ -830,6 +830,8 @@ button.sq-tile{font-family:inherit;color:var(--text);width:100%;display:block;}
   .ib-bt{padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.4;white-space:pre-wrap;}
   .ib-b.in .ib-bt{background:var(--border);color:var(--text);border-bottom-left-radius:4px;}
   .ib-b.out .ib-bt{background:var(--gold);color:var(--navy-900);border-bottom-right-radius:4px;}
+  .ib-b.out.ai .ib-bt{background:rgba(167,139,250,.16);color:var(--text);border:1px solid var(--violet);}
+  .ib-b.out.ai .ib-bm{color:var(--violet);font-weight:600;}
   .ib-win{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;background:rgba(255,178,0,.14);border-top:1px solid rgba(255,178,0,.4);font-size:12.5px;font-weight:600;color:var(--text);}
   .ib-compose{padding:14px 20px 16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px;}
   .ib-cr{display:flex;gap:10px;}
@@ -1635,7 +1637,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='292';
+const BUILD_VERSION='293';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -3224,7 +3226,7 @@ function convDetailHtml(c,msgs,e){
   else if(bucket==='enquiry'){title=convStageLabel(c);sub=CONV_WAITING_LABELS[c.waiting_on]||'';}
   else if(bucket==='service'){title=convStageLabel(c);sub=CONV_WAITING_LABELS[c.waiting_on]||'';}
   else{title=convStageLabel(c);sub=c.status_reason?('Finished: '+c.status_reason):'Finished conversation';}
-  const bubbles=msgs.map(m=>`<div class="ib-b ${m.direction==='inbound'?'in':'out'}"><div class="ib-bm">${m.direction==='inbound'?'Customer':(m.message_type==='email'?'✉ Emailed':(m.source==='ai'?'Jarvis':'You'))} · ${escTimeAgo(m.created_at)}</div><div class="ib-bt">${esc(m.message_text||'')}${renderMessageMedia(m)}</div></div>`).join('');
+  const bubbles=msgs.map(m=>{const isAi=m.direction!=='inbound'&&m.source==='ai'&&m.message_type!=='email';return `<div class="ib-b ${m.direction==='inbound'?'in':'out'}${isAi?' ai':''}"><div class="ib-bm">${m.direction==='inbound'?'Customer':(m.message_type==='email'?'✉ Emailed':(isAi?'🤖 Jarvis (AI)':'You'))} · ${escTimeAgo(m.created_at)}</div><div class="ib-bt">${esc(m.message_text||'')}${renderMessageMedia(m)}</div></div>`;}).join('');
   const more=isTerminalConv(c)?`<button class="btn btn-primary btn-sm" onclick="convReopen('${c.id}')">Reopen</button>`:convCloseAsButtons(c.id);
   return `<div class="ib-in" id="conv-card-${c.id}">
     <div class="ib-dh">
