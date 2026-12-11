@@ -1638,7 +1638,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='294';
+const BUILD_VERSION='295';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -4016,9 +4016,13 @@ async function fbSkipOld(){
 }
 // Progress to live: gates of the go-live plan, checked in the database (cr_go_live_progress)
 function goLiveCalc(g,lane){
+  // v1.0.295: weighted by effort; a half-reviewed lane earns partial credit, and the percentage is never 100 until every check is met.
   const items=(g.foundations||[]).concat(lane.checks||[]);
+  const w=x=>(x.weight!=null?Number(x.weight):1);
   const met=items.filter(x=>x.met).length;
-  return {items,met,total:items.length,pct:items.length?Math.round(met/items.length*100):0};
+  let tw=0,mw=0;items.forEach(x=>{tw+=w(x);mw+=x.met?w(x):(x.progress!=null?w(x)*Math.max(0,Math.min(1,Number(x.progress))):0);});
+  let pct=tw?Math.round(mw/tw*100):0;if(met<items.length&&pct>=100)pct=99;
+  return {items,met,total:items.length,pct};
 }
 function goLiveItem(x){
   return '<div class="gl-item"><span class="gl-ic '+(x.met?'y':'n')+'">'+(x.met?'✓':'○')+'</span><div><div>'+esc(x.label)+'</div><div class="gl-d">'+esc(x.detail||'')+'</div>'
@@ -4029,16 +4033,17 @@ function goLiveBody(g){
   const lanes=g.lanes||[];
   const lane=lanes.map((l,i)=>{
     const c=goLiveCalc(g,l),ready=c.met===c.total;
-    return '<div class="gl-lane"><div class="gl-head"><span class="gl-pct" style="color:'+(ready?'#5be584':i===0?'#ffb200':'#8a9bb0')+'">'+c.pct+'%</span><b>'+esc(l.name)+'</b><span class="cr-need-s">'+(ready?'Ready to go live: you tap Send on each draft':c.met+' of '+c.total+' checks met'+(i===0?' · goes live first':' · after Sales'))+'</span></div>'
+    return '<div class="gl-lane"><div class="gl-head"><span class="gl-pct" style="color:'+(ready?'#5be584':i===0?'#ffb200':'#8a9bb0')+'">'+c.pct+'%</span><b>'+esc(l.name)+'</b><span class="cr-need-s">'+(ready?'Ready to go live: you tap Send on each draft':c.met+' of '+c.total+' checks done'+(i===0?' · goes live first':' · after Sales'))+'</span></div>'
       +'<div class="cr-bar" style="margin:6px 0 8px"><i style="width:'+c.pct+'%;background:'+(ready?'#5be584':'#00e0cf')+'"></i></div>'
       +(l.checks||[]).map(goLiveItem).join('')
       +'<div class="gl-d">'+esc(String(l.reviewed||0))+' reviewed · '+esc(String(l.usable||0))+' usable · '+esc(String(l.wrong||0))+' wrong · '+esc(String(l.waiting||0))+' waiting for you</div></div>';
   }).join('');
-  const jc=g.jarvis_comparison;
-  return '<div class="cr-th"><h2>Progress to live</h2><span>Checked from the data each time you open this. Agents stay in shadow until every check is met.</span></div>'
-    +'<div class="cr-dr-l">Foundations (both lanes)</div>'+(g.foundations||[]).map(goLiveItem).join('')
+  const later=(g.later&&g.later.length)?g.later:(g.jarvis_comparison?[g.jarvis_comparison]:[]);
+  const fb=g.foundations||[],fbMet=fb.filter(x=>x.met).length;
+  return '<div class="cr-th"><h2>Progress to live</h2><span>Checked from the data each time you open this. The % is weighted by build effort, so unbuilt pieces (send path, queue, Jarvis switch) count. Agents stay in shadow until every check is met.</span></div>'
+    +'<div class="cr-dr-l">To build, both lanes ('+fbMet+' of '+fb.length+' done)</div>'+fb.map(goLiveItem).join('')
     +lane
-    +(jc?'<div class="gl-lane"><div class="cr-dr-l">Later, before agents send without your tap</div>'+goLiveItem(jc)+'</div>':'');
+    +(later.length?'<div class="gl-lane"><div class="cr-dr-l">After go-live (not in the %): live pilot, then agents sending on their own</div>'+later.map(goLiveItem).join('')+'</div>':'');
 }
 async function goLiveHtml(soft){
   const g=await soft(sb('rpc/cr_go_live_progress',{method:'POST',body:JSON.stringify({p_token:crToken()})}));
