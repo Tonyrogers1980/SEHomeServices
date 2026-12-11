@@ -613,6 +613,7 @@ button.sq-tile{font-family:inherit;color:var(--text);width:100%;display:block;}
 .cr-dr{padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}.cr-dr-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.cr-dr-l{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#8a9bb0;margin-top:6px}.cr-dr-b{font-size:14px;line-height:1.45;color:#e6ecf3;white-space:pre-wrap}
 .fb-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}.fb-chip{background:transparent;color:#c9d4e0;border:1px solid rgba(255,255,255,.18);border-radius:999px;min-height:34px;padding:0 12px;font-size:13px;cursor:pointer}.fb-chip.on{background:rgba(255,178,0,.16);border-color:#ffb200;color:#ffb200}
 .fb-card{border-top:none;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;margin-top:10px;background:#0b141e}.fb-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.fb-form textarea,.fb-form input,.fb-form select{width:100%;box-sizing:border-box;margin-top:4px}.fb-k{border:1px dashed rgba(0,224,207,.4);border-radius:10px;padding:8px 10px;margin-top:8px}
+.dts-sw{margin:6px 0;font-size:13px}.dts-on{color:#5be584}.dts-off{color:#ffb200}.dts-who{font-weight:600}.dts-t{color:#8a9bb0;font-weight:400;font-size:11px}.dts-in{color:#8a9bb0;font-size:12px;margin:4px 0;white-space:pre-wrap}.dts-ta{width:100%;box-sizing:border-box;background:#0b141e;color:inherit;border:1px solid #243447;border-radius:8px;padding:8px;font:inherit;font-size:14px;resize:vertical}.dts-ta.dts-editing{border-color:#7aa2ff}
 .fb-gate{margin:6px 0 2px;font-size:12px;line-height:1.35}.fb-gate-ok{color:#5be584}.fb-gate-no{color:#ff8a8a}.fb-gate-w{color:#ffb200}.fb-gate-d{color:#8a9bb0;font-size:11px;margin-top:2px}
 .gl-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.gl-pct{font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;font-weight:600}.gl-lane{padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}.gl-item{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:14px}.gl-ic{flex:0 0 20px;font-weight:700;text-align:center}.gl-ic.y{color:#5be584}.gl-ic.n{color:#8a9bb0}.gl-d{color:#8a9bb0;font-size:12.5px}
 .cr-f-t{flex:0 0 52px;font-size:13px;color:#8a9bb0;}.cr-f-a{flex:0 0 108px;font-size:13px;font-weight:500;}.cr-f-x{flex:1 1 260px;font-size:14.5px;}.cr-f-tag{font-size:12px;padding:3px 10px;border-radius:999px;}
@@ -1639,7 +1640,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='296';
+const BUILD_VERSION='297';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -4044,6 +4045,70 @@ async function fbSkipOld(){
   fbDrafts=fbDrafts.filter(d=>new Date(d.created_at).getTime()>=cut);
   fbRefresh();
 }
+
+// v1.0.297: Drafts to send (Sales). One tap sends an approved draft; the database re-checks the send gate on the final text.
+// Master switch agent_sending_enabled is OFF until Tony switches it on (and it cannot be switched on while Jarvis still answers new enquiries).
+let dtsState=null;
+async function draftsToSendHtml(soft){
+  dtsState=await soft(sb('rpc/cr_drafts_to_send',{method:'POST',body:JSON.stringify({p_token:crToken()})}));
+  return '<section class="cr-tile" id="cr-dts">'+dtsBody()+'</section>';
+}
+function dtsBody(){
+  const q=dtsState;
+  const head='<div class="cr-th"><h2>Drafts to send</h2><span>Sales replies you can send with one tap</span></div>';
+  if(!q||!q.ok)return head+'<div class="cr-need-s">Could not load the drafts to send.</div>';
+  const on=!!q.sending_enabled;
+  const sw='<div class="dts-sw"><span class="'+(on?'dts-on':'dts-off')+'">'+(on?'Agents may send (with your tap)':'Agents are switched off. Nothing can be sent.')+'</span> '
+    +'<button class="btn btn-ghost btn-sm" onclick="dtsSwitch('+(on?'false':'true')+')">'+(on?'Switch off':'Switch on')+'</button></div>'
+    +(!on&&!q.jarvis_sales_off?'<div class="cr-need-s">Switching on is blocked while Jarvis still replies to new enquiries, because a customer could get two replies.</div>':'');
+  const ds=q.drafts||[];
+  const hid=q.blocked_hidden?'<div class="cr-need-s">'+q.blocked_hidden+' other draft'+(q.blocked_hidden===1?'':'s')+' from the last 24 hours did not pass the send gate and stay with you.</div>':'';
+  if(!ds.length)return head+sw+'<div class="cr-need-s">No drafts are ready. A draft appears here only when it passes every check and is under 24 hours old.</div>'+hid+(q.sent_24h?'<div class="cr-need-s">'+q.sent_24h+' sent in the last 24 hours.</div>':'');
+  return head+sw+ds.map(d=>'<div class="fb-card dts-card" id="dts-'+d.id+'">'
+    +'<div class="dts-who">'+esc(d.who||'New enquiry')+' <span class="dts-t">'+esc(crRel(d.created_at))+'</span></div>'
+    +(d.inbound?'<div class="dts-in">'+esc(d.inbound)+'</div>':'')
+    +'<textarea class="dts-ta" id="dts-ta-'+d.id+'" rows="5" readonly>'+esc(d.reply||'')+'</textarea>'
+    +((d.warnings||[]).length?'<div class="fb-gate-w">⚠ '+esc(d.warnings.map(w=>w.detail).join('; '))+'</div>':'')
+    +'<div class="fb-acts"><button class="btn btn-primary btn-sm" '+(on?'':'disabled ')+'onclick="dtsSend('+d.id+')">Send</button>'
+    +'<button class="btn btn-ghost btn-sm" onclick="dtsEdit('+d.id+')">Edit</button>'
+    +'<button class="btn btn-ghost btn-sm" onclick="dtsSkip('+d.id+')">Skip</button></div></div>').join('')+hid;
+}
+function dtsRerender(){const el=document.getElementById('cr-dts');if(el)el.innerHTML=dtsBody();}
+async function dtsReload(){
+  try{dtsState=await sb('rpc/cr_drafts_to_send',{method:'POST',body:JSON.stringify({p_token:crToken()})});}catch(e){console.warn('dts',e);}
+  dtsRerender();
+}
+function dtsEdit(id){const t=document.getElementById('dts-ta-'+id);if(!t)return;t.readOnly=false;t.classList.add('dts-editing');t.focus();}
+async function dtsSwitch(on){
+  if(on&&!confirm('Switch agents on? Drafts will still only go when you tap Send.'))return;
+  try{
+    const r=await sb('rpc/cr_set_agent_sending',{method:'POST',body:JSON.stringify({p_token:crToken(),p_on:on})});
+    if(!r||!r.ok){showToast((r&&r.error)||'Could not change the switch','error');return;}
+    showToast(on?'Agents switched on':'Agents switched off','success');
+  }catch(e){showToast(e.message,'error');return;}
+  await dtsReload();goLiveRefresh();
+}
+async function dtsSkip(id){
+  try{await sb('rpc/cr_skip_draft',{method:'POST',body:JSON.stringify({p_token:crToken(),p_id:id})});}catch(e){showToast(e.message,'error');return;}
+  await dtsReload();
+}
+async function dtsSend(id){
+  const ta=document.getElementById('dts-ta-'+id);if(!ta)return;
+  const text=ta.value.trim();if(!text){showToast('The message is empty','error');return;}
+  if(!confirm('Send this to the customer on WhatsApp?'))return;
+  const btns=[...document.querySelectorAll('#dts-'+id+' button')];btns.forEach(b=>b.disabled=true);
+  let r=null;
+  try{
+    const res=await fetch(SUPABASE_URL+'/functions/v1/agent-send',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({token:crToken(),proposal_id:id,text:text})});
+    r=await res.json().catch(()=>null);
+  }catch(e){showToast('Could not reach the server. Check the conversation before trying again.','error');btns.forEach(b=>b.disabled=false);return;}
+  if(r&&r.ok&&r.sent){showToast(r.warning?'Sent. '+r.warning:'Sent','success');}
+  else{
+    const why=r&&r.gate&&r.gate.reasons&&r.gate.reasons.length?r.gate.reasons.map(x=>x.detail).join('; '):(r&&r.error)||'Could not send';
+    showToast('Not sent: '+why,'error');
+  }
+  await dtsReload();goLiveRefresh();
+}
 // Progress to live: gates of the go-live plan, checked in the database (cr_go_live_progress)
 function goLiveCalc(g,lane){
   // v1.0.295: weighted by effort; a half-reviewed lane earns partial credit, and the percentage is never 100 until every check is met.
@@ -4345,7 +4410,7 @@ async function renderControlRoom(){
   const salesHtml=await salesDraftsHtml(soft);
   const serviceHtml=await serviceDraftsHtml(soft);
   const closedHtml=await closedByAgentsHtml(soft);
-  const [feedbackHtml,goliveHtml]=await Promise.all([feedbackQueueHtml(soft),goLiveHtml(soft)]);
+  const [feedbackHtml,goliveHtml,dtsHtml]=await Promise.all([feedbackQueueHtml(soft),goLiveHtml(soft),draftsToSendHtml(soft)]);
 
   const byAgent={};agents.forEach(a=>byAgent[a.code]={a,ev:[],today:0});
   events.forEach(e=>{const g=byAgent[e.agent];if(!g)return;g.ev.push(e);if(new Date(e.ts)>=sod)g.today++;});
@@ -4430,6 +4495,7 @@ async function renderControlRoom(){
   </div></div>
   ${feedbackHtml}
   ${goliveHtml}
+  ${dtsHtml}
   <section class="cr-tile"><div class="cr-th"><h2>Where the work is, and who has it</h2><span>Dots are work moving. Rings are agents working in the last 30 minutes.</span></div>
    <svg viewBox="0 40 1000 300" class="cr-svg" role="img" aria-label="Pipeline of stages with the agent responsible under each" font-family="Inter,sans-serif">${paths}<g>${dots}</g>${nodeSvg}</svg></section>
   <div class="cr-row">
