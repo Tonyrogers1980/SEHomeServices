@@ -2070,6 +2070,7 @@ function launchApp(){
   setTimeout(needsPopupCheck,3500);
   if(/#urgent=/.test(location.hash))history.replaceState(history.state,'',location.pathname+location.search);
   setTimeout(urgStart,1500);
+  setTimeout(dtpStart,2500);
   const deepLinkConvId=consumeDeepLinkConvId();
   if(deepLinkConvId){
     convTab='allActive';
@@ -4078,9 +4079,9 @@ function dtsBody(){
 function dtsRerender(){const el=document.getElementById('cr-dts');if(el)el.innerHTML=dtsBody();}
 async function dtsReload(){
   try{dtsState=await sb('rpc/cr_drafts_to_send',{method:'POST',body:JSON.stringify({p_token:crToken()})});}catch(e){console.warn('dts',e);}
-  dtsRerender();
+  dtsRerender();dtpRender(true);
 }
-function dtsEdit(id){const t=document.getElementById('dts-ta-'+id);if(!t)return;t.readOnly=false;t.classList.add('dts-editing');t.focus();}
+function dtsEdit(id,taId){const t=document.getElementById(taId||('dts-ta-'+id));if(!t)return;t.readOnly=false;t.classList.add('dts-editing');t.focus();}
 async function dtsSwitch(on){
   if(on&&!confirm('Switch agents on? Jarvis will stop replying to new enquiries. Their drafts will wait here and only go when you tap Send, so check this tile during the day.'))return;
   try{
@@ -4094,11 +4095,11 @@ async function dtsSkip(id){
   try{await sb('rpc/cr_skip_draft',{method:'POST',body:JSON.stringify({p_token:crToken(),p_id:id})});}catch(e){showToast(e.message,'error');return;}
   await dtsReload();
 }
-async function dtsSend(id){
-  const ta=document.getElementById('dts-ta-'+id);if(!ta)return;
+async function dtsSend(id,taId){
+  const ta=document.getElementById(taId||('dts-ta-'+id));if(!ta)return;
   const text=ta.value.trim();if(!text){showToast('The message is empty','error');return;}
   if(!confirm('Send this to the customer on WhatsApp?'))return;
-  const btns=[...document.querySelectorAll('#dts-'+id+' button')];btns.forEach(b=>b.disabled=true);
+  const btns=[...document.querySelectorAll('#dts-'+id+' button,#dtp-'+id+' button')];btns.forEach(b=>b.disabled=true);
   let r=null;
   try{
     const res=await fetch(SUPABASE_URL+'/functions/v1/agent-send',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({token:crToken(),proposal_id:id,text:text})});
@@ -4111,6 +4112,60 @@ async function dtsSend(id){
   }
   await dtsReload();goLiveRefresh();
 }
+
+// v1.0.300: pop-up for drafts waiting to be sent. Appears wherever you are in the app, re-appears every 5 minutes (or when a new one arrives)
+// until every draft is sent or skipped, so a waiting customer cannot be lost. Only active while the agents switch is on.
+let dtpSeen=new Set(),dtpSnoozeUntil=0,dtpTimer=null,dtpBusy=false;
+function dtpEditing(){const m=document.getElementById('dtpModal');return !!(m&&m.classList.contains('open')&&m.querySelector('.dts-ta.dts-editing'));}
+function dtpClose(){const m=document.getElementById('dtpModal');if(m)m.classList.remove('open');}
+function dtpLater(){dtpSnoozeUntil=Date.now()+5*60000;dtpClose();showToast('I will remind you in 5 minutes','success');}
+function dtpRender(keepIfEditing){
+  const q=dtsState;let m=document.getElementById('dtpModal');
+  const ds=(q&&q.ok&&q.sending_enabled&&q.drafts)||[];
+  if(!ds.length){if(m)m.classList.remove('open');return;}
+  if(keepIfEditing&&dtpEditing())return;
+  if(keepIfEditing&&!(m&&m.classList.contains('open')))return;
+  if(!m){m=document.createElement('div');m.id='dtpModal';m.className='modal-overlay';m.style.zIndex='220';document.body.appendChild(m);}
+  const show=ds.slice(0,3);
+  m.innerHTML='<div class="modal" style="max-height:88vh;overflow:auto"><div class="cr-th"><h2 style="color:#f0b429">Reply waiting for you</h2><span>'+ds.length+' customer'+(ds.length===1?' is':'s are')+' waiting. Nothing is sent until you tap Send.</span></div>'
+    +show.map(d=>'<div class="fb-card dts-card" id="dtp-'+d.id+'">'
+      +'<div class="dts-who">'+esc(d.who||'New enquiry')+' <span class="dts-t">'+esc(crRel(d.created_at))+'</span></div>'
+      +(d.inbound?'<div class="dts-in">'+esc(d.inbound)+'</div>':'')
+      +'<textarea class="dts-ta" id="dtp-ta-'+d.id+'" rows="5" readonly>'+esc(d.reply||'')+'</textarea>'
+      +((d.warnings||[]).length?'<div class="fb-gate-w">⚠ '+esc(d.warnings.map(w=>w.detail).join('; '))+'</div>':'')
+      +'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="dtsSend('+d.id+',\'dtp-ta-'+d.id+'\')">Send</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="dtsEdit('+d.id+',\'dtp-ta-'+d.id+'\')">Edit</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="dtsSkip('+d.id+')">Skip</button></div></div>').join('')
+    +(ds.length>show.length?'<div class="cr-need-s">'+(ds.length-show.length)+' more in Control room, Drafts to send.</div>':'')
+    +'<div style="margin-top:12px"><button class="btn btn-ghost btn-sm" onclick="dtpLater()">Remind me in 5 minutes</button></div></div>';
+  m.classList.add('open');
+  ds.forEach(d=>dtpSeen.add(d.id));
+}
+async function dtpPoll(force){
+  if(dtpBusy)return;
+  try{
+    if(typeof crIsEmployee==='function'&&crIsEmployee())return;
+    if(!crToken())return;
+    dtpBusy=true;
+    const q=await sb('rpc/cr_drafts_to_send',{method:'POST',body:JSON.stringify({p_token:crToken()})});
+    if(!q||!q.ok)return;
+    dtsState=q;dtsRerender();
+    const ds=(q.sending_enabled&&q.drafts)||[];
+    if(!ds.length){dtpClose();return;}
+    const fresh=ds.some(d=>!dtpSeen.has(d.id));
+    const m=document.getElementById('dtpModal'),isOpen=!!(m&&m.classList.contains('open'));
+    if(fresh||force||(!isOpen&&Date.now()>=dtpSnoozeUntil)){
+      if(!isOpen||fresh){if(!dtpEditing())dtpRender(false);}
+    }
+  }catch(e){console.warn('drafts popup',e);}
+  finally{dtpBusy=false;}
+}
+function dtpStart(){
+  if(dtpTimer)clearInterval(dtpTimer);
+  dtpPoll(true);
+  dtpTimer=setInterval(()=>{if(document.visibilityState==='visible')dtpPoll(false);},30000);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&dtpTimer&&typeof currentUser!=='undefined'&&currentUser)dtpPoll(false);});
 // Progress to live: gates of the go-live plan, checked in the database (cr_go_live_progress)
 function goLiveCalc(g,lane){
   // v1.0.295: weighted by effort; a half-reviewed lane earns partial credit, and the percentage is never 100 until every check is met.
@@ -4495,9 +4550,9 @@ async function renderControlRoom(){
    ${silent?`<span class="cr-pill r">${silent} agent${silent>1?'s':''} silent</span>`:''}
    ${notReporting?`<span class="cr-pill n">${notReporting} not reporting yet</span>`:''}
   </div></div>
+  ${dtsHtml}
   ${feedbackHtml}
   ${goliveHtml}
-  ${dtsHtml}
   <section class="cr-tile"><div class="cr-th"><h2>Where the work is, and who has it</h2><span>Dots are work moving. Rings are agents working in the last 30 minutes.</span></div>
    <svg viewBox="0 40 1000 300" class="cr-svg" role="img" aria-label="Pipeline of stages with the agent responsible under each" font-family="Inter,sans-serif">${paths}<g>${dots}</g>${nodeSvg}</svg></section>
   <div class="cr-row">
