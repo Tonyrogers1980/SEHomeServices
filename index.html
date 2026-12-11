@@ -613,6 +613,7 @@ button.sq-tile{font-family:inherit;color:var(--text);width:100%;display:block;}
 .cr-dr{padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}.cr-dr-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.cr-dr-l{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#8a9bb0;margin-top:6px}.cr-dr-b{font-size:14px;line-height:1.45;color:#e6ecf3;white-space:pre-wrap}
 .fb-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}.fb-chip{background:transparent;color:#c9d4e0;border:1px solid rgba(255,255,255,.18);border-radius:999px;min-height:34px;padding:0 12px;font-size:13px;cursor:pointer}.fb-chip.on{background:rgba(255,178,0,.16);border-color:#ffb200;color:#ffb200}
 .fb-card{border-top:none;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;margin-top:10px;background:#0b141e}.fb-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.fb-form textarea,.fb-form input,.fb-form select{width:100%;box-sizing:border-box;margin-top:4px}.fb-k{border:1px dashed rgba(0,224,207,.4);border-radius:10px;padding:8px 10px;margin-top:8px}
+.fb-gate{margin:6px 0 2px;font-size:12px;line-height:1.35}.fb-gate-ok{color:#5be584}.fb-gate-no{color:#ff8a8a}.fb-gate-w{color:#ffb200}.fb-gate-d{color:#8a9bb0;font-size:11px;margin-top:2px}
 .gl-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.gl-pct{font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;font-weight:600}.gl-lane{padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}.gl-item{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:14px}.gl-ic{flex:0 0 20px;font-weight:700;text-align:center}.gl-ic.y{color:#5be584}.gl-ic.n{color:#8a9bb0}.gl-d{color:#8a9bb0;font-size:12.5px}
 .cr-f-t{flex:0 0 52px;font-size:13px;color:#8a9bb0;}.cr-f-a{flex:0 0 108px;font-size:13px;font-weight:500;}.cr-f-x{flex:1 1 260px;font-size:14.5px;}.cr-f-tag{font-size:12px;padding:3px 10px;border-radius:999px;}
 @media (prefers-reduced-motion:reduce){.cr-ping{animation:none}}
@@ -1638,7 +1639,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='295';
+const BUILD_VERSION='296';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -3888,11 +3889,13 @@ function fbDraftHtml(d){
   const bad=failed?fbTag('check failed: '+esc(failed),'rgba(255,90,90,.16)','#ff5a5a'):'';
   const act=d.actual;
   const sent=act?'<div class="cr-dr-l">Actually sent by '+(act.by==='human'?'Tony':'Jarvis')+'</div><div class="cr-dr-b">'+esc(fbClip(act.text,400))+'</div>':'<div class="cr-dr-l">Actually sent</div><div class="cr-need-s">Nothing sent after this message</div>';
-  return '<div class="cr-dr fb-card" id="fb-d-'+id+'"><div class="cr-dr-h">'+fbTag(esc(a[0]),'rgba(255,255,255,.07)',a[1])+'<b>'+esc(d.who||'Customer')+'</b>'+flag+bad+'<span class="cr-need-s">'+esc(crRel(d.created_at))+'</span></div>'
+  const isLane=d.agent==='sales'||d.agent==='customer_service';
+  return '<div class="cr-dr fb-card" id="fb-d-'+id+'"'+(isLane?' data-lane="1"':'')+' data-id="'+id+'"><div class="cr-dr-h">'+fbTag(esc(a[0]),'rgba(255,255,255,.07)',a[1])+'<b>'+esc(d.who||'Customer')+'</b>'+flag+bad+'<span class="cr-need-s">'+esc(crRel(d.created_at))+'</span></div>'
     +'<div class="cr-dr-l">Customer said</div><div class="cr-dr-b">'+esc(d.inbound?fbClip(d.inbound,400):'(message not found)')+'</div>'
     +'<div class="cr-dr-l">'+esc(a[0])+' draft'+(p.confidence!=null?' · confidence '+Math.round(p.confidence*100)+'%':'')+'</div><div class="cr-dr-b">'+(p.no_reply_needed?'<i>No reply needed</i>':esc(p.reply||''))+'</div>'
     +(p.escalate&&p.escalate_reason?'<div class="cr-need-s">Reason: '+esc(fbClip(p.escalate_reason,220))+'</div>':'')
     +(p.suggested_for_tony?'<div class="cr-need-s">Suggested for you: '+esc(fbClip(p.suggested_for_tony,300))+'</div>':'')
+    +(isLane?'<div class="fb-gate" id="fb-g-'+id+'"></div>':'')
     +sent
     +'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="fbSave('+id+',\'send_as_is\')">Send as is</button>'
     +'<button class="btn btn-ghost btn-sm" onclick="fbMode('+id+',\'minor_edit\')">Minor edit</button>'
@@ -3982,10 +3985,37 @@ async function feedbackQueueHtml(soft){
   crReview=(rv&&rv.ok&&rv.review)||null;
   fbLearnState=st;
   if(!q||!q.ok)return '<section class="cr-tile" id="cr-feedback"><div class="cr-th"><h2>Your feedback</h2></div><div class="cr-need-s">Could not load the drafts waiting for feedback.</div></section>';
+  setTimeout(fbGateLoad,300);
   return '<section class="cr-tile" id="cr-feedback">'+fbHtml(st)+'</section>';
+}
+// v1.0.296: send gate result on every Sales / Customer Service draft (content checks only; nothing is sent).
+const FB_GATE_LABEL={escalated:'the agent handed it to you',no_reply_needed:'no reply needed',always_human_topic:'always handled by you',names_tony:'names you',admits_fault:'admits fault',promise_risk:'refund or re-clean wording',price_not_from_facts:'price not from the engine, a quote or the customer',frequency_not_offered:'frequency we do not offer',bad_link:'link not from the facts',invalid_action:'action agents may not take',urgent_goes_to_tony:'urgent message',not_a_lane_draft:'not a lane draft'};
+let fbGateCache={};
+function fbGateChip(g){
+  if(!g)return '';
+  const rs=g.reasons||[],ws=g.warnings||[];
+  if(!rs.length)return '<span class="fb-gate-ok">✓ Would pass the send gate</span>'+(ws.length?' <span class="fb-gate-w">⚠ '+esc(ws.map(w=>w.detail).join('; '))+'</span>':'');
+  return '<span class="fb-gate-no">✕ Send gate would block: '+rs.map(r=>esc(FB_GATE_LABEL[r.code]||r.code)).join(', ')+'</span>'
+    +rs.filter(r=>r.code==='admits_fault'||r.code==='price_not_from_facts'||r.code==='promise_risk').map(r=>'<div class="fb-gate-d">'+esc(r.detail)+'</div>').join('');
+}
+async function fbGateLoad(tries){
+  tries=tries||0;
+  const cards=[...document.querySelectorAll('#fb-list .fb-card[data-lane="1"]')];
+  if(!cards.length){if(tries<6)setTimeout(()=>fbGateLoad(tries+1),500);return;}
+  for(let guard=0;guard<4;guard++){
+    const need=cards.map(e=>+e.dataset.id).filter(id=>!(id in fbGateCache)).slice(0,50);
+    if(!need.length)break;
+    try{
+      const r=await sb('rpc/cr_gate_check',{method:'POST',body:JSON.stringify({p_token:crToken(),p_ids:need})});
+      if(r&&r.ok&&r.gates)Object.keys(r.gates).forEach(k=>{fbGateCache[k]=r.gates[k];});
+      need.forEach(id=>{if(!(id in fbGateCache))fbGateCache[id]=null;});
+    }catch(e){console.warn('gate check',e);need.forEach(id=>{fbGateCache[id]=null;});break;}
+  }
+  cards.forEach(e=>{const box=document.getElementById('fb-g-'+e.dataset.id);if(box)box.innerHTML=fbGateChip(fbGateCache[e.dataset.id]);});
 }
 function fbRefresh(){
   const el=document.getElementById('cr-feedback');if(el)el.innerHTML=fbHtml(fbLearnState);
+  fbGateLoad();
   goLiveRefresh();
 }
 function fbAddOpen(){
@@ -4028,6 +4058,11 @@ function goLiveItem(x){
   return '<div class="gl-item"><span class="gl-ic '+(x.met?'y':'n')+'">'+(x.met?'✓':'○')+'</span><div><div>'+esc(x.label)+'</div><div class="gl-d">'+esc(x.detail||'')+'</div>'
     +(x.progress!=null&&!x.met?'<div class="cr-bar" style="margin-top:4px;max-width:220px"><i style="width:'+Math.round(x.progress*100)+'%"></i></div>':'')+'</div></div>';
 }
+function goLiveGateLine(r){
+  if(!r)return '';
+  const top=(r.by_code||[]).slice(0,4).map(x=>x.n+' '+esc(FB_GATE_LABEL[x.code]||x.code)).join(', ');
+  return '<div class="gl-d" style="margin:4px 0 8px">Send gate on the last 30 days of Sales and Customer Service drafts: '+esc(String(r.allowed))+' of '+esc(String(r.total))+' would pass; '+esc(String(r.blocked))+' blocked'+(top?' ('+top+')':'')+'. Nothing is sent: this is a rehearsal.</div>';
+}
 function goLiveBody(g){
   if(!g||!g.ok)return '<div class="cr-th"><h2>Progress to live</h2></div><div class="cr-need-s">Could not load the go-live checks.</div>';
   const lanes=g.lanes||[];
@@ -4042,16 +4077,23 @@ function goLiveBody(g){
   const fb=g.foundations||[],fbMet=fb.filter(x=>x.met).length;
   return '<div class="cr-th"><h2>Progress to live</h2><span>Checked from the data each time you open this. The % is weighted by build effort, so unbuilt pieces (send path, queue, Jarvis switch) count. Agents stay in shadow until every check is met.</span></div>'
     +'<div class="cr-dr-l">To build, both lanes ('+fbMet+' of '+fb.length+' done)</div>'+fb.map(goLiveItem).join('')
+    +goLiveGateLine(g.gate_report)
     +lane
     +(later.length?'<div class="gl-lane"><div class="cr-dr-l">After go-live (not in the %): live pilot, then agents sending on their own</div>'+later.map(goLiveItem).join('')+'</div>':'');
 }
+async function goLiveFetch(soft){
+  const post=fn=>sb('rpc/'+fn,{method:'POST',body:JSON.stringify({p_token:crToken()})});
+  const [g,gr]=await Promise.all([soft(post('cr_go_live_progress')),soft(post('cr_gate_report'))]);
+  if(g&&g.ok&&gr&&gr.ok)g.gate_report=gr;
+  return g;
+}
 async function goLiveHtml(soft){
-  const g=await soft(sb('rpc/cr_go_live_progress',{method:'POST',body:JSON.stringify({p_token:crToken()})}));
+  const g=await goLiveFetch(soft);
   return '<section class="cr-tile" id="cr-golive">'+goLiveBody(g)+'</section>';
 }
 async function goLiveRefresh(){
   const el=document.getElementById('cr-golive');if(!el)return;
-  try{const g=await sb('rpc/cr_go_live_progress',{method:'POST',body:JSON.stringify({p_token:crToken()})});el.innerHTML=goLiveBody(g);}catch(e){console.warn('golive',e);}
+  try{const g=await goLiveFetch(p=>p.catch(()=>null));el.innerHTML=goLiveBody(g);}catch(e){console.warn('golive',e);}
 }
 // v1.0.290: "Needs you" pop-up every time the app is opened (and when it comes back after 10+ minutes away).
 // Uses the dashboard's own rules (loadOpsToday / convBucket), so it always matches the dashboard's Needs you list.
