@@ -233,6 +233,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--navy-900);color:var(--tex
 .job-actions-more{flex-shrink:0;}
 .job-actions-more summary{width:34px;height:34px;border-radius:9px;background:var(--navy-700);border:1px solid var(--border);color:var(--text-soft);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;cursor:pointer;list-style:none;}
 .job-actions-more summary::-webkit-details-marker{display:none;}
+.rd-done>summary::-webkit-details-marker{display:none;}
+.rd-done>summary{border-top:1px solid var(--border);padding-top:12px;}
 .job-actions-more[open]{width:100%;margin-top:8px;}
 .job-actions-more[open] summary{margin-bottom:8px;}
 .job-actions-more-list{display:flex;flex-direction:column;gap:8px;}
@@ -1640,7 +1642,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='299';
+const BUILD_VERSION='300';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -4821,10 +4823,10 @@ async function renderRound(){
         g.jobs.sort(roundCmp);
         const reord=roundReorderUser===key;
         const tools=`<span style="margin-left:auto;display:flex;gap:6px">${key!=='unassigned'&&!reord?`<button type="button" class="btn btn-ghost btn-sm" onclick="optimiseRoundGroup('${key}')">⚡ Optimise</button>`:''}<button type="button" class="btn btn-ghost btn-sm" onclick="toggleRoundReorder('${key}')">${reord?'Done':'↕ Reorder'}</button></span>`;
-        return '<div class="rd-col">'+`<div class="sq-sec" style="display:flex;align-items:center"><span>${esc(g.label)}<span class="n">${g.jobs.length}</span><span class="n" style="color:var(--gold)">${(()=>{const t=g.jobs.filter(j=>j.status!=='skipped'&&j.status!=='cant-access').reduce((a,j)=>a+(parseFloat(j.price)||0),0);return'£'+(Math.abs(t-Math.round(t))<0.005?String(Math.round(t)):t.toFixed(2));})()}</span></span>${tools}</div>` + (reord?g.jobs.map((j,i)=>reorderRow(j,i,g.jobs.length,key)).join(''):g.jobs.map((j,i)=>jobCard(j,i+1)).join(''))+'</div>';
+        return '<div class="rd-col">'+`<div class="sq-sec" style="display:flex;align-items:center"><span>${esc(g.label)}<span class="n">${g.jobs.length}</span><span class="n" style="color:var(--gold)">${(()=>{const t=g.jobs.filter(j=>j.status!=='skipped'&&j.status!=='cant-access').reduce((a,j)=>a+(parseFloat(j.price)||0),0);return'£'+(Math.abs(t-Math.round(t))<0.005?String(Math.round(t)):t.toFixed(2));})()}</span></span>${tools}</div>` + roundGroupBody(g.jobs,key,reord)+'</div>';
       }).join('');
     }else{
-      jobsHtml=filtered.map((j,i)=>jobCard(j,i+1)).join('');
+      jobsHtml=roundGroupBody([...filtered].sort(roundCmp),'me',false);
     }
   }
 
@@ -5039,6 +5041,26 @@ const _PC_RE=/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/;
 const _OC_RE=/^[A-Z]{1,2}\d[A-Z\d]?$/;
 const _pcNorm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 function _pcFromAddress(a){const m=String(a||'').toUpperCase().match(/\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/);return m?m[1]+m[2]:'';}
+// v1.0.300: finished jobs (done / skipped / can't access) sit in their own section under each
+// person's to-do list; Optimise and Reorder only touch the jobs still to do.
+const roundFinished=j=>j.status==='done'||j.status==='skipped'||j.status==='cant-access';
+const roundDoneOpen=new Set();
+function roundGroupBody(jobs,key,reord){
+  const todo=jobs.filter(j=>!roundFinished(j)),fin=jobs.filter(roundFinished);
+  let h=todo.length
+    ?(reord?todo.map((j,i)=>reorderRow(j,i,todo.length,key)).join(''):todo.map((j,i)=>jobCard(j,i+1)).join(''))
+    :`<div style="padding:10px 4px;font-size:13px;color:var(--done)">✓ Nothing left to do</div>`;
+  if(fin.length){
+    const nd=fin.filter(j=>j.status==='done').length,ns=fin.length-nd;
+    const lbl=ns?(nd?'Done & skipped':'Skipped'):'Done';
+    h+=`<details class="rd-done"${roundDoneOpen.has(key)?' open':''} ontoggle="roundDoneToggle('${key}',this)"><summary class="sq-sec" style="cursor:pointer;list-style:none"><span>${lbl}<span class="n" style="color:var(--done)">${fin.length}</span></span><span style="font-size:11px;letter-spacing:0;text-transform:none;font-weight:600">${roundDoneOpen.has(key)?'Hide':'Show'}</span></summary>${fin.map((j,i)=>jobCard(j,i+1)).join('')}</details>`;
+  }
+  return h;
+}
+function roundDoneToggle(key,el){
+  el.open?roundDoneOpen.add(key):roundDoneOpen.delete(key);
+  const t=el.querySelector('summary>span:last-child');if(t)t.textContent=el.open?'Hide':'Show';
+}
 const roundCmp=(a,b)=>((a.round_order||0)-(b.round_order||0))||String(a.created_at||'').localeCompare(String(b.created_at||''));
 const _geoCache=new Map();
 async function geocodePostcodes(list){
@@ -5095,7 +5117,7 @@ async function saveRoundOrder(list){
 }
 async function optimiseRoundGroup(uid){
   const group=roundJobsCache.filter(j=>j.assigned_to===uid).sort(roundCmp);
-  const todo=group.filter(j=>j.status==='scheduled');
+  const todo=group.filter(j=>!roundFinished(j));
   if(todo.length<2){showToast('Need at least 2 jobs still to do','error');return;}
   showToast('Optimising round…','success');
   try{
@@ -5111,7 +5133,7 @@ async function optimiseRoundGroup(uid){
     const pts=[],unknown=[];
     todo.forEach(j=>{const g=geo.get(pcOf(j));g?pts.push({id:j.id,lat:g.lat,lng:g.lng}):unknown.push(j);});
     const {order,km}=optimiseTour(home,pts);
-    const final=[...group.filter(j=>j.status!=='scheduled'),...order.map(p=>todo.find(j=>j.id===p.id)),...unknown];
+    const final=[...group.filter(roundFinished),...order.map(p=>todo.find(j=>j.id===p.id)),...unknown];
     await saveRoundOrder(final);
     const miles=(km*1.3*0.621371).toFixed(1); // straight-line x1.3 as a rough road estimate
     showToast(`Optimised ${order.length} stops · ~${miles} mi round trip${unknown.length?` · ${unknown.length} couldn't be placed (put last)`:''}`,'success');
@@ -5120,11 +5142,12 @@ async function optimiseRoundGroup(uid){
 }
 function toggleRoundReorder(uid){roundReorderUser=roundReorderUser===uid?null:uid;renderRound();}
 async function moveRoundJob(uid,id,dir){
-  const g=roundJobsCache.filter(j=>j.assigned_to===(uid==='unassigned'?null:uid)).sort(roundCmp);
+  const all=roundJobsCache.filter(j=>j.assigned_to===(uid==='unassigned'?null:uid)).sort(roundCmp);
+  const g=all.filter(j=>!roundFinished(j));   // only the jobs still to do move; finished ones stay at the front of the order
   const i=g.findIndex(j=>j.id===id),k=i+dir;
   if(i<0||k<0||k>=g.length)return;
   [g[i],g[k]]=[g[k],g[i]];
-  try{await saveRoundOrder(g);renderRound();}catch(e){showToast('Could not reorder: '+e.message,'error');}
+  try{await saveRoundOrder([...all.filter(roundFinished),...g]);renderRound();}catch(e){showToast('Could not reorder: '+e.message,'error');}
 }
 function reorderRow(j,i,n,uid){
   const c=j.wc_customers||{};
