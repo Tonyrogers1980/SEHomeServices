@@ -1640,7 +1640,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='297';
+const BUILD_VERSION='298';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -4060,7 +4060,7 @@ function dtsBody(){
   const on=!!q.sending_enabled;
   const sw='<div class="dts-sw"><span class="'+(on?'dts-on':'dts-off')+'">'+(on?'Agents may send (with your tap)':'Agents are switched off. Nothing can be sent.')+'</span> '
     +'<button class="btn btn-ghost btn-sm" onclick="dtsSwitch('+(on?'false':'true')+')">'+(on?'Switch off':'Switch on')+'</button></div>'
-    +(!on&&!q.jarvis_sales_off?'<div class="cr-need-s">Switching on is blocked while Jarvis still replies to new enquiries, because a customer could get two replies.</div>':'');
+    +(on?'<div class="cr-need-s">Jarvis is not replying to new enquiries while this is on. Their drafts appear here and wait for your tap.</div>':'');
   const ds=q.drafts||[];
   const hid=q.blocked_hidden?'<div class="cr-need-s">'+q.blocked_hidden+' other draft'+(q.blocked_hidden===1?'':'s')+' from the last 24 hours did not pass the send gate and stay with you.</div>':'';
   if(!ds.length)return head+sw+'<div class="cr-need-s">No drafts are ready. A draft appears here only when it passes every check and is under 24 hours old.</div>'+hid+(q.sent_24h?'<div class="cr-need-s">'+q.sent_24h+' sent in the last 24 hours.</div>':'');
@@ -4080,7 +4080,7 @@ async function dtsReload(){
 }
 function dtsEdit(id){const t=document.getElementById('dts-ta-'+id);if(!t)return;t.readOnly=false;t.classList.add('dts-editing');t.focus();}
 async function dtsSwitch(on){
-  if(on&&!confirm('Switch agents on? Drafts will still only go when you tap Send.'))return;
+  if(on&&!confirm('Switch agents on? Jarvis will stop replying to new enquiries. Their drafts will wait here and only go when you tap Send, so check this tile during the day.'))return;
   try{
     const r=await sb('rpc/cr_set_agent_sending',{method:'POST',body:JSON.stringify({p_token:crToken(),p_on:on})});
     if(!r||!r.ok){showToast((r&&r.error)||'Could not change the switch','error');return;}
