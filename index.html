@@ -1640,7 +1640,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='298';
+const BUILD_VERSION='299';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -3229,7 +3229,7 @@ function convDetailHtml(c,msgs,e){
   else if(bucket==='enquiry'){title=convStageLabel(c);sub=CONV_WAITING_LABELS[c.waiting_on]||'';}
   else if(bucket==='service'){title=convStageLabel(c);sub=CONV_WAITING_LABELS[c.waiting_on]||'';}
   else{title=convStageLabel(c);sub=c.status_reason?('Finished: '+c.status_reason):'Finished conversation';}
-  const bubbles=msgs.map(m=>{const isAi=m.direction!=='inbound'&&m.source==='ai'&&m.message_type!=='email';return `<div class="ib-b ${m.direction==='inbound'?'in':'out'}${isAi?' ai':''}"><div class="ib-bm">${m.direction==='inbound'?'Customer':(m.message_type==='email'?'✉ Emailed':(isAi?'🤖 Jarvis (AI)':'You'))} · ${escTimeAgo(m.created_at)}</div><div class="ib-bt">${esc(m.message_text||'')}${renderMessageMedia(m)}</div></div>`;}).join('');
+  const bubbles=msgs.map(m=>{const isAi=m.direction!=='inbound'&&m.source==='ai'&&m.message_type!=='email';return `<div class="ib-b ${m.direction==='inbound'?'in':'out'}${isAi?' ai':''}"><div class="ib-bm">${m.direction==='inbound'?'Customer':(m.message_type==='email'?'✉ Emailed':(isAi?(m.agent_proposal_id?'🤖 Sales agent (you sent it)':'🤖 Jarvis (AI)'):'You'))} · ${escTimeAgo(m.created_at)}</div><div class="ib-bt">${esc(m.message_text||'')}${renderMessageMedia(m)}</div></div>`;}).join('');
   const more=isTerminalConv(c)?`<button class="btn btn-primary btn-sm" onclick="convReopen('${c.id}')">Reopen</button>`:convCloseAsButtons(c.id);
   return `<div class="ib-in" id="conv-card-${c.id}">
     <div class="ib-dh">
@@ -3374,7 +3374,7 @@ async function renderMessaging(){
       const idChunks=[];
       for(let i=0;i<allIds.length;i+=25) idChunks.push(allIds.slice(i,i+25));
       const chunkResults=await Promise.allSettled(idChunks.map(chunk=>
-        sb(`messages?conversation_id=in.(${chunk.join(',')})&select=conversation_id,direction,message_text,message_type,media_urls,created_at,source&order=created_at.asc`)
+        sb(`messages?conversation_id=in.(${chunk.join(',')})&select=conversation_id,direction,message_text,message_type,media_urls,created_at,source,agent_proposal_id&order=created_at.asc`)
       ));
       chunkResults.filter(r=>r.status==='fulfilled').forEach(r=>{
         r.value.forEach(m=>{(messagesByConv[m.conversation_id]=messagesByConv[m.conversation_id]||[]).push(m);});
