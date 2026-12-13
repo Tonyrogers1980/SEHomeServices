@@ -1642,7 +1642,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='300';
+const BUILD_VERSION='301';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -3232,7 +3232,7 @@ function convDetailHtml(c,msgs,e){
   else if(bucket==='enquiry'){title=convStageLabel(c);sub=CONV_WAITING_LABELS[c.waiting_on]||'';}
   else if(bucket==='service'){title=convStageLabel(c);sub=CONV_WAITING_LABELS[c.waiting_on]||'';}
   else{title=convStageLabel(c);sub=c.status_reason?('Finished: '+c.status_reason):'Finished conversation';}
-  const bubbles=msgs.map(m=>{const isAi=m.direction!=='inbound'&&m.source==='ai'&&m.message_type!=='email';return `<div class="ib-b ${m.direction==='inbound'?'in':'out'}${isAi?' ai':''}"><div class="ib-bm">${m.direction==='inbound'?'Customer':(m.message_type==='email'?'✉ Emailed':(isAi?(m.agent_proposal_id?'🤖 Sales agent (you sent it)':'🤖 Jarvis (AI)'):'You'))} · ${escTimeAgo(m.created_at)}</div><div class="ib-bt">${esc(m.message_text||'')}${renderMessageMedia(m)}</div></div>`;}).join('');
+  const bubbles=msgs.map(m=>{const isAi=m.direction!=='inbound'&&(m.source==='ai'||m.message_type==='holding')&&m.message_type!=='email';return `<div class="ib-b ${m.direction==='inbound'?'in':'out'}${isAi?' ai':''}"><div class="ib-bm">${m.direction==='inbound'?'Customer':(m.message_type==='email'?'✉ Emailed':(isAi?(m.message_type==='holding'?'⏳ Holding reply (automatic)':m.agent_proposal_id?'🤖 Agent (you sent it)':'🤖 Jarvis (AI)'):'You'))} · ${escTimeAgo(m.created_at)}</div><div class="ib-bt">${esc(m.message_text||'')}${renderMessageMedia(m)}</div></div>`;}).join('');
   const more=isTerminalConv(c)?`<button class="btn btn-primary btn-sm" onclick="convReopen('${c.id}')">Reopen</button>`:convCloseAsButtons(c.id);
   return `<div class="ib-in" id="conv-card-${c.id}">
     <div class="ib-dh">
@@ -4052,26 +4052,38 @@ async function fbSkipOld(){
 // v1.0.297: Drafts to send (Sales). One tap sends an approved draft; the database re-checks the send gate on the final text.
 // Master switch agent_sending_enabled is OFF until Tony switches it on (and it cannot be switched on while Jarvis still answers new enquiries).
 let dtsState=null;
+// v1.0.301: Sales AND Customer Service drafts. A draft the agent handed to Tony still shows (amber), and one whose figures or wording
+// failed a check shows what to fix: the database re-checks the edited text on Send.
+function dtsAgentName(a){return a==='customer_service'?'Customer Service':'Sales';}
+function dtsMeta(d){
+  const ws=(d.warnings||[]).filter(w=>w.code!=='handed_over');
+  const ho=(d.warnings||[]).find(w=>w.code==='handed_over');
+  return (ho?'<div class="fb-gate-w" style="color:#f0b429">✋ '+esc(ho.detail)+'</div>':'')
+    +((d.blocked||[]).length?'<div class="fb-gate-w" style="color:#ef4444">✎ Edit before sending: '+esc(d.blocked.map(b=>b.detail).join('; '))+'</div>':'')
+    +(ws.length?'<div class="fb-gate-w">⚠ '+esc(ws.map(w=>w.detail).join('; '))+'</div>':'')
+    +(d.holding_sent_at?'<div class="cr-need-s">Holding reply sent '+esc(crRel(d.holding_sent_at))+'. The customer still needs this answer.</div>':'');
+}
+function dtsWho(d){return esc(d.who||'New enquiry')+' <span class="dts-t">'+esc(dtsAgentName(d.agent))+' · '+esc(crRel(d.created_at))+'</span>';}
 async function draftsToSendHtml(soft){
   dtsState=await soft(sb('rpc/cr_drafts_to_send',{method:'POST',body:JSON.stringify({p_token:crToken()})}));
   return '<section class="cr-tile" id="cr-dts">'+dtsBody()+'</section>';
 }
 function dtsBody(){
   const q=dtsState;
-  const head='<div class="cr-th"><h2>Drafts to send</h2><span>Sales replies you can send with one tap</span></div>';
+  const head='<div class="cr-th"><h2>Drafts to send</h2><span>Every customer reply waits here for your tap</span></div>';
   if(!q||!q.ok)return head+'<div class="cr-need-s">Could not load the drafts to send.</div>';
   const on=!!q.sending_enabled;
   const sw='<div class="dts-sw"><span class="'+(on?'dts-on':'dts-off')+'">'+(on?'Agents may send (with your tap)':'Agents are switched off. Nothing can be sent.')+'</span> '
     +'<button class="btn btn-ghost btn-sm" onclick="dtsSwitch('+(on?'false':'true')+')">'+(on?'Switch off':'Switch on')+'</button></div>'
-    +(on?'<div class="cr-need-s">Jarvis is not replying to new enquiries while this is on. Their drafts appear here and wait for your tap.</div>':'');
+    +(on?'<div class="cr-need-s">Jarvis is not replying to anyone while this is on. Sales and Customer Service drafts appear here and wait for your tap. If nobody has replied after 30 minutes (07:30 to 21:00), a short holding reply goes out automatically.</div>':'');
   const ds=q.drafts||[];
-  const hid=q.blocked_hidden?'<div class="cr-need-s">'+q.blocked_hidden+' other draft'+(q.blocked_hidden===1?'':'s')+' from the last 24 hours did not pass the send gate and stay with you.</div>':'';
-  if(!ds.length)return head+sw+'<div class="cr-need-s">No drafts are ready. A draft appears here only when it passes every check and is under 24 hours old.</div>'+hid+(q.sent_24h?'<div class="cr-need-s">'+q.sent_24h+' sent in the last 24 hours.</div>':'');
+  const hid=q.blocked_hidden?'<div class="cr-need-s">'+q.blocked_hidden+' other draft'+(q.blocked_hidden===1?'':'s')+' from the last 24 hours are out of date, closed or paused, so they are not shown.</div>':'';
+  if(!ds.length)return head+sw+'<div class="cr-need-s">No replies are waiting. Drafts under 24 hours old that still answer the customer\'s latest message appear here.</div>'+hid+(q.sent_24h?'<div class="cr-need-s">'+q.sent_24h+' sent in the last 24 hours.</div>':'');
   return head+sw+ds.map(d=>'<div class="fb-card dts-card" id="dts-'+d.id+'">'
-    +'<div class="dts-who">'+esc(d.who||'New enquiry')+' <span class="dts-t">'+esc(crRel(d.created_at))+'</span></div>'
+    +'<div class="dts-who">'+dtsWho(d)+'</div>'
     +(d.inbound?'<div class="dts-in">'+esc(d.inbound)+'</div>':'')
     +'<textarea class="dts-ta" id="dts-ta-'+d.id+'" rows="5" readonly>'+esc(d.reply||'')+'</textarea>'
-    +((d.warnings||[]).length?'<div class="fb-gate-w">⚠ '+esc(d.warnings.map(w=>w.detail).join('; '))+'</div>':'')
+    +dtsMeta(d)
     +'<div class="fb-acts"><button class="btn btn-primary btn-sm" '+(on?'':'disabled ')+'onclick="dtsSend('+d.id+')">Send</button>'
     +'<button class="btn btn-ghost btn-sm" onclick="dtsEdit('+d.id+')">Edit</button>'
     +'<button class="btn btn-ghost btn-sm" onclick="dtsSkip('+d.id+')">Skip</button></div></div>').join('')+hid;
@@ -4083,7 +4095,7 @@ async function dtsReload(){
 }
 function dtsEdit(id,taId){const t=document.getElementById(taId||('dts-ta-'+id));if(!t)return;t.readOnly=false;t.classList.add('dts-editing');t.focus();}
 async function dtsSwitch(on){
-  if(on&&!confirm('Switch agents on? Jarvis will stop replying to new enquiries. Their drafts will wait here and only go when you tap Send, so check this tile during the day.'))return;
+  if(on&&!confirm('Switch agents on? Jarvis will stop replying to every customer. Sales and Customer Service drafts wait here and only go when you tap Send. After 30 minutes with no reply (07:30 to 21:00) a short holding message goes out.'))return;
   try{
     const r=await sb('rpc/cr_set_agent_sending',{method:'POST',body:JSON.stringify({p_token:crToken(),p_on:on})});
     if(!r||!r.ok){showToast((r&&r.error)||'Could not change the switch','error');return;}
@@ -4129,10 +4141,10 @@ function dtpRender(keepIfEditing){
   const show=ds.slice(0,3);
   m.innerHTML='<div class="modal" style="max-height:88vh;overflow:auto"><div class="cr-th"><h2 style="color:#f0b429">Reply waiting for you</h2><span>'+ds.length+' customer'+(ds.length===1?' is':'s are')+' waiting. Nothing is sent until you tap Send.</span></div>'
     +show.map(d=>'<div class="fb-card dts-card" id="dtp-'+d.id+'">'
-      +'<div class="dts-who">'+esc(d.who||'New enquiry')+' <span class="dts-t">'+esc(crRel(d.created_at))+'</span></div>'
+      +'<div class="dts-who">'+dtsWho(d)+'</div>'
       +(d.inbound?'<div class="dts-in">'+esc(d.inbound)+'</div>':'')
       +'<textarea class="dts-ta" id="dtp-ta-'+d.id+'" rows="5" readonly>'+esc(d.reply||'')+'</textarea>'
-      +((d.warnings||[]).length?'<div class="fb-gate-w">⚠ '+esc(d.warnings.map(w=>w.detail).join('; '))+'</div>':'')
+      +dtsMeta(d)
       +'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="dtsSend('+d.id+',\'dtp-ta-'+d.id+'\')">Send</button>'
       +'<button class="btn btn-ghost btn-sm" onclick="dtsEdit('+d.id+',\'dtp-ta-'+d.id+'\')">Edit</button>'
       +'<button class="btn btn-ghost btn-sm" onclick="dtsSkip('+d.id+')">Skip</button></div></div>').join('')
