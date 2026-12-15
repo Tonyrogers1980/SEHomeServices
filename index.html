@@ -1642,7 +1642,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='301';
+const BUILD_VERSION='302';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -6062,14 +6062,15 @@ async function loadCustomerJobs(customerId){
     const n=document.getElementById('custJobsN');if(n)n.textContent=jobs.length;
     if(!jobs.length){el.innerHTML=`<div class="sq-list"><div class="sq-item" style="cursor:default"><div class="sq-item-body"><div class="sq-item-v">No jobs yet</div></div></div></div>`;return;}
     // Group a recurring series into one card with its recent history; one-offs get their own card
-    const paidIds=new Set();
+    const paidIds=new Set(),sentIds=new Set();
     try{
       const dIds=jobs.filter(j=>j.status==='done').map(j=>j.id);
       for(let i=0;i<dIds.length;i+=40){
-        const pi=await sb(`wc_invoices?status=eq.paid&job_id=in.(${dIds.slice(i,i+40).join(',')})&select=job_id`)||[];
-        pi.forEach(x=>{if(x.job_id)paidIds.add(x.job_id);});
+        const pi=await sb(`wc_invoices?status=in.(paid,sent)&job_id=in.(${dIds.slice(i,i+40).join(',')})&select=job_id,status`)||[];
+        pi.forEach(x=>{if(!x.job_id)return;(x.status==='paid'?paidIds:sentIds).add(x.job_id);});
       }
     }catch(e){console.warn('paidIds',e);}
+    const canInvoice=j=>j.status==='done'&&!j.legacy_billed&&!paidIds.has(j.id)&&!hidePrices();
     const groups=new Map();
     jobs.forEach(j=>{const k=j.series_id||j.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(j);});
     el.innerHTML=[...groups.values()].sort((a,b)=>cjJobDate(b[0]).localeCompare(cjJobDate(a[0]))).map(js=>{
@@ -6079,9 +6080,10 @@ async function loadCustomerJobs(customerId){
         const icn=j.status==='done'?['check','var(--done)','Done']:j.status==='skipped'?['xcircle','var(--warn)','Skipped']:j.status==='cant-access'?['xcircle','var(--danger)',"Can't access"]:j.status==='pending_assignment'?['clock','var(--warn)','Needs round']:(j.status==='scheduled'&&d&&until<0)?['clock','var(--danger)','Overdue']:['cal','var(--navy-400)','Upcoming'];
         const rel=d?(until===0?'today':until>0?`in ${until} day${until!==1?'s':''}`:`${-until} day${-until!==1?'s':''} ago`):'';
         return`<div class="sq-tl-row"><svg class="sq-tl-ic" viewBox="0 0 24 24" fill="none" stroke="${icn[1]}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${SQI[icn[0]]}"/></svg>
-          <div class="sq-tl-body"><div class="sq-tl-t">${icn[2]}${j.status==='done'&&(j.legacy_billed||paidIds.has(j.id))?' '+sqBadge('Paid','paid'):''}</div><div class="sq-tl-d">${d?sqDayLabel(d)+' · '+rel:'No date'}</div></div>
+          <div class="sq-tl-body"><div class="sq-tl-t">${icn[2]}${j.status==='done'&&(j.legacy_billed||paidIds.has(j.id))?' '+sqBadge('Paid','paid'):canInvoice(j)&&sentIds.has(j.id)?' '+sqBadge('Invoiced','sent'):''}</div><div class="sq-tl-d">${d?sqDayLabel(d)+' · '+rel:'No date'}</div></div>
           ${j.status==='scheduled'?`<button class="sq-act ico" title="Reschedule" onclick="openReschedule('${j.id}','${j.series_id||''}')">📅</button>`:''}
           ${j.status==='pending_assignment'?`<button class="sq-act primary" onclick="assignRoundToJob('${j.id}','${j.quote_id||''}')">Assign round</button>`:''}
+          ${canInvoice(j)?`<button class="sq-act ico" title="${sentIds.has(j.id)?'Resend invoice':'Send one-off invoice'}" onclick="sendOneOffInvoice('${j.id}','${customerId}')">✉️</button>`:''}
           <button class="sq-act ico" title="Edit job" onclick="openEditJob('${j.id}','${customerId}')">✏️</button></div>`;}).join('');
       return`<div class="sq-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><div class="sq-card-t">${esc(sqShortSvc(head.service_type)||'Job')} · ${freqLabel(head.frequency)}</div>${head.job_reference?`<div class="sq-card-r">${esc(head.job_reference)}</div>`:''}</div>${sqMoney(head.price)}</div>
         <div class="sq-chips">${head.round_name?sqRoundChip(head.round_name):''}${head.status==='pending_assignment'?sqBadge('Needs round','warn'):''}${head.assigned_to?'':sqBadge('Unassigned','due')}</div>
@@ -7785,6 +7787,34 @@ async function sendOwingInvoice(jobId){
     await dispatchInvoice(inv,job,c);
     showToast('Invoice sent to '+(c.name||'customer')+' ✓','success');
     renderOwing();
+  }catch(e){showToast(e.message,'error');}
+}
+
+// v1.0.302 — one-off invoice from a job in the customer's record. Emails an invoice (pay link + bank details) for that
+// one job and leaves the customer's payer type and auto-charge settings alone. The sent invoice also stops
+// autoInvoiceJob/sweepUnbilledJobs charging the saved card for that job (they skip jobs with a sent or paid invoice).
+async function sendOneOffInvoice(jobId,customerId){
+  try{
+    const [job]=await sb(`wc_jobs?id=eq.${jobId}&select=id,price,service_type,status,legacy_billed,customer_id,wc_customers(id,name,email,phone,whatsapp_number,po_reference,invoice_notes,payment_terms_days,payer_type,send_invoice_on_completion,invoice_format)`)||[];
+    if(!job){showToast('Job not found','error');return;}
+    const c=job.wc_customers||{};
+    if(job.legacy_billed){showToast('This job was billed outside ClearRound','error');return;}
+    const [paid]=await sb(`wc_invoices?job_id=eq.${jobId}&status=eq.paid&select=id&limit=1`)||[];
+    if(paid){showToast('This job is already paid','error');return;}
+    if(!c.email){showToast('No email on file for '+(c.name||'customer')+' — add one first','error');return;}
+    const [open]=await sb(`wc_invoices?job_id=eq.${jobId}&status=eq.sent&select=id&limit=1`)||[];
+    const amt=parseFloat(job.price||0).toFixed(2);
+    if(!confirm(`${open?'Resend':'Send'} an invoice for £${amt} to ${c.email}?\n\nIt includes a pay link and bank details. ${c.name||'Their'} payment settings stay as they are, and the saved card won't be charged automatically for this job.`))return;
+    const inv=await ensureInvoice(jobId,job.price,job.service_type);
+    if(inv&&inv.status==='draft'){
+      // a draft (e.g. left by a failed card charge) becomes sent, so the automatic charge skips this job
+      const sentAt=new Date().toISOString();
+      await sb(`wc_invoices?id=eq.${inv.id}`,{method:'PATCH',body:JSON.stringify({status:'sent',sent_at:sentAt}),prefer:'return=minimal'});
+      inv.status='sent';inv.sent_at=sentAt;
+    }
+    await dispatchInvoice(inv,job,c);
+    showToast('Invoice sent to '+(c.name||'customer')+' ✓','success');
+    loadCustomerJobs(customerId||job.customer_id);
   }catch(e){showToast(e.message,'error');}
 }
 
