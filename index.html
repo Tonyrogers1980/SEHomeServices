@@ -1642,7 +1642,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='302';
+const BUILD_VERSION='303';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -7269,7 +7269,7 @@ function invoiceRow(inv,compact){
   return`<div class="sq-block"><div class="sq-row" onclick="showInvoice('${inv.id}')" style="--accent:${overdue?'#d6455d':'transparent'}">
     <div class="sq-av" style="background:${col}">${ic(icn)}</div>
     <div class="sq-body"><div class="sq-name">${compact?esc(inv.notes?sqShortSvc(inv.notes):'Invoice'):esc(c.name||'Unknown')}</div><div class="sq-sub">${compact?fmtShort(String(inv.created_at).split('T')[0]):esc(c.address||'')}</div>
-      <div class="sq-chips">${invStatusBadge(inv)}${method&&inv.status==='paid'?sqChip(method,'#52667d','ghost'):''}${inv.po_reference?sqChip(inv.po_reference,'','mono'):''}${inv.status==='sent'&&inv.due_date&&!overdue?sqChip('Due '+fmtShort(inv.due_date).replace(/ 20\d\d$/,''),'#52667d','ghost'):''}</div></div>
+      <div class="sq-chips">${sqChip(invRef(inv.id),'','ref')}${invStatusBadge(inv)}${method&&inv.status==='paid'?sqChip(method,'#52667d','ghost'):''}${inv.po_reference?sqChip(inv.po_reference,'','mono'):''}${inv.status==='sent'&&inv.due_date&&!overdue?sqChip('Due '+fmtShort(inv.due_date).replace(/ 20\d\d$/,''),'#52667d','ghost'):''}</div></div>
     <div class="sq-right">${sqMoney(inv.amount,inv.status==='void'?'zero':'')}<span class="sq-lbl">${compact?'':sqTime(inv.created_at)||'Amount'}</span></div>
   </div></div>`;
 }
@@ -7296,7 +7296,7 @@ async function showInvoice(id){
       <div class="sq-hero-top"><div class="sq-av lg" style="background:${col}">${ic(icn)}</div>
         <div style="min-width:0"><div class="sq-hero-name" ${c.id?`onclick="showCustomer('${c.id}')" style="cursor:pointer"`:''}>${esc(c.name||'Unknown')}</div><div class="sq-hero-addr">${esc(c.address||'')}${c.postcode?', '+esc(c.postcode):''}</div></div>
         <div class="sq-hero-amt">${sqMoney(inv.amount,'lg')}${invStatusBadge(inv)}</div></div>
-      ${inv.po_reference||method?`<div class="sq-chips" style="margin-top:12px">${inv.po_reference?sqChip('PO '+inv.po_reference,'','mono'):''}${method&&inv.status==='paid'?sqChip(method,'#52667d','ghost'):''}</div>`:''}
+      <div class="sq-chips" style="margin-top:12px">${sqChip(invRef(inv.id),'','ref')}${inv.po_reference?sqChip('PO '+inv.po_reference,'','mono'):''}${method&&inv.status==='paid'?sqChip(method,'#52667d','ghost'):''}</div>
     </div>
     <div class="sq-sec"><span>Progress</span></div>
     <div class="sq-card" style="padding:4px 14px"><div class="sq-tl" style="margin-top:0;border-top:none">
@@ -7306,7 +7306,7 @@ async function showInvoice(id){
       ${inv.paid_at?sqTl('check','#7b4fc4','Paid'+(method?' · '+method:''),sqDt(inv.paid_at)):''}
     </div></div>
     <div class="sq-sec"><span>Details</span></div>
-    <div class="sq-list">${item('Service',esc(inv.notes||''))}${item('Booking date',inv.job_date?esc(fmtShort(inv.job_date)):'')}${item('PO / reference',esc(inv.po_reference||''),true)}${inv.stripe_payment_link?`<div class="sq-block"><div class="sq-item" onclick="navigator.clipboard&&navigator.clipboard.writeText('${jsq(inv.stripe_payment_link)}');showToast('Payment link copied','success')"><div class="sq-item-body"><div class="sq-item-t">Payment link</div><div class="sq-item-v" style="word-break:break-all">${esc(inv.stripe_payment_link)}</div></div>${ic('doc','sq-go')}</div></div>`:''}</div>
+    <div class="sq-list">${item('Invoice number',esc(invRef(inv.id)),true)}${item('Service',esc(inv.notes||''))}${item('Booking date',inv.job_date?esc(fmtShort(inv.job_date)):'')}${item('PO / reference',esc(inv.po_reference||''),true)}${inv.stripe_payment_link?`<div class="sq-block"><div class="sq-item" onclick="navigator.clipboard&&navigator.clipboard.writeText('${jsq(inv.stripe_payment_link)}');showToast('Payment link copied','success')"><div class="sq-item-body"><div class="sq-item-t">Payment link</div><div class="sq-item-v" style="word-break:break-all">${esc(inv.stripe_payment_link)}</div></div>${ic('doc','sq-go')}</div></div>`:''}</div>
     <div class="sq-stack">${actionBtns}</div>
     <div style="margin-top:26px"><button class="sq-btn danger sm" onclick="deleteInvoice('${inv.id}')">Delete invoice</button></div>`;
 }
