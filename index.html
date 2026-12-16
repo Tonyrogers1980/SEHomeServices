@@ -1642,7 +1642,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='303';
+const BUILD_VERSION='304';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -1651,7 +1651,7 @@ let wcUsers=[],wcRounds=[],wcServiceTypes=[],wcAliasNames=[],customers=[],pricin
 let roundDate=todayStr(),roundAssignees=null;
 let editingCustomerId=null,jobCustomerId=null,skipJobId=null,skipStatus=null,editingTeamMemberId=null,editingJobId=null,editingJobOriginalDate=null,editingJobSeriesId=null;
 let editingQuoteId=null,quotes=[],quoteFilter='active',editingQuoteOriginalDate=null;
-let invoices=[],invoiceFilter='all',editingInvoiceId=null;
+let invoices=[],invoiceFilter='all',invoiceQuery='',editingInvoiceId=null;
 
 // ── UTILS ──────────────────────────────────────────────────────────────────────
 // Timezone-safe local date string (YYYY-MM-DD) — never use toISOString() for date-only
@@ -7248,15 +7248,29 @@ async function renderInvoices(){
   const counts={all:invoices.length,draft:0,sent:0,paid:0,void:0};
   invoices.forEach(i=>{if(counts[i.status]!==undefined)counts[i.status]++;});
   const overdueCount=invoices.filter(i=>isOverdue(i)).length;
-  const filtered=invoiceFilter==='overdue'?invoices.filter(i=>isOverdue(i)):invoiceFilter==='all'?invoices:invoices.filter(i=>i.status===invoiceFilter);
   const earned=invoices.filter(i=>i.status==='paid').reduce((s,i)=>s+parseFloat(i.amount||0),0);
   const out=invoices.filter(i=>i.status==='sent').reduce((s,i)=>s+parseFloat(i.amount||0),0);
-  const groups=[];const idx={};
-  filtered.forEach(i=>{const k=String(i.created_at).slice(0,10);if(!(k in idx)){idx[k]=groups.length;groups.push({k,items:[]});}groups[idx[k]].items.push(i);});
   el.innerHTML=`
     <div class="sq-top"><span class="sq-pill"><b>£${earned.toFixed(2)}</b><span>paid</span><i class="sq-vr"></i><b>£${out.toFixed(2)}</b><span>outstanding</span></span><span class="sq-spacer"></span><button class="sq-ibtn gold" onclick="openNewInvoice()" aria-label="New invoice">${ic('plus')}</button></div>
     <div class="sq-filters">${['all','overdue','draft','sent','paid','void'].map(f=>{const cnt=f==='overdue'?overdueCount:f==='all'?counts.all:(counts[f]||0);return`<button class="sq-fchip${invoiceFilter===f?' on':''}${f==='overdue'&&cnt>0?' danger':''}" onclick="invoiceFilter='${f}';renderInvoices()">${f.charAt(0).toUpperCase()+f.slice(1)}<span class="n">${cnt}</span></button>`;}).join('')}</div>
-    ${groups.length?groups.map(g=>sqGroupHeader(g.items.length,sqDayLabel(g.k),g.items.filter(i=>i.status!=='void').reduce((s,i)=>s+parseFloat(i.amount||0),0))+`<div class="sq-list">${g.items.map(i=>invoiceRow(i)).join('')}</div>`).join(''):sqEmpty('No invoices')}`;
+    <div class="sq-search">${ic('search')}<input type="search" placeholder="Search name, address, invoice no, amount…" value="${esc(invoiceQuery)}" oninput="invoiceQuery=this.value;renderInvoiceList()"></div>
+    <div id="invoiceList"></div>`;
+  renderInvoiceList();
+}
+function invoiceMatches(inv,q){
+  const toks=String(q||'').toLowerCase().replace(/£/g,'').split(/\s+/).filter(Boolean);
+  if(!toks.length)return true;
+  const c=inv.wc_customers||{};const ref=invRef(inv.id);const amt=parseFloat(inv.amount||0);
+  const hay=[c.name,c.address,c.postcode,String(c.postcode||'').replace(/\s/g,''),c.email,c.phone,c.po_reference,inv.po_reference,inv.notes,ref,ref.replace('SEHS-',''),isNaN(amt)?'':amt.toFixed(2),inv.status,inv.job_date].filter(Boolean).join(' ').toLowerCase();
+  return toks.every(t=>hay.includes(t));
+}
+function renderInvoiceList(){
+  const box=document.getElementById('invoiceList');if(!box)return;
+  const base=invoiceFilter==='overdue'?invoices.filter(i=>isOverdue(i)):invoiceFilter==='all'?invoices:invoices.filter(i=>i.status===invoiceFilter);
+  const filtered=base.filter(i=>invoiceMatches(i,invoiceQuery));
+  const groups=[];const idx={};
+  filtered.forEach(i=>{const k=String(i.created_at).slice(0,10);if(!(k in idx)){idx[k]=groups.length;groups.push({k,items:[]});}groups[idx[k]].items.push(i);});
+  box.innerHTML=groups.length?groups.map(g=>sqGroupHeader(g.items.length,sqDayLabel(g.k),g.items.filter(i=>i.status!=='void').reduce((s,i)=>s+parseFloat(i.amount||0),0))+`<div class="sq-list">${g.items.map(i=>invoiceRow(i)).join('')}</div>`).join(''):sqEmpty(invoiceQuery.trim()?'No invoices match your search':'No invoices');
 }
 function invStatusBadge(inv){
   if(isOverdue(inv)){const d=sqDaysAgo(inv.due_date);return sqBadge(`Due ${d} day${d!==1?'s':''} ago`,'due');}
