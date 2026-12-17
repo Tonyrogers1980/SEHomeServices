@@ -1644,7 +1644,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='307';
+const BUILD_VERSION='308';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -3757,10 +3757,11 @@ function knowCardHtml(c){
   const replaces=cur?'<div class="cr-dr-l">Replaces the current rule</div><div class="cr-dr-b">'+esc(cur)+'</div>':'';
   const id=c.id;
   return '<div class="cr-dr" id="kn-'+id+'"><div class="cr-dr-h"><b>'+esc(p.title||c.summary||'Rule')+'</b><span class="cr-need-s">'+esc(String(p.owner_agent||c.agent||'').replace(/_/g,' '))+'</span>'+seen+'</div>'
-   +'<div class="cr-dr-l">Proposed wording</div><div class="cr-dr-b">'+esc(p.body||'')+'</div>'+replaces+conf+price
+   +(p.why?'<div class="cr-need-s" style="margin:4px 0">Why'+(p.proposed_by?' ('+esc(String(p.proposed_by).replace(/_/g,' '))+' noticed)':'')+': '+esc(p.why)+'</div>':'')
+   +(p.body?'<div class="cr-dr-l">Proposed wording</div><div class="cr-dr-b">'+esc(p.body)+'</div>':'')+replaces+conf+price
    +(p.question?'<div class="cr-need-s" style="margin:6px 0">'+esc(p.question)+'</div>':'')
-   +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="knowDecide('+id+',\'approve\')">Approve</button>'
-   +'<button class="btn btn-ghost btn-sm" onclick="knowMode('+id+',\'approve_edited\')">Edit then approve</button>'
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap">'+(p.body?'<button class="btn btn-primary btn-sm" onclick="knowDecide('+id+',\'approve\')">Approve</button>'
+   +'<button class="btn btn-ghost btn-sm" onclick="knowMode('+id+',\'approve_edited\')">Edit then approve</button>':'<button class="btn btn-primary btn-sm" onclick="knowMode('+id+',\'approve_edited\')">Answer</button>')
    +'<button class="btn btn-ghost btn-sm" onclick="knowMode('+id+',\'reject\')">Not approved</button>'
    +'<button class="btn btn-ghost btn-sm" onclick="knowMode('+id+',\'one_off\')">One-off</button></div>'
    +'<div id="kn-x-'+id+'" style="margin-top:8px"></div></div>';
@@ -3769,7 +3770,7 @@ function knowMode(id,mode){
   const c=crKnow.find(x=>x.id===id);if(!c)return;
   const box=document.getElementById('kn-x-'+id);if(!box)return;
   const edit=mode==='approve_edited';
-  const lbl=edit?'Edit the wording':mode==='reject'?'Why not? (required, the agents learn from this)':'Why is this one-off? (required)';
+  const lbl=edit?(((c.payload||{}).body)?'Edit the wording':'Your answer. It becomes a rule the agents follow'):mode==='reject'?'Why not? (required, the agents learn from this)':'Why is this one-off? (required)';
   box.innerHTML='<div class="cr-dr-l">'+lbl+'</div><textarea id="kn-t-'+id+'" rows="3" style="width:100%;box-sizing:border-box">'+esc(edit?((c.payload||{}).body||''):'')+'</textarea>'
    +'<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="knowDecide('+id+',\''+mode+'\')">'+(edit?'Approve edited':'Save')+'</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'kn-x-'+id+'\').innerHTML=\'\'">Cancel</button></div>';
   const t=document.getElementById('kn-t-'+id);if(t)t.focus();
@@ -3896,7 +3897,7 @@ function fbOpenGaps(){
   return g.map((x,i)=>({g:x,i})).filter(o=>!o.g.answered_card&&!o.g.dismissed);
 }
 function fbCounts(){
-  const c={all:0,knowledge:crKnow.length+fbOpenGaps().length,sales:0,customer_service:0,front_desk:0};
+  const c={all:0,knowledge:crKnow.length+fbOpenGaps().length+crChanges.length,sales:0,customer_service:0,front_desk:0};
   fbDrafts.forEach(d=>{if(c[d.agent]!=null)c[d.agent]++;});
   c.all=c.knowledge+fbDrafts.length;
   return c;
@@ -3974,6 +3975,7 @@ async function fbSave(id,quick){
 function fbListHtml(){
   const f=fbFilter,parts=[];
   if(f==='all'||f==='knowledge'){
+    crChanges.forEach(x=>parts.push(changeCardHtml(x)));
     crKnow.forEach(c=>parts.push(knowCardHtml(c).replace('class="cr-dr"','class="cr-dr fb-card"')));
     const og=fbOpenGaps();
     if(og.length)parts.push('<div class="cr-need-s" style="margin-top:10px">From the weekly review'+(crReview&&crReview.created_at?' of '+esc(new Date(crReview.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})):'')+(crReview&&crReview.payload&&crReview.payload.summary?': '+esc(fbClip(crReview.payload.summary,300)):'')+'</div>');
@@ -3984,24 +3986,57 @@ function fbListHtml(){
     ds.slice(0,fbShown).forEach(d=>parts.push(fbDraftHtml(d)));
     if(ds.length>fbShown)parts.push('<button class="cr-btn" onclick="fbShown+=10;fbRefresh()">Show 10 more ('+(ds.length-fbShown)+' left)</button>');
   }
-  if(!parts.length)return '<div class="cr-need-s" style="color:#5be584;margin-top:6px">✓ Nothing waiting. New rule cards and questions appear here.</div>';
+  if(crBuild.length&&(f==='all'||f==='knowledge'))parts.push('<div class="cr-need-s" style="margin-top:10px">Approved, waiting to be built ('+crBuild.length+'): '+crBuild.map(b=>esc(b.title||'')).join(' · ')+'</div>');
+  if(!parts.length)return '<div class="cr-need-s" style="color:#5be584;margin-top:6px">✓ Nothing waiting. New proposals from the agents appear here.</div>';
   return parts.join('');
 }
 function fbHtml(st){
   const c=fbCounts();
   const chip=(k,l)=>'<button class="fb-chip'+(fbFilter===k?' on':'')+'" onclick="fbFilter=\''+k+'\';fbShown=10;fbRefresh()">'+l+' '+c[k]+'</button>';
-  return '<div class="cr-th"><h2'+(c.all?' style="color:#f0b429"':'')+'>Knowledge</h2><span>'+(c.all?c.all+' waiting. Each one disappears once done.':'All done')+'</span></div>'
+  return '<div class="cr-th"><h2'+(c.all?' style="color:#f0b429"':'')+'>Agent proposals</h2><span>'+(c.all?c.all+' waiting. Each one disappears once done.':'All done')+'</span></div>'
     +knowSwitchHtml(st)
-    +'<div class="cr-need-s">Rules the agents proposed from your replies, and questions from the weekly review. Draft-by-draft feedback is retired: what you send, edit or type yourself is learned from automatically.</div>'
+    +'<div class="cr-need-s">The agents watch every conversation and propose changes: new knowledge, changes to rules, data they need to see, and actions like a quote accepted in chat. Nothing changes until you approve. What you send, edit or type yourself is learned from automatically.</div>'
     +'<div class="fb-chips"><button class="fb-chip" onclick="fbAddOpen()">+ Add knowledge</button></div>'
     +'<div id="fb-add"></div>'
     +'<div id="fb-list">'+fbListHtml()+'</div>';
 }
 let fbLearnState=null;
+// v1.0.308: agent change proposals (agent_submit_improvement): accept_quote, data_access, retire_rule. Tony approves with one tap.
+let crChanges=[],crBuild=[];
+const CHANGE_KIND={accept_quote:['Quote accepted in chat','#5be584','Mark accepted','Not accepted'],data_access:['Data the agents need','#7aa2ff','Approve, add to build list','Not needed'],retire_rule:['Retire a rule','#ff8a8a','Retire it','Keep it']};
+function changeCardHtml(x){
+  const p=x.payload||{},k=CHANGE_KIND[p.kind]||[p.kind,'#8a9bb0','Approve','No'],id=x.id;
+  const seen=p.times_seen>1?'<span class="cr-f-tag" style="background:rgba(138,155,176,.16);color:#8a9bb0">seen '+esc(String(p.times_seen))+' times</span>':'';
+  let body='';
+  if(p.kind==='accept_quote'){
+    const q=p.quote||{};
+    body='<div class="cr-dr-l">'+esc(x.customer||'Customer')+' said</div><div class="cr-dr-b">'+esc(p.customer_said||'')+'</div>'
+      +'<div class="cr-need-s">'+esc(String(q.service_type||'').replace(/_/g,' '))+(q.price!=null?' · £'+esc(Number(q.price).toFixed(2)):'')+(q.frequency?' · '+esc(q.frequency):'')+'. Approving does what their Accept link does: quote accepted, job created (waiting for a slot if it has no date), card link sent if needed.</div>';
+  }else if(p.kind==='data_access'){
+    body='<div class="cr-dr-b">'+esc(p.data||p.title||'')+'</div>'+(p.why?'<div class="cr-need-s">Why: '+esc(p.why)+'</div>':'')
+      +'<div class="cr-need-s">Approving adds it to the build list. It needs a code change, so it goes live the next time it is built.</div>';
+  }else if(p.kind==='retire_rule'){
+    body='<div class="cr-dr-l">Rule '+esc(p.policy_key||'')+'</div><div class="cr-dr-b">'+esc(x.rule||'')+'</div>'+(p.why?'<div class="cr-need-s">Why: '+esc(p.why)+'</div>':'');
+  }
+  return '<div class="cr-dr fb-card" id="ch-'+id+'"><div class="cr-dr-h"><span class="cr-f-tag" style="background:rgba(255,255,255,.07);color:'+k[1]+'">'+esc(k[0])+'</span><b>'+esc(p.title||'')+'</b><span class="cr-need-s">'+esc(String(x.agent||'').replace(/_/g,' '))+' · '+esc(crRel(x.created_at))+'</span>'+seen+'</div>'
+    +body+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="changeDecide('+id+',\'approve\')">'+esc(k[2])+'</button><button class="btn btn-ghost btn-sm" onclick="changeDecide('+id+',\'reject\')">'+esc(k[3])+'</button></div></div>';
+}
+async function changeDecide(id,decision){
+  const x=crChanges.find(c=>c.id===id);if(!x)return;
+  if(decision==='approve'&&(x.payload||{}).kind==='accept_quote'&&!confirm('Mark this quote accepted for '+(x.customer||'the customer')+'?'))return;
+  try{
+    const r=await sb('rpc/cr_agent_change_decide',{method:'POST',body:JSON.stringify({p_token:crToken(),p_id:id,p_decision:decision,p_note:null})});
+    if(!r||!r.ok){showToast((r&&r.error)||'Could not record','error');return;}
+    showToast(decision==='approve'?(r.message||'Approved'):'Noted. It will not be proposed again.','success');
+  }catch(e){showToast(e.message,'error');return;}
+  crChanges=crChanges.filter(c=>c.id!==id);
+  if(currentPageId==='control-room')renderControlRoom();
+}
 async function feedbackQueueHtml(soft){
   const tok=crToken(),post=fn=>soft(sb('rpc/'+fn,{method:'POST',body:JSON.stringify({p_token:tok})}));
-  const [q,k,st,rv]=await Promise.all([post('cr_feedback_queue'),post('cr_knowledge_cards'),post('cr_learned_rules_state'),post('cr_knowledge_review')]);
+  const [q,k,st,rv,ch]=await Promise.all([post('cr_feedback_queue'),post('cr_knowledge_cards'),post('cr_learned_rules_state'),post('cr_knowledge_review'),post('cr_agent_changes')]);
   fbDrafts=(q&&q.ok&&q.drafts)||[];
+  crChanges=(ch&&ch.ok&&ch.pending)||[];crBuild=(ch&&ch.ok&&ch.build_queue)||[];
   crKnow=(k&&k.ok&&k.cards)||[];
   crReview=(rv&&rv.ok&&rv.review)||null;
   fbLearnState=st;
@@ -4252,12 +4287,12 @@ let needsHiddenAt=0,needsBusy=false;
 async function needsYouData(){
   const soft=p=>p.catch(e=>{console.warn('needs popup',e);return null;});
   const tok=crToken(),post=fn=>soft(sb('rpc/'+fn,{method:'POST',body:JSON.stringify({p_token:tok})}));
-  const [openEsc,allConvs,custForMatch,emailRows,cards,review,queue]=await Promise.all([
+  const [openEsc,allConvs,custForMatch,emailRows,cards,review,queue,changes]=await Promise.all([
     soft(sb(`escalations?business_id=eq.${BUSINESS_ID}&status=eq.OPEN&select=id,reason_code,created_at,conversation_id,conversations!inner(customer_name,last_message_at,stage)&conversations.deleted_at=is.null&order=created_at.desc`)),
     soft(sb(`conversations?business_id=eq.${BUSINESS_ID}&deleted_at=is.null&order=last_message_at.desc&select=id,customer_name,customer_phone,topic,wc_customer_id,stage,status,outcome,waiting_on,status_since,status_reason,controlled_by,last_message_direction,last_message_at,created_at,last_outbound_at,last_outbound_source`)),
     soft(sb(`wc_customers?business_id=eq.${BUSINESS_ID}&select=id,phone,whatsapp_number,alt_phone`)),
     soft(sb(`email_messages?handled=eq.false&or=(bucket.eq.unsorted,and(bucket.eq.enquiry,is_read.eq.false))&select=id`)),
-    post('cr_knowledge_cards'),post('cr_knowledge_review'),post('cr_feedback_queue')
+    post('cr_knowledge_cards'),post('cr_knowledge_review'),post('cr_feedback_queue'),post('cr_agent_changes')
   ]);
   let ops=null;
   if(allConvs&&openEsc&&custForMatch){
@@ -4271,7 +4306,7 @@ async function needsYouData(){
   const rv=review&&review.ok&&review.review;
   const gaps=rv?((rv.payload&&rv.payload.gaps)||[]).filter(g=>!g.answered_card&&!g.dismissed).length:0;
   const drafts=(queue&&queue.ok&&queue.drafts)||[];
-  return {ok:!!ops,ops,emails:(emailRows||[]).length,cards:(cards&&cards.ok&&cards.cards)||[],gaps,drafts};
+  return {ok:!!ops,ops,emails:(emailRows||[]).length,cards:(cards&&cards.ok&&cards.cards)||[],gaps,drafts,changes:(changes&&changes.ok&&changes.pending)||[]};
 }
 function needsYouRows(d){
   const rows=[],o=d.ops||{},names=a=>[...new Set(a.filter(Boolean))].slice(0,3).join(', ')+(a.length>3?' and '+(a.length-3)+' more':'');
@@ -4283,6 +4318,9 @@ function needsYouRows(d){
   add(d.emails,'Email'+(d.emails===1?'':'s')+' to sort','',"navigate('email')");
   add(d.cards.length,'Rule'+(d.cards.length===1?'':'s')+' waiting for your approval','',"needsClose();crKnow=needsLast.cards;knowRenderModal()");
   add(d.gaps,'Question'+(d.gaps===1?'':'s')+' from the weekly knowledge review','',"navigate('control-room')");
+  const chs=d.changes||[],acc=chs.filter(x=>(x.payload||{}).kind==='accept_quote');
+  add(acc.length,'Quote'+(acc.length===1?'':'s')+' accepted in chat, waiting for your OK',names(acc.map(x=>x.customer)),"navigate('control-room')",'#ff5c72');
+  add(chs.length-acc.length,'Agent proposal'+(chs.length-acc.length===1?'':'s')+' to approve','',"navigate('control-room')");
   const bl={};d.drafts.forEach(x=>{bl[x.agent]=(bl[x.agent]||0)+1;});
   add(d.drafts.length,'Agent draft'+(d.drafts.length===1?'':'s')+' waiting for your feedback',[bl.sales?bl.sales+' Sales':'',bl.customer_service?bl.customer_service+' Customer Service':'',bl.front_desk?bl.front_desk+' Front Desk':''].filter(Boolean).join(' · '),"navigate('control-room')",'#00e0cf');
   return rows;
