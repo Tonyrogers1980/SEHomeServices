@@ -1644,7 +1644,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='308';
+const BUILD_VERSION='309';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -4003,7 +4003,7 @@ function fbHtml(st){
 let fbLearnState=null;
 // v1.0.308: agent change proposals (agent_submit_improvement): accept_quote, data_access, retire_rule. Tony approves with one tap.
 let crChanges=[],crBuild=[];
-const CHANGE_KIND={accept_quote:['Quote accepted in chat','#5be584','Mark accepted','Not accepted'],data_access:['Data the agents need','#7aa2ff','Approve, add to build list','Not needed'],retire_rule:['Retire a rule','#ff8a8a','Retire it','Keep it']};
+const CHANGE_KIND={accept_quote:['Quote accepted in chat','#5be584','Mark accepted','Not accepted'],data_access:['Data the agents need','#7aa2ff','Approve, add to build list','Not needed'],retire_rule:['Retire a rule','#ff8a8a','Retire it','Keep it'],expose_data:['Let the agents see','#00e0cf','Switch it on','Not needed']};
 function changeCardHtml(x){
   const p=x.payload||{},k=CHANGE_KIND[p.kind]||[p.kind,'#8a9bb0','Approve','No'],id=x.id;
   const seen=p.times_seen>1?'<span class="cr-f-tag" style="background:rgba(138,155,176,.16);color:#8a9bb0">seen '+esc(String(p.times_seen))+' times</span>':'';
@@ -4015,6 +4015,9 @@ function changeCardHtml(x){
   }else if(p.kind==='data_access'){
     body='<div class="cr-dr-b">'+esc(p.data||p.title||'')+'</div>'+(p.why?'<div class="cr-need-s">Why: '+esc(p.why)+'</div>':'')
       +'<div class="cr-need-s">Approving adds it to the build list. It needs a code change, so it goes live the next time it is built.</div>';
+  }else if(p.kind==='expose_data'){
+    body='<div class="cr-dr-b">'+esc(String(p.column||'').replace(/_/g,' '))+' <span class="cr-need-s">('+esc(String(p.table||'').replace(/^wc_/,'').replace(/_/g,' '))+')</span></div>'+(p.why?'<div class="cr-need-s">Why: '+esc(p.why)+'</div>':'')
+      +'<div class="cr-need-s">This data is already in ClearRound. Switching it on lets the agents read it for that customer from their next reply. No build needed.</div>';
   }else if(p.kind==='retire_rule'){
     body='<div class="cr-dr-l">Rule '+esc(p.policy_key||'')+'</div><div class="cr-dr-b">'+esc(x.rule||'')+'</div>'+(p.why?'<div class="cr-need-s">Why: '+esc(p.why)+'</div>':'');
   }
