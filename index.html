@@ -1644,7 +1644,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='306';
+const BUILD_VERSION='307';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -3813,7 +3813,7 @@ async function knowledgeCardsHtml(soft){
 }
 // v1.0.276: weekly knowledge review (learning loop step 6b)
 let crReview=null;
-const GAP_KIND={rule_missing:['Needs your answer','#f0b429'],data_missing:['Data the agents cannot see','#7aa2ff'],inconsistency:['Check for a mismatch','#ff8a8a'],other:['Other','#8a9bb0']};
+const GAP_KIND={rule_missing:['Needs your answer','#f0b429'],data_missing:['Data the agents cannot see','#7aa2ff'],inconsistency:['Check for a mismatch','#ff8a8a'],other:['Observation','#8a9bb0']};
 // v1.0.277: standing-rule intent. Recorded on the rule only; it never changes what an agent is allowed to do.
 const GAP_INTENT={draft_for_approval:'Draft for my approval',always_hand_to_tony:'Always hand to me',answer_and_tell:'Answer, then tell me',answer_alone:'Answer on its own'};
 function gapHtml(g,i){
@@ -3830,14 +3830,31 @@ function gapHtml(g,i){
       +'<div class="cr-need-s" style="margin-top:2px">This is your intent only. Agents stay in suggest-only mode and complaints, refunds, cancellations and price changes always come to you.</div>'
       +'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="gapAnswer('+i+')">Save as a rule</button><button class="btn btn-ghost btn-sm" onclick="gapMode('+i+')">Dismiss</button></div>';
   }else{
-    ans='<div style="margin-top:6px"><button class="btn btn-ghost btn-sm" onclick="gapMode('+i+')">Dismiss</button></div>';
+    // v1.0.307: observations can be closed as handled or turned into knowledge (was Dismiss only).
+    ans='<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="gapKnowOpen('+i+')">Add knowledge</button><button class="btn btn-ghost btn-sm" onclick="gapMode('+i+',true)">Mark handled</button></div>';
   }
   return '<div class="cr-dr">'+head+ans+'<div id="gp-x-'+i+'" style="margin-top:8px"></div></div>';
 }
-function gapMode(i){
+function gapMode(i,handled){
   const box=document.getElementById('gp-x-'+i);if(!box)return;
-  box.innerHTML='<div class="cr-dr-l">Why dismiss? (required, so it is not raised again)</div><textarea id="gp-d-'+i+'" rows="2" style="width:100%;box-sizing:border-box"></textarea><div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="gapDismiss('+i+')">Dismiss</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'gp-x-'+i+'\').innerHTML=\'\'">Cancel</button></div>';
+  box.innerHTML='<div class="cr-dr-l">'+(handled?'What was done? (required, so it is not raised again)':'Why dismiss? (required, so it is not raised again)')+'</div><textarea id="gp-d-'+i+'" rows="2" style="width:100%;box-sizing:border-box"></textarea><div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="gapDismiss('+i+')">'+(handled?'Mark handled':'Dismiss')+'</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'gp-x-'+i+'\').innerHTML=\'\'">Cancel</button></div>';
   const t=document.getElementById('gp-d-'+i);if(t)t.focus();
+}
+function gapKnowOpen(i){
+  const box=document.getElementById('gp-x-'+i);if(!box)return;
+  const g=((crReview&&crReview.payload&&crReview.payload.gaps)||[])[i]||{};
+  box.innerHTML='<div class="fb-k fb-form">'+fbKnowFields('gk'+i)+'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="gapKnowSave('+i+')">Save knowledge</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'gp-x-'+i+'\').innerHTML=\'\'">Cancel</button></div></div>';
+  const t=document.getElementById('gk'+i+'-kt');if(t){t.value=String(g.topic||'').slice(0,120);}
+  const x=document.getElementById('gk'+i+'-kx');if(x)x.focus();
+}
+async function gapKnowSave(i){
+  const text=fbVal('gk'+i+'-kx');if(!text){showToast('Write the knowledge first','error');return;}
+  const title=fbVal('gk'+i+'-kt')||null;
+  try{
+    const r=await sb('rpc/cr_add_knowledge',{method:'POST',body:JSON.stringify({p_token:crToken(),p_title:title,p_area:fbVal('gk'+i+'-ka')||null,p_text:text})});
+    if(!r||!r.ok){showToast((r&&r.error)||'Could not save','error');return;}
+  }catch(e){showToast(e.message,'error');return;}
+  return gapCall('cr_dismiss_gap',{p_gap:i,p_note:'Knowledge added'+(title?': '+title:'')},'Knowledge saved. The agents use it from their next draft.');
 }
 async function gapCall(fn,body,okMsg){
   if(!crReview)return;
@@ -3963,23 +3980,21 @@ function fbListHtml(){
     og.forEach(o=>parts.push(gapHtml(o.g,o.i).replace('class="cr-dr"','class="cr-dr fb-card"')));
   }
   const ds=fbDrafts.filter(d=>f==='all'||d.agent===f);
-  if(f!=='knowledge'){
+  if(f!=='knowledge'&&ds.length){
     ds.slice(0,fbShown).forEach(d=>parts.push(fbDraftHtml(d)));
     if(ds.length>fbShown)parts.push('<button class="cr-btn" onclick="fbShown+=10;fbRefresh()">Show 10 more ('+(ds.length-fbShown)+' left)</button>');
   }
-  if(!parts.length)return '<div class="cr-need-s" style="color:#5be584;margin-top:6px">✓ Nothing waiting. New drafts and questions appear here.</div>';
+  if(!parts.length)return '<div class="cr-need-s" style="color:#5be584;margin-top:6px">✓ Nothing waiting. New rule cards and questions appear here.</div>';
   return parts.join('');
 }
 function fbHtml(st){
   const c=fbCounts();
   const chip=(k,l)=>'<button class="fb-chip'+(fbFilter===k?' on':'')+'" onclick="fbFilter=\''+k+'\';fbShown=10;fbRefresh()">'+l+' '+c[k]+'</button>';
-  const old=fbDrafts.filter(d=>Date.now()-new Date(d.created_at).getTime()>14*86400000).length;
-  return '<div class="cr-th"><h2'+(c.all?' style="color:#f0b429"':'')+'>Your feedback</h2><span>'+(c.all?c.all+' waiting. Each one disappears once done.':'All done')+'</span></div>'
+  return '<div class="cr-th"><h2'+(c.all?' style="color:#f0b429"':'')+'>Knowledge</h2><span>'+(c.all?c.all+' waiting. Each one disappears once done.':'All done')+'</span></div>'
     +knowSwitchHtml(st)
-    +'<div class="fb-chips">'+chip('all','All')+chip('knowledge','Knowledge')+chip('sales','Sales')+chip('customer_service','Customer Service')+chip('front_desk','Front Desk')
-    +'<button class="fb-chip" onclick="fbAddOpen()">+ Add knowledge</button></div>'
+    +'<div class="cr-need-s">Rules the agents proposed from your replies, and questions from the weekly review. Draft-by-draft feedback is retired: what you send, edit or type yourself is learned from automatically.</div>'
+    +'<div class="fb-chips"><button class="fb-chip" onclick="fbAddOpen()">+ Add knowledge</button></div>'
     +'<div id="fb-add"></div>'
-    +(old?'<div class="cr-need-s">'+old+' draft'+(old===1?' is':'s are')+' over 14 days old. <a href="#" onclick="event.preventDefault();fbSkipOld()">Skip them</a></div>':'')
     +'<div id="fb-list">'+fbListHtml()+'</div>';
 }
 let fbLearnState=null;
