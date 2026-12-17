@@ -1644,7 +1644,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='305';
+const BUILD_VERSION='306';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -3491,7 +3491,7 @@ async function loadOpsToday(allConvs){
   const needsConvs=allConvs.filter(c=>convBucket(c)==='action').sort((a,b)=>String(a.last_message_at||'').localeCompare(String(b.last_message_at||'')));
   // v1.0.273: customers whose last card payment failed (set by trg_ev_invoices, cleared when an invoice is paid)
   let payFails=[];
-  try{payFails=(await sb(`wc_customers?business_id=eq.${BUSINESS_ID}&last_payment_failed_at=not.is.null&select=id,name,last_payment_failed_at,last_payment_failure_reason,last_payment_failed_amount&order=last_payment_failed_at.asc&limit=20`))||[];}catch(e){console.warn('payFails',e);}
+  try{payFails=(await sb(`wc_customers?business_id=eq.${BUSINESS_ID}&last_payment_failed_at=gte.${encodeURIComponent(new Date(Date.now()-30*86400000).toISOString())}&select=id,name,last_payment_failed_at,last_payment_failure_reason,last_payment_failed_amount&order=last_payment_failed_at.asc&limit=20`))||[];}catch(e){console.warn('payFails',e);}
   return {live,mine,needsConvs,crewUnacked,answered,passed,sentToday,acceptedToday,pending,needSlot,nameById,convById,quotes,payFails};
 }
 async function doneAction(id){
@@ -4484,9 +4484,9 @@ async function renderControlRoom(){
     soft(sb(`wc_jobs?business_id=eq.${BUSINESS_ID}&status=in.(scheduled,pending_assignment)&select=id,assigned_to,next_due,scheduled_date`)),
     soft(sb(`wc_jobs?business_id=eq.${BUSINESS_ID}&or=(next_due.eq.${today},and(scheduled_date.eq.${today},next_due.is.null))&select=id,status,price,assigned_to`)),
     soft(fetchOwingJobs()),
-    soft(sb(`escalations?business_id=eq.${BUSINESS_ID}&status=eq.OPEN&select=id,reason_code,created_at,conversations(customer_name)&order=created_at.asc&limit=5`)),
+    soft(sb(`escalations?business_id=eq.${BUSINESS_ID}&status=eq.OPEN&created_at=gte.${encodeURIComponent(new Date(Date.now()-30*86400000).toISOString())}&select=id,reason_code,created_at,conversations!inner(customer_name)&conversations.deleted_at=is.null&order=created_at.asc&limit=5`)),
     soft(sb(`conversations?business_id=eq.${BUSINESS_ID}&created_at=gte.${encodeURIComponent(sod.toISOString())}&select=id`)),
-    soft(sb(`wc_customers?business_id=eq.${BUSINESS_ID}&last_payment_failed_at=not.is.null&select=id,name,last_payment_failed_at,last_payment_failure_reason,last_payment_failed_amount&order=last_payment_failed_at.asc&limit=20`)),
+    soft(sb(`wc_customers?business_id=eq.${BUSINESS_ID}&last_payment_failed_at=gte.${encodeURIComponent(new Date(Date.now()-30*86400000).toISOString())}&select=id,name,last_payment_failed_at,last_payment_failure_reason,last_payment_failed_amount&order=last_payment_failed_at.asc&limit=20`)),
   ]);
   if(!agents||!events){el.innerHTML='<div class="empty"><div class="empty-title">Could not load the activity log</div></div>';return;}
   // v1.0.305: shadow sections, visit moves, progress to live, heartbeat, crew and closed list removed (agents are live; Conversations has a Closed tab).
