@@ -1644,7 +1644,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='309';
+const BUILD_VERSION='310';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -6097,6 +6097,16 @@ async function loadCustomerQuotes(customerId){
 // v1.0.278 — customer record job order. Pure helpers (unit-tested in Node).
 function cjJobDate(j){return String((j.status==='done'?(j.last_done||j.scheduled_date||j.next_due):(j.next_due||j.scheduled_date||j.last_done))||'').slice(0,10);}
 function cjSortJobs(list){return [...list].sort((a,b)=>cjJobDate(b).localeCompare(cjJobDate(a))||String(b.created_at||'').localeCompare(String(a.created_at||'')));}
+// v1.0.310: a series card shows the next visit first, then anything overdue, then the most recent past visits.
+// Before, it showed the 4 newest rows, so 3 months of pre-booked visits pushed every done visit out of sight.
+function cjPickRows(js,today){
+  const open=j=>j.status==='scheduled'||j.status==='pending_assignment';
+  const asc=(a,b)=>cjJobDate(a).localeCompare(cjJobDate(b));
+  const upcoming=js.filter(j=>open(j)&&(!cjJobDate(j)||cjJobDate(j)>=today)).sort(asc);
+  const overdue=js.filter(j=>open(j)&&cjJobDate(j)&&cjJobDate(j)<today).sort(asc).reverse();
+  const past=js.filter(j=>!open(j)); // already newest first
+  return [...upcoming.slice(0,1),...overdue.slice(0,2),...past.slice(0,3)];
+}
 async function loadCustomerJobs(customerId){
   try{
     // v1.0.278: newest first by the date that matters (done = when it was done, else when it is due). 663 of 874 done jobs have no next_due, so the old next_due order scattered them and the 20-row cap hid recent ones.
@@ -6117,8 +6127,9 @@ async function loadCustomerJobs(customerId){
     const groups=new Map();
     jobs.forEach(j=>{const k=j.series_id||j.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(j);});
     el.innerHTML=[...groups.values()].sort((a,b)=>cjJobDate(b[0]).localeCompare(cjJobDate(a[0]))).map(js=>{
-      const head=js.find(j=>j.status==='scheduled'||j.status==='pending_assignment')||js[0];
-      const rows=js.slice(0,4).map(j=>{
+      const picked=cjPickRows(js,todayStr());
+      const head=picked.find(j=>j.status==='scheduled'||j.status==='pending_assignment')||js[0];
+      const rows=picked.map(j=>{
         const d=cjJobDate(j)||null;const until=sqDaysUntil(d);
         const icn=j.status==='done'?['check','var(--done)','Done']:j.status==='skipped'?['xcircle','var(--warn)','Skipped']:j.status==='cant-access'?['xcircle','var(--danger)',"Can't access"]:j.status==='pending_assignment'?['clock','var(--warn)','Needs round']:(j.status==='scheduled'&&d&&until<0)?['clock','var(--danger)','Overdue']:['cal','var(--navy-400)','Upcoming'];
         const rel=d?(until===0?'today':until>0?`in ${until} day${until!==1?'s':''}`:`${-until} day${-until!==1?'s':''} ago`):'';
