@@ -1343,6 +1343,7 @@ button.sq-tile{font-family:inherit;color:var(--text);width:100%;display:block;}
           </select>
         </div>
       </div>
+      <div id="q-proposed" style="display:none"></div>
       <div id="q-nearby" style="display:none"></div>
       <div class="form-row">
         <div class="field"><label>Round</label><select id="q-round"><option value="">No round</option></select></div>
@@ -1644,7 +1645,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='310';
+const BUILD_VERSION='311';
 const BUILD_DATE='9 Dec 2026 18:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -3476,7 +3477,7 @@ async function loadOpsToday(allConvs){
   const pending=quotes.filter(q=>q.status==='sent'&&!q.accepted_at&&!q.declined_at).sort((a,b)=>new Date(a.sent_at||a.created_at)-new Date(b.sent_at||b.created_at));
   // "Needs a slot" = open jobs with no assignee or no date (not based on quotes).
   const nameById={};
-  const needSlot=await sb(`wc_jobs?business_id=eq.${BUSINESS_ID}&status=in.(scheduled,pending_assignment)&or=(assigned_to.is.null,and(scheduled_date.is.null,next_due.is.null))&order=created_at.asc&select=id,customer_id,price,status,assigned_to,scheduled_date,next_due`);
+  const needSlot=await sb(`wc_jobs?business_id=eq.${BUSINESS_ID}&status=in.(scheduled,pending_assignment)&or=(assigned_to.is.null,and(scheduled_date.is.null,next_due.is.null))&order=created_at.asc&select=id,customer_id,price,status,assigned_to,scheduled_date,next_due,proposed_date`);
   const custIds=[...new Set([...needSlot,...pending].map(x=>x.customer_id).filter(Boolean))];
   if(custIds.length){
     const custs=await sb(`wc_customers?id=in.(${custIds.join(',')})&select=id,name`);
@@ -3581,7 +3582,7 @@ function opsTodayHtml(o){
   }
   o.needSlot.forEach(j=>{
     const why=[!j.assigned_to?'no assignee':'',(!j.scheduled_date&&!j.next_due)?'no date':''].filter(Boolean).join(' · ');
-    rows.push(dRow(`${sqBadge('Needs a slot','info')}<div class="sq-item-body"><div class="sq-item-t">${esc(o.nameById[j.customer_id]||'Customer')}</div><div class="sq-item-v">£${parseFloat(j.price||0).toFixed(0)} · ${why}</div></div>${ic('go','sq-go')}`,"navigate('jobs')"));
+    rows.push(dRow(`${sqBadge('Needs a slot','info')}<div class="sq-item-body"><div class="sq-item-t">${esc(o.nameById[j.customer_id]||'Customer')}</div><div class="sq-item-v">£${parseFloat(j.price||0).toFixed(0)} · ${why}${j.proposed_date&&!j.scheduled_date&&!j.next_due?' · suggested '+esc(fmtProposedDay(j.proposed_date)):''}</div></div>${ic('go','sq-go')}`,"navigate('jobs')"));
   });
   if(o.crewUnacked.length){
     const names=[...new Set(o.crewUnacked.map(a=>(o.convById[a.conversation_id]||{}).customer_name).filter(Boolean))].slice(0,3).join(', ');
@@ -6383,7 +6384,9 @@ async function assignRoundToJob(jobId, quoteId){
   assignedSelR.innerHTML='<option value="">Unassigned</option>'+wcUsers.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');
   assignedSelR.value=q.assigned_to||'';
   document.getElementById('q-start-date').min=minLeadDateStr();
-  document.getElementById('q-start-date').value=q.start_date||'';
+  const propOk=!q.start_date&&q.proposed_date&&String(q.proposed_date).split('T')[0]>=minLeadDateStr();
+  document.getElementById('q-start-date').value=q.start_date||(propOk?String(q.proposed_date).split('T')[0]:'');
+  showProposedDate(q.start_date?null:q);
   document.getElementById('q-notes').value=q.notes||'';
   populateServiceSelect('q-service',q.service_type||'');populateRoundSelect('q-round',q.round_name||'');
   // This is assigning a round to an already-accepted quote, not sending a new one —
@@ -6918,8 +6921,22 @@ async function saveInlineCustomer(){
     showToast(`${name} added ✓`,'success');
   }catch(e){showToast(e.message,'error');}
 }
+// v1.0.311: the Sales agent suggests a first visit day (wc_quotes.proposed_date, copied onto the pending job).
+function fmtProposedDay(d){return d?new Date(String(d).split('T')[0]+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'';}
+function showProposedDate(q){
+  const box=document.getElementById('q-proposed');if(!box)return;
+  if(!q||!q.proposed_date){box.style.display='none';box.innerHTML='';return;}
+  const ok=String(q.proposed_date).split('T')[0]>=minLeadDateStr();
+  box.innerHTML=`<div style="border:1px solid var(--gold);border-radius:12px;padding:12px;margin-bottom:12px;background:rgba(255,178,0,.07)">
+    <div style="font-size:13px;font-weight:600;color:var(--gold);margin-bottom:4px">🗓 Suggested day: ${esc(fmtProposedDay(q.proposed_date))}</div>
+    <div style="font-size:12px;color:var(--text-muted)">${esc(q.proposed_date_reason||'Suggested by the Sales agent')}</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${ok?'Filled in as the start date below. Change it if you want, then pick who does it.':'That day is now too soon or has passed, so pick another date.'}</div>
+  </div>`;
+  box.style.display='';
+}
 function resetQuoteModalActions(){
   const cqb=document.getElementById('cq-banner');if(cqb)cqb.style.display='none';
+  showProposedDate(null);
   document.getElementById('q-btn-draft').style.display='';
   const sendBtn=document.getElementById('q-btn-send');
   sendBtn.textContent='Save & send';
@@ -8152,7 +8169,7 @@ function jobsOverviewCard(j){
   return`<div class="sq-block"><div class="sq-row" onclick="showCustomer('${c.id}')" style="--accent:${accent}">
     ${sqAv(c.name,needsRound?'#d9741a':sqColor(j.round_name))}
     <div class="sq-body"><div class="sq-name">${esc(c.name||'Unknown')}</div><div class="sq-sub">${esc(c.address||'')}${c.postcode?', '+esc(c.postcode):''}</div>
-      <div class="sq-chips">${svcCompactChips(j)}${sqChip(freqLabel(j.frequency),'#52667d','ghost')}${needsRound?'':sqRoundChip(j.round_name||'No round')}${needsPerson?sqBadge('Unassigned','due'):sqChip(assigneeName.split(' ')[0],'#2f9e6e')}</div></div>
+      <div class="sq-chips">${svcCompactChips(j)}${sqChip(freqLabel(j.frequency),'#52667d','ghost')}${needsRound?'':sqRoundChip(j.round_name||'No round')}${needsPerson?sqBadge('Unassigned','due'):sqChip(assigneeName.split(' ')[0],'#2f9e6e')}${needsRound&&j.proposed_date?sqChip('Suggested '+fmtProposedDay(j.proposed_date),'#b8860b'):''}</div></div>
     <div class="sq-right">${sqMoney(j.price)}${due}<button class="sq-act ico" style="margin-top:2px" title="Edit job" onclick="event.stopPropagation();openEditJob('${j.id}','${c.id}')">✏️</button></div>
   </div>${needsRound?`<div class="sq-acts"><button class="sq-act primary" onclick="event.stopPropagation();assignRoundToJob('${j.id}','${j.quote_id||''}')">Assign round &amp; date</button></div>`:''}</div>`;
 }
