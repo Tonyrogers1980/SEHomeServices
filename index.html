@@ -1272,6 +1272,42 @@ summary.rg-h .rg-t{color:var(--text-soft);font-weight:600;}
   #cp-chips{margin-bottom:0;}
 }
 @media(min-width:768px){.cl-r{padding-left:10px;padding-right:10px;}}
+/* ═══ v1.0.317 — cards, icons and tags back on Round, Customers and Inbox: 316 had gone too bare ═══ */
+.jr,.cl-r,.cp-r{background:var(--navy-800);border:1px solid var(--border);border-radius:14px;margin:0 0 10px;width:100%;}
+.jr{padding:0 14px!important;}
+.jr.open{border-color:var(--gold);}
+.jr-h{padding:14px 0;gap:4px 12px;}
+.jr-n{width:30px;height:30px;line-height:30px;border-radius:50%;background:rgba(92,179,255,.16);color:var(--gold);}
+.jr-n svg{display:block;width:20px;height:20px;margin:5px;}
+.jr.is-done .jr-n{background:var(--done-light);}.jr.is-skip .jr-n{background:var(--warn-light);}
+.jr-tags{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.jr-tag{flex:none;max-width:100%;min-height:26px;padding:3px 9px;border-radius:8px;background:var(--navy-600);color:var(--text-soft);font-size:13px;line-height:20px;font-weight:600;display:inline-flex;align-items:center;gap:6px;}
+.jr-tag>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.jr-tag svg{flex:none;width:16px;height:16px;}
+.jr-tag.svc{color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);}
+.jr-tag.warn{color:var(--warn);background:var(--warn-light);}
+.jr-h>.jr-note{padding:7px 10px;margin-top:4px;border-radius:8px;background:var(--warn-light);-webkit-line-clamp:2;display:block;max-height:none;}
+.jr:not(.open) .jr-h>.jr-note{white-space:nowrap;text-overflow:ellipsis;}
+.jr-x{padding:0 0 14px;}
+.jr.is-done,.jr.is-skip{background:none;}
+.rr{padding:10px 14px!important;}
+.rg-h{margin-top:16px;}
+.job-card-wrap.has-change .jr{margin:0 0 10px!important;padding:0 14px!important;border-radius:0 0 14px 14px;}
+.cl .sq-block{margin:0;}
+.cl-r,.cp-r{padding:12px 14px;gap:12px;}
+.cl-r .jr-r{min-height:42px;}
+.cl-n.late{color:var(--warn);font-weight:600;}
+.cp-r{flex-direction:row;align-items:flex-start;}
+.cp-rb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+.cp-r.new{border-left:3px solid var(--warn);}
+.cp-why{align-self:flex-start;max-width:100%;margin-top:5px;padding:3px 9px;border-radius:8px;background:var(--warn-light);font-size:13px;line-height:20px;}
+.cp-why.bad{background:var(--danger-light);}.cp-why.quiet{background:var(--navy-600);color:var(--text-soft);}
+@media(max-width:767px){
+  .cl-r,.cp-r{margin:0 0 10px;padding:12px 14px;width:100%;}
+  .main .jr,.jr{margin:0 0 10px!important;width:100%!important;}
+  .rd-prog{margin:4px 0 6px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--navy-800);}
+  .rd-prog>i{height:8px;border-radius:4px;}
+}
 </style>
 </head>
 <body>
@@ -1865,8 +1901,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='316';
-const BUILD_DATE='22 Dec 2026 16:00';
+const BUILD_VERSION='317';
+const BUILD_DATE='22 Dec 2026 15:50';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -2712,7 +2748,7 @@ function navigate(page){
   if(typeof danCtxRefresh==='function')danCtxRefresh();
   if(page==='dashboard')renderDashboard();
   else if(page==='control-room')renderControlRoom();
-  else if(page==='round')renderRound();
+  else if(page==='round'){jcOpen=null;renderRound();} // coming to Round always starts with every job closed
   else if(page==='messaging'){
     convPhoneId=convPhoneNext;convPhoneNext=null;
     // Back from a chat to the list (or the other way) redraws at once from what was loaded in the last minute
@@ -3656,7 +3692,7 @@ function cpReason(c,bucket){
   if(bucket==='action'){
     const code=e&&e.reason_code,main=e?({Billing:'Billing question',Quote:'Wants a price',Complaint:'Complaint',Reschedule:'Wants to reschedule',Support:'Needs help',Attachment:'Sent a photo or file'}[escalationReasonLabel(code)]||'Needs a look'):acts.length?(ACTION_LABELS[acts[0].action_type]||'Task'):c.status==='accepted'?'Accepted, needs booking':'';
     const bad=(e&&escalationReasonLabel(code)==='Complaint')||acts.some(a=>a.action_type==='complaint');
-    return main||e?{t:[main,e&&e.suggested_reply?'reply suggested':''].filter(Boolean).join(' · '),bad}:null;
+    return main||e?{t:[main,e&&e.suggested_reply?'reply ready':''].filter(Boolean).join(' · '),bad}:null;
   }
   if(bucket==='quoted'){const q=convQuoteInfo(c);return{t:'Quote sent'+(q.price!=null&&q.price!==''?' · £'+Number(q.price).toFixed(2):''),quiet:true};}
   if(bucket==='archive')return{t:convStageLabel(c),quiet:true};
@@ -3666,7 +3702,7 @@ function cpRow(c,msgs,bucket){
   const last=(msgs||[]).slice(-1)[0];
   const snip=last?((last.direction==='outbound'?'You: ':'')+(String(last.message_text||'').replace(/\s+/g,' ').trim()||(last.media_urls&&last.media_urls.length?'Photo':''))):'';
   const why=cpReason(c,bucket);
-  return`<button type="button" class="cp-r${bucket==='action'?' new':''}" onclick="openConvPhone('${c.id}')"><span class="cp-r1"><b>${esc(c.customer_name||c.customer_phone||'Unknown')}</b><i>${escTimeAgo(c.last_message_at).replace(' ago','')}</i></span><span class="cp-sn">${esc(snip)}</span>${why&&why.t?`<span class="cp-why${why.bad?' bad':why.quiet?' quiet':''}">${esc(why.t)}</span>`:''}</button>`;
+  return`<button type="button" class="cp-r${bucket==='action'?' new':''}" onclick="openConvPhone('${c.id}')">${sqAv(c.customer_name||'?',sqColor(c.customer_name||c.customer_phone),/[a-z]/i.test(c.customer_name||'')?'':ic('user'))}<span class="cp-rb"><span class="cp-r1"><b>${esc(c.customer_name||c.customer_phone||'Unknown')}</b><i>${escTimeAgo(c.last_message_at).replace(' ago','')}</i></span><span class="cp-sn">${esc(snip)}</span>${why&&why.t?`<span class="cp-why${why.bad?' bad':why.quiet?' quiet':''}">${esc(why.t)}</span>`:''}</span></button>`;
 }
 function cpDrawList(){
   const d=convInboxData(),live=d.convs.filter(c=>!isTerminalConv(c));
@@ -5855,6 +5891,15 @@ function jobSvcText(j){
   const short=[...new Set(prim.map(i=>svcLabel(i)+(i.quantity>1?' ×'+i.quantity:'')))].join(', ')+(adds.length?' + '+adds.map(svcAddonText).join(', '):'');
   return{short,more};
 }
+const PAY_TAG={stripe:'Card',cash:'Cash',bank_transfer:'Bank',invoice:'Invoice'};
+const FREQ_TAG={'4-weekly':'4 weekly','8-weekly':'8 weekly'};
+// Icon and colour for a job's main service (older jobs without line items go by their text).
+function jobCat(j){
+  const items=jobSvcItems(j);
+  if(items)return SVC_CAT[svcSplit(items).prim[0].category]||SVC_CAT.other;
+  const t=String(j.service_type||'').toLowerCase();
+  return SVC_CAT[/gutter/.test(t)?(/repair/.test(t)?'gutter_repairs':'gutter_cleaning'):/pressure|jet/.test(t)?'pressure_washing':/conservatory/.test(t)?'conservatory':/fascia|soffit/.test(t)?'fascia_soffit':/pool/.test(t)?'pool_cleaning':/sign/.test(t)?'signage':/window/.test(t)?'window_cleaning':'other'];
+}
 function jobCard(j,num){
   const c=j.wc_customers||{};
   const isDone=j.status==='done',isSkip=j.status==='skipped',isCant=j.status==='cant-access',isSched=j.status==='scheduled';
@@ -5863,7 +5908,10 @@ function jobCard(j,num){
   const owed=owedBy(c.id),svc=jobSvcText(j),chg=jobChangeBlock(j.id);
   const access=[j.side_rear_access?'Side/rear access':'',j.roof_access_required?'Roof access':''].filter(Boolean);
   const note=[...access,c.notes,j.notes].filter(Boolean).map(jobNoteText).join(' · ');
-  const more=[...svc.more,j.clean_type?(j.clean_type==='wfp'?'Water-fed pole':j.clean_type==='both'?'Traditional and water-fed pole':'Traditional'):'',j.frequency?freqLabel(j.frequency):'',j.round_name||'',isAdmin&&c.payer_type?'Pays by '+({stripe:'card',cash:'cash',bank_transfer:'bank transfer',invoice:'invoice'}[c.payer_type]||c.payer_type):isAdmin?'Payer not set':''].filter(Boolean);
+  const more=[...svc.more,j.clean_type?(j.clean_type==='wfp'?'Water-fed pole':j.clean_type==='both'?'Traditional and water-fed pole':'Traditional'):'',j.round_name||''].filter(Boolean);
+  const cat=jobCat(j);
+  const pay=isAdmin&&c.id?(PAY_TAG[c.payer_type]||(c.payer_type?svcHuman(c.payer_type):'Payer not set')):'';
+  const tags=`<span class="jr-tags"><span class="jr-tag svc" style="--c:${cat.color}">${ic(cat.icon)}<span>${esc(svc.short)}</span></span>${j.frequency?`<span class="jr-tag">${esc(FREQ_TAG[j.frequency]||freqLabel(j.frequency))}</span>`:''}${pay?`<span class="jr-tag${c.payer_type?'':' warn'}">${esc(pay)}</span>`:''}</span>`;
   const mi=(label,js,cls)=>`<button type="button" class="jr-mi${cls?' '+cls:''}" onclick="${js}">${label}</button>`;
   const menu=[
     isSched?mi('Reschedule',`openReschedule('${j.id}','${j.series_id||''}')`):'',
@@ -5883,9 +5931,10 @@ function jobCard(j,num){
         <span class="jr-n">${mark}</span>
         <span class="jr-b">
           <span class="jr-a">${esc(streetOf(c.address)||c.name||'No address')}</span>
-          <span class="jr-w">${esc(c.name||'Unknown')} · ${esc(svc.short)}</span>
+          <span class="jr-w">${esc(c.name||'Unknown')}</span>
         </span>
         <span class="jr-r">${hidePrices()?'':`<span class="jr-p">£${(parseFloat(j.price)||0).toFixed(2)}</span>`}${owed>0?`<span class="jr-owe">${hidePrices()?'Owes':'Owes £'+owed.toFixed(2).replace(/\.00$/,'')}</span>`:''}${state?`<span class="jr-st">${state}</span>`:''}</span>
+        ${tags}
         ${note?`<span class="jr-note">${esc(note)}</span>`:''}${j.cant_attend_at&&isSched?`<span class="jr-note">Told we can't make it, needs a new date</span>`:''}
       </button>
       <div class="jr-x">
@@ -6267,8 +6316,8 @@ function customerCards(list){
     const flags=[c.has_active_jobs&&!c.payer_type?'Payer not set':'',nx===''?'Job has no date':''].filter(Boolean);
     const fail=payFailBadge(c)?'Card payment failed':'';
     return`<div class="sq-block${c.id===custSelectedId&&custSplit()?' cu-sel':''}" data-cid="${c.id}"><button type="button" class="cl-r" onclick="showCustomer('${c.id}')">
-      <span class="jr-b"><span class="jr-a">${esc(c.name)}</span><span class="jr-w">${esc([streetOf(c.address),c.postcode].filter(Boolean).join(', ')||'No address')}</span>${fail?`<span class="jr-note bad">${fail}</span>`:''}${flags.length?`<span class="jr-note">${flags.join(' · ')}</span>`:''}</span>
-      <span class="jr-r">${bal>0?`<span class="jr-owe">Owes £${bal.toFixed(2).replace(/\.00$/,'')}</span>`:''}<span class="cl-n${nx===undefined?' none':''}">${next}</span></span>
+      ${sqAv(c.name,sqColor(c.name))}<span class="jr-b"><span class="jr-a">${esc(c.name)}</span><span class="jr-w">${esc([streetOf(c.address),c.postcode].filter(Boolean).join(', ')||'No address')}</span>${fail?`<span class="jr-note bad">${fail}</span>`:''}${flags.length?`<span class="jr-note">${flags.join(' · ')}</span>`:''}</span>
+      <span class="jr-r">${bal>0?`<span class="jr-owe">Owes £${bal.toFixed(2).replace(/\.00$/,'')}</span>`:''}<span class="cl-n${nx===undefined?' none':nx&&nx<today?' late':''}">${next}</span>${PAY_TAG[c.payer_type]?`<span class="jr-tag">${PAY_TAG[c.payer_type]}</span>`:''}</span>
     </button></div>`;}).join('')}</div>`;
 }
 function filterCustomers(q){custQuery=q;drawCustomers();}
@@ -10974,7 +11023,20 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(swRefreshing)return;
     swRefreshing=true;
+    swReload();
+  });
+  // Never reload under someone's hands: wait while a job can still be undone, a card is being charged, a pop-up is open or something is being typed.
+  function swReload(){
+    const a=document.activeElement,typing=(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||[...document.querySelectorAll('textarea[id^="reply-"]')].some(t=>t.value.trim());
+    if(doneHolds.size||chargingNow.size||typing||document.querySelector('.modal-overlay.open')){setTimeout(swReload,3000);return;}
     location.reload();
+  }
+  // An installed app can stay open for days, so look for a new version each time it comes back to the front.
+  let swChecked=Date.now();
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState!=='visible'||Date.now()-swChecked<60000)return;
+    swChecked=Date.now();
+    navigator.serviceWorker.getRegistration().then(g=>g&&g.update()).catch(()=>{});
   });
 }
 
