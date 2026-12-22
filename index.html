@@ -1645,8 +1645,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='312';
-const BUILD_DATE='22 Dec 2026 10:00';
+const BUILD_VERSION='313';
+const BUILD_DATE='22 Dec 2026 10:15';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -2069,7 +2069,6 @@ function launchApp(){
   loadConfig();
   document.body.classList.toggle('dan-ok',!crIsEmployee());
   try{if(!crIsEmployee()&&window.innerWidth>=1180&&localStorage.getItem('cr_dan_open')==='1')danToggle(true);}catch(e){}
-  setTimeout(sweepUnbilledJobs,4000);
   setTimeout(needsPopupCheck,3500);
   if(/#urgent=/.test(location.hash))history.replaceState(history.state,'',location.pathname+location.search);
   setTimeout(urgStart,1500);
@@ -5580,28 +5579,12 @@ async function markDone(id){
     await sb(`wc_jobs?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({status:'done',last_done:currentPageId==='overdue'?todayStr():roundDate}),prefer:'return=minimal'});
     closeJobActions(id);
     showToast('✓ Done','success');
-    // Auto-invoice if customer has it enabled (employees' completions are billed by the owner app's sweep)
+    // Auto-invoice if customer has it enabled (everyone else's completions are billed by the server: auto_billing_tick, after a delay)
     if(!crIsEmployee())autoInvoiceJob(id);
     refreshRoundish();
   }catch(e){showToast(e.message,'error');}
 }
 
-let sweepBusy=false,sweepLast=0;
-async function sweepUnbilledJobs(){
-  if(!currentUser||crIsEmployee()||sweepBusy)return;
-  if(Date.now()-sweepLast<10*60*1000)return;
-  sweepBusy=true;sweepLast=Date.now();
-  try{
-    const since=shiftDay(todayStr(),-7);
-    const rows=await sb(`wc_jobs?business_id=eq.${BUSINESS_ID}&status=eq.done&last_done=gte.${since}&legacy_billed=not.is.true&assigned_to=neq.${currentUser.id}&select=id`)||[];
-    let swept=[];try{swept=JSON.parse(localStorage.getItem('cr_swept')||'[]');}catch(e){}
-    const todo=rows.map(r=>r.id).filter(id=>!swept.includes(id));
-    for(const id of todo){await autoInvoiceJob(id);swept.push(id);}
-    if(todo.length)localStorage.setItem('cr_swept',JSON.stringify(swept.slice(-500)));
-  }catch(e){console.warn('sweep',e);}
-  sweepBusy=false;
-}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sweepUnbilledJobs();});
 async function autoInvoiceJob(jobId){
   if(chargingNow.has(jobId))return;
   chargingNow.add(jobId);
@@ -7905,7 +7888,7 @@ async function sendOwingInvoice(jobId){
 
 // v1.0.302 — one-off invoice from a job in the customer's record. Emails an invoice (pay link + bank details) for that
 // one job and leaves the customer's payer type and auto-charge settings alone. The sent invoice also stops
-// autoInvoiceJob/sweepUnbilledJobs charging the saved card for that job (they skip jobs with a sent or paid invoice).
+// autoInvoiceJob and the server's automatic billing charging the saved card for that job (they skip jobs with a sent or paid invoice).
 async function sendOneOffInvoice(jobId,customerId){
   try{
     const [job]=await sb(`wc_jobs?id=eq.${jobId}&select=id,price,service_type,status,legacy_billed,customer_id,wc_customers(id,name,email,phone,whatsapp_number,po_reference,invoice_notes,payment_terms_days,payer_type,send_invoice_on_completion,invoice_format)`)||[];
@@ -10307,6 +10290,10 @@ async function renderSettings(){
       <div id="messagingKillSwitch"><div class="loading" style="padding:20px"><div class="spinner"></div></div></div>
     </div>
     <div class="detail-section" style="margin-bottom:14px">
+      <div class="detail-section-header">Automatic billing</div>
+      <div id="autoBilling"><div class="loading" style="padding:20px"><div class="spinner"></div></div></div>
+    </div>
+    <div class="detail-section" style="margin-bottom:14px">
       <div class="detail-section-header">Notifications</div>
       <div id="notifSettings"><div class="loading" style="padding:20px"><div class="spinner"></div></div></div>
     </div>
@@ -10325,6 +10312,36 @@ async function renderSettings(){
   loadDataAudit();
   loadNotifSettings();
   loadMessagingKillSwitch();
+  loadAutoBilling();
+}
+
+// v1.0.313 — jobs marked done by the crew are billed by the database (billing_queue + auto_billing_tick), not by this app.
+const AB_STATE={waiting:'Waiting',sent:'Billing now',done:'Billed',skipped:'Not billed automatically',cancelled:'Cancelled',failed:'Needs you'};
+async function loadAutoBilling(){
+  const el=document.getElementById('autoBilling');if(!el)return;
+  try{
+    const [[s],rows]=await Promise.all([sb('app_settings?id=eq.true&select=auto_billing_enabled,auto_billing_delay_minutes'),
+      sb('billing_queue?select=job_id,state,note,due_at,updated_at,wc_customers(name),wc_jobs(price)&order=updated_at.desc&limit=8').catch(()=>null)]);
+    const on=!!(s&&s.auto_billing_enabled),mins=s?s.auto_billing_delay_minutes:15;
+    const line=q=>{
+      const t=q.state==='waiting'?'Bills after '+new Date(q.due_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):(q.note||AB_STATE[q.state]);
+      return `<div class="detail-row" style="padding:10px 16px"><div style="min-width:0"><div style="font-size:13px;color:var(--white)">${esc(q.wc_customers?.name||'Customer')}${q.wc_jobs?.price!=null?' · £'+Number(q.wc_jobs.price).toFixed(2):''}</div><div style="font-size:12px;color:var(--text-muted)">${esc(t)}</div></div><span style="font-size:12px;font-weight:600;white-space:nowrap;color:${q.state==='failed'?'#ff5c72':'var(--text-muted)'}">${esc(AB_STATE[q.state]||q.state)}</span></div>`;};
+    el.innerHTML=`
+      <div class="detail-row" style="padding:16px"><div>
+        <div style="font-size:14px;font-weight:600;color:${on?'var(--white)':'#ff5c72'}">${on?'▶ Automatic billing is on':'⏸ Automatic billing is off'}</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${on?`Jobs your crew mark done are billed about ${mins} minutes later, using each customer's payment settings. Undo the job before then and nothing is charged. Jobs you mark done yourself are billed straight away.`:'Jobs your crew mark done are not being billed. You need to charge or invoice them yourself.'}</div>
+      </div></div>
+      ${rows===null?'<div class="detail-row" style="padding:10px 16px;font-size:12px;color:var(--text-muted)">Could not load recent billing</div>':rows.map(line).join('')}
+      <div class="detail-row" style="padding:12px 16px 16px"><button class="btn ${on?'btn-outline-danger':'btn-primary'} btn-full" onclick="toggleAutoBilling(${on})">${on?'⏸ Turn off automatic billing':'Turn on automatic billing'}</button></div>`;
+  }catch(e){el.innerHTML='<div class="detail-row" style="padding:16px;color:var(--text-muted)">Could not load automatic billing</div>';}
+}
+async function toggleAutoBilling(on){
+  if(on&&!confirm('Turn off automatic billing? Jobs your crew mark done will not be charged or invoiced until you turn it back on.'))return;
+  try{
+    await sb('app_settings?id=eq.true',{method:'PATCH',body:JSON.stringify({auto_billing_enabled:!on}),prefer:'return=minimal'});
+    showToast(on?'Automatic billing turned off':'Automatic billing turned on','success');
+    loadAutoBilling();
+  }catch(e){showToast(e.message,'error');}
 }
 
 async function loadMessagingKillSwitch(){
