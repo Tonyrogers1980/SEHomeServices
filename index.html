@@ -1437,6 +1437,7 @@ body:has(.modal-overlay.open) .toast{bottom:auto;top:calc(env(safe-area-inset-to
 .sq-row:has(>.sq-av):has(>.sq-body>.sq-chips)>.sq-right{grid-column:3;}
 .sq-row:has(>.sq-av)>.sq-body>.sq-name{grid-column:2;grid-row:1;}
 .sq-row:has(>.sq-av)>.sq-body>.sq-sub{grid-column:2;grid-row:2;}
+.sq-row:has(>.sq-av)>.sq-body>.sq-sub~.sq-sub{grid-row:auto;} /* a second line of detail sits below the first, not on top of it */
 .sq-row:has(>.sq-av)>.sq-body>.sq-chips{grid-column:1/-1;margin-top:10px;}
 .sq-row>.jb-ed{grid-column:3;grid-row:3;align-self:end;justify-self:end;}
 .sq-row:has(>.jb-ed)>.sq-body>.sq-chips{grid-column:1/3!important;}
@@ -2036,8 +2037,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='322';
-const BUILD_DATE='22 Dec 2026 19:45';
+const BUILD_VERSION='323';
+const BUILD_DATE='22 Dec 2026 21:15';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -2725,13 +2726,14 @@ function emailRow(r){
   <div class="sq-acts"><button class="sq-act${r.handled?'':' green'}" onclick="emailHandled('${r.id}',${!r.handled})">${r.handled?'Undo':'Handled'}</button>${c?`<button class="sq-act" onclick="showCustomer('${c.id}','messages')">Open customer</button>`:`${moves.map(m=>`<button class="sq-act" onclick="emailSetBucket('${r.id}','${m[0]}')">→ ${m[1]}</button>`).join('')}${r.bucket!=='noise'?`<button class="sq-act danger" onclick="emailBlock('${r.id}')">Block</button>`:''}`}</div></div>`;
 }
 // Website form enquiries (table website_enquiries, filled by the web-enquiry edge function). Old form entries have status 'backfilled' and never got an automatic reply.
-function webOpen(r){return !r.handled&&(r.status==='limited'||r.status==='backfilled');}
+const webMine=r=>r.status==='new'&&!!(r.details&&r.details.for_owner); // photo request from the booking page: Tony prices it, no agent reply
+function webOpen(r){return !r.handled&&(r.status==='limited'||r.status==='backfilled'||webMine(r));}
 function webDetails(r){
   const d=r.details||{};
   return[d.property_type?String(d.property_type).replace(/_/g,'-'):'',d.bedrooms?d.bedrooms+' bed':'',d.front_back?String(d.front_back).replace(/_/g,' '):'',d.frequency==='one_off'?'one-off':d.frequency_weeks?'every '+d.frequency_weeks+' weeks':'',d.storeys?d.storeys+' storey':'',d.extras_text&&d.extras_text!=='none'?d.extras_text:''].filter(Boolean).join(' · ');
 }
 function webRow(r){
-  const badge=r.status==='new'?sqBadge('With the agent','sent'):r.status==='spam'?sqBadge('Spam','void'):r.status==='limited'?sqBadge('Held','follow'):sqBadge('From old form','draft');
+  const badge=webMine(r)?sqBadge(r.details.test?'Test':'Needs a price','follow'):r.status==='new'?sqBadge('With the agent','sent'):r.status==='spam'?sqBadge('Spam','void'):r.status==='limited'?sqBadge('Held','follow'):sqBadge('From old form','draft');
   const tel=String(r.phone||'').replace(/[^0-9+]/g,'');
   const src=(r.utm&&r.utm.utm_source)||(r.referrer?String(r.referrer).replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'');
   const det=webDetails(r);
@@ -2740,11 +2742,12 @@ function webRow(r){
     <div class="sq-body"><div class="sq-name">${esc(r.name||'No name')}</div>
       <div class="sq-sub" style="color:var(--text-soft);white-space:normal">${esc(String(r.service||'other').replace(/_/g,' '))}${r.postcode?' · '+esc(r.postcode):''}${det?' · '+esc(det):''}</div>
       ${r.message?`<div class="sq-sub" style="white-space:pre-wrap">${esc(r.message)}</div>`:''}
+      ${Array.isArray(r.photos)&&r.photos.length?`<div class="sq-sub" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${r.photos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Photo from customer" loading="lazy" style="width:64px;height:64px;object-fit:cover;border-radius:8px;display:block"></a>`).join('')}</div>`:''}
       ${r.status_reason&&r.status!=='backfilled'?`<div class="sq-sub" style="white-space:normal">${esc(r.status_reason)}</div>`:''}
       <div class="sq-chips">${badge}${r.phone?sqChip(r.phone,'','mono'):''}${r.email?sqChip(r.email,'','mono'):''}${src&&!/sehomeservices/.test(src)?sqChip('from '+src,'#52667d','ghost'):''}${r.handled?sqChip('handled','#52667d','ghost'):''}</div></div>
     <div class="sq-right"><span class="sq-lbl">${emailAgo(r.created_at)}</span></div>
   </div>
-  <div class="sq-acts">${r.conversation_id?`<button class="sq-act" onclick="openConversationFromDashboard('${r.conversation_id}')">Open conversation</button>`:''}${tel?`<a class="sq-act" style="text-decoration:none" href="tel:${tel}">Call</a>`:''}${r.email?`<a class="sq-act" style="text-decoration:none" href="mailto:${encodeURIComponent(r.email).replace(/%40/g,'@')}">Email</a>`:''}${r.status==='new'?'':`<button class="sq-act${r.handled?'':' green'}" onclick="webHandled('${r.id}',${!r.handled})">${r.handled?'Undo':'Handled'}</button>`}</div></div>`;
+  <div class="sq-acts">${r.conversation_id?`<button class="sq-act" onclick="openConversationFromDashboard('${r.conversation_id}')">Open conversation</button>`:''}${tel?`<a class="sq-act" style="text-decoration:none" href="tel:${tel}">Call</a>`:''}${r.email?`<a class="sq-act" style="text-decoration:none" href="mailto:${encodeURIComponent(r.email).replace(/%40/g,'@')}">Email</a>`:''}${r.status==='new'&&!webMine(r)?'':`<button class="sq-act${r.handled?'':' green'}" onclick="webHandled('${r.id}',${!r.handled})">${r.handled?'Undo':'Handled'}</button>`}</div></div>`;
 }
 async function webHandled(id,val){
   const patch={handled:val,handled_at:val?new Date().toISOString():null};
@@ -3314,7 +3317,9 @@ async function resolveEscalation(escalationId,conversationId){
 const MEDIA_PROXY_URL='https://sehomeservices.app.n8n.cloud/webhook/clearround-media-proxy';
 function renderMessageMedia(m){
   if(!Array.isArray(m.media_urls)||!m.media_urls.length) return '';
-  return m.media_urls.map(u=>`<img src="${MEDIA_PROXY_URL}?url=${encodeURIComponent(u)}" loading="lazy" style="max-width:100%;max-height:220px;border-radius:8px;display:block;margin-top:4px;object-fit:contain;cursor:pointer" onclick="window.open('${MEDIA_PROXY_URL}?url=${encodeURIComponent(u)}','_blank')" onerror="this.replaceWith(Object.assign(document.createElement('div'),{textContent:'[image unavailable]',style:'font-size:13px;color:var(--text-muted);font-style:italic'}))">`).join('');
+  // Photos sent from the booking page sit in our own private store and carry their own signed link; WhatsApp photos go through the Twilio proxy.
+  const src=u=>/^https:\/\/uetdrzzgydintdscvckn\.supabase\.co\/storage\//.test(u)?esc(u):`${MEDIA_PROXY_URL}?url=${encodeURIComponent(u)}`;
+  return m.media_urls.map(u=>`<img src="${src(u)}" loading="lazy" style="max-width:100%;max-height:220px;border-radius:8px;display:block;margin-top:4px;object-fit:contain;cursor:pointer" onclick="window.open(this.src,'_blank')" onerror="this.replaceWith(Object.assign(document.createElement('div'),{textContent:'[image unavailable]',style:'font-size:13px;color:var(--text-muted);font-style:italic'}))">`).join('');
 }
 function followupStatusPills(conv,msgs){
   const pills=[];
