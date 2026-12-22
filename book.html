@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Book your window clean · SE Home Services</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:light-dark(#fff,#0d1622);--side:light-dark(#f4f5f3,#121e2d);--ink:light-dark(#0f2238,#eef3f8);--soft:light-dark(#5a6878,#9fb0c2);--line:light-dark(#dcdfe2,#2a3a4c);--act:#22c55e;--actInk:#071a2e;--mark:light-dark(#14804a,#5fd394);--bad:light-dark(#b42318,#ff9b8f)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Geist,Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+h1,h2{margin:0;font-weight:500;letter-spacing:-.03em;line-height:1.12;text-wrap:balance;outline:0}
+p{margin:0}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px}h2:focus-visible{outline:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#site{min-height:100%;display:flex;flex-direction:column}
+#nav{display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 max(20px,calc(50vw - 560px));font-weight:600;letter-spacing:-.01em}#nav span+span{font-weight:400;font-size:15px}
+#hero{background:#14294a;color:#fff;padding:clamp(28px,6vh,88px) max(20px,calc(50vw - 560px));display:grid;gap:26px}
+#hero h1{font-size:clamp(30px,8vw,56px)}
+#hero .lead{color:#c3d0e0;margin-top:12px;max-width:42ch}
+#card{background:var(--bg);color:var(--ink);border-radius:14px;overflow:hidden;width:100%;max-width:420px;align-self:start;box-shadow:0 18px 50px #0005;scroll-margin-top:12px}
+#top{position:relative;display:flex;align-items:center;height:46px;padding:0 20px;font-size:14px;color:var(--soft)}
+#brand{margin-right:auto}
+#back{width:44px;height:44px;margin-left:-14px;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+#back[hidden]{display:none}
+#pill{font-weight:500;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+#bar{position:absolute;inset:auto 0 0;height:1px;background:var(--line)}#bar i{display:block;height:2px;margin-top:-1px;width:0;background:var(--ink);transition:width .4s cubic-bezier(.2,.7,.2,1)}
+#sheet{padding:20px;min-height:276px}
+#in{display:grid;gap:14px;animation:in .22s ease-out}
+#in h2{font-size:23px}#in h2.loud{font-size:clamp(33px,9.4vw,38px);font-weight:600;line-height:1.02;letter-spacing:-.04em}.loud+.sub{font-size:16px;margin-top:-4px}#pf .go{min-height:60px;font-size:20px}
+@keyframes in{from{transform:translateX(10px);opacity:0}}
+.sub{color:var(--soft);font-size:15px;margin-top:-7px}
+.opts{display:grid;gap:8px}.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(3,1fr)}
+.opt{min-height:52px;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:none;text-align:left;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;line-height:1.35;transition:border-color .15s}
+@media(hover:hover){.opt:hover{border-color:var(--ink)}}
+.opt small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.opt b{flex:none;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.opt[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.big{justify-content:center;font-size:19px;min-height:60px}
+.fq .opt{flex-direction:column;align-items:flex-start;gap:0;min-height:62px}.fq b{font-size:18px}.fq .opt>span{font-size:14px;font-weight:400;color:var(--soft)}
+.go{min-height:50px;border:0;border-radius:9px;background:var(--act);color:var(--actInk);font-weight:600;font-size:17px;padding:12px 16px;cursor:pointer;text-align:center;text-decoration:none;display:block;width:100%}
+label{display:grid;gap:4px;font-size:13px;color:var(--soft)}
+input{width:100%;height:46px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink)}
+input:focus{border-color:var(--ink);outline:1px solid var(--ink)}
+#pc{height:56px;font-size:20px;font-weight:500;text-transform:uppercase}#pc::placeholder{color:var(--soft);opacity:.55}
+.err{color:var(--bad);font-size:14px}.err:empty{display:none}
+.row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.row:first-child{border-top:1px solid var(--line)}
+.row>div:first-child{flex:1;font-weight:500;line-height:1.3}.row small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.step{display:flex;align-items:center}
+.step button{width:44px;height:44px;border:0;background:none;font-size:20px;line-height:1;cursor:pointer}
+.step output{width:24px;text-align:center;font-weight:500;font-variant-numeric:tabular-nums}
+.price{font-size:60px;font-weight:500;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.price small{font-size:15px;letter-spacing:0;font-weight:400;color:var(--soft)}
+dl{margin:0;display:grid;grid-template-columns:fit-content(46%) 1fr}dt,dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}dt{color:var(--soft);padding-right:16px}dd{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+summary{cursor:pointer;color:var(--soft);font-size:14px;padding:6px 0}
+.demo{font-size:13px;color:var(--soft)}
+#side{width:100%;max-width:420px}#alt{color:#c3d0e0;font-size:15px;margin-top:10px;padding:0 4px}#alt a{color:#fff;display:inline-block;padding:10px 0;text-underline-offset:3px}
+#rest{padding:26px max(20px,calc(50vw - 560px));color:var(--soft);font-size:15px}
+@media(min-width:800px){#hero{grid-template-columns:1fr 420px;gap:56px;align-items:center;min-height:620px}}
+.go[disabled]{opacity:.6;cursor:default}.hp{position:absolute;left:-9999px}#test{background:#ffe08a;color:#3a2a00;padding:10px max(20px,calc(50vw - 560px));font-size:14px}
+</style>
+<!-- v1.0.319: online booking box. Live prices and days come from the web-book function; nothing is booked until Stripe has saved a card. -->
+<div id="site">
+<div id="test" hidden>Test link. Bookings here are marked as a test, but they go in the diary and the card is really saved.</div>
+<header id="nav"><span>SE Home Services</span><span>020 8058 3552</span></header>
+<section id="hero">
+  <div><h1>Window cleaning in South East London</h1><p class="lead">Rated 4.9 from 77 Google reviews. Fully insured.</p></div>
+  <div id="side"><div id="card">
+    <div id="top"><button id="back" aria-label="Back" hidden><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"/></svg></button><span id="brand">Book online</span><span id="pill" aria-live="polite"></span><div id="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+    <div id="sheet"><div id="in"></div></div>
+  </div>
+  <p id="alt">Already a customer, or got a question? <a href="https://wa.me/447587997284">Message us on WhatsApp</a></p></div>
+</section>
+<p id="rest"></p>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const API='https://uetdrzzgydintdscvckn.supabase.co/functions/v1/web-book',Q=new URLSearchParams(location.search),WA='https://wa.me/447587997284';
+let P=null; // price table from ClearRound, for the running total. The price page shows the figures ClearRound works out itself.
+async function api(b){try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k:K,...b})});return await r.json()}catch{return {ok:false,error:'offline'}}}
+const store={get(){try{return JSON.parse(sessionStorage.getItem('wb'))||null}catch{return null}},set(v){try{v?sessionStorage.setItem('wb',JSON.stringify(v)):sessionStorage.removeItem('wb')}catch{}}};
+const K=Q.get('k')||store.get()?.k||'';
+const uid=()=>crypto.randomUUID?crypto.randomUUID():'w'+Date.now()+Math.random().toString(36).slice(2,12);
+const FREQ=[['4','Every 4 weeks','13 cleans a year'],['8','Every 8 weeks','6 or 7 cleans a year'],['12','Every 12 weeks','About 4 cleans a year'],['one','Just once','No repeat visits']];
+const EX=[['cons','Conservatory glass','Roughly how many panels?',8],['patio','French or patio doors','How many sets?',1],['bifold','Bifold doors','How many folding panels?',3],['sky','Skylights','How many?',1],['lantern','Roof lanterns','How many?',1]];
+const AREA={SE2:'Abbey Wood',SE3:'Blackheath',SE6:'Catford',SE7:'Charlton',SE9:'Eltham',SE10:'Greenwich',SE12:'Lee',SE13:'Lewisham',SE18:'Woolwich',SE28:'Thamesmead',DA14:'Sidcup',DA15:'Sidcup',BR7:'Chislehurst'};
+const fresh=()=>({step:'pc',hist:[],pc:'',out:'',edge:false,home:'',floors:0,beds:0,trad:'',side:'',ex:{},flatSky:false,access:'',last:'',freq:'4',gut:false,day:'',f:{},o:null,sig:'',sub:uid(),r:null,wait:false});
+let S=fresh();
+const gbp=n=>'£'+(n%1?n.toFixed(2):n);
+const base=()=>(S.home==='flat'?P.flat:S.beds&&S.beds<6?P[S.side==='front'?'front':'both'][S.beds]:0)*(S.trad==='yes'?1.5:1);
+const answers=()=>({home:S.home,floors:+S.floors,beds:S.beds,side:S.side,ex:S.ex,flatSky:S.flatSky,access:S.access,trad:S.trad,last:S.last});
+const first=f=>+S.o.first[f];
+// Bookings a person has to date: ClearRound says so, the price is over its limit, tomorrow, or no day chosen
+const toUs=()=>!!S.o.manual||Math.max(total(S.freq),first(S.freq))>S.o.limit;
+const ask=()=>toUs()||S.day==='any'||S.day===S.o.tomorrow;
+const roofNeeded=()=>S.ex.lantern>0||(S.ex.sky>0&&S.flatSky);
+const extras=()=>EX.reduce((t,[k])=>t+(S.ex[k]||0)*P.x[k],0)+(roofNeeded()?P.roof:0)+(S.access==='through'?P.through:0);
+const running=()=>Math.round((base()+extras())*2)/2;
+const total=f=>+S.o.prices[f];
+const gutter=()=>+S.o?.gutter||0;
+const dfmt=d=>d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+
+const ORDER=['pc','home','floors','beds','side','extras','access','trad','last','price','day','you','card','done'];
+const next={pc:()=>'home',home:()=>'floors',floors:()=>S.home==='flat'?'trad':'beds',beds:()=>S.beds>5?'manual':'side',side:()=>S.side==='front'?'trad':'extras',extras:()=>'access',access:()=>'trad',trad:()=>'last',last:()=>'price',price:()=>'day',day:()=>'you',you:()=>'card',card:()=>'done'};
+const sigOf=()=>JSON.stringify([S.pc,answers()]);
+async function load(){S.wait=true;draw(true);const o=await api({action:'options',postcode:S.pc,answers:answers()});S.wait=false;if(o.ok){S.o=o;S.sig=sigOf();if(!o.gutter)S.gut=false;if(S.day&&S.day!=='any'&&S.day!==o.tomorrow&&!o.days.includes(S.day))S.day=''}else{S.o=null;S.oops=o.error==='manual'?'manual':'net'}draw(true)}
+function go(to){S.hist.push(S.step);S.step=to||next[S.step]();if(S.step==='price'&&(!S.o||S.sig!==sigOf()))load();else draw(true);}
+$('#back').onclick=()=>{if(S.wait)return;S.step=S.hist.pop()||'pc';draw(true);};
+
+const opt=(k,v,t,s,cls='',r='')=>`<button class="opt ${cls}" data-k="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}"><span>${t}${s?`<small>${s}</small>`:''}</span>${r}</button>`;
+const VIEW={
+pc:()=>`<h2 class="loud" tabindex="-1">Book your window clean now</h2><p class="sub">Instant price. Pick your day. Booked.</p><form id="pf" class="opts"><label for="pc">Your postcode<input id="pc" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="SE9 1AA" value="${esc(S.pc)}"></label><p class="err" id="e" role="alert"></p><button class="go">Book now</button></form>`,
+home:()=>`<p class="sub" style="margin:0">${S.edge?`${esc(S.out)} is on the edge of our patch. We’ll check the address before confirming a day.`:`Yes, we clean in ${esc(AREA[S.out]||S.out)}.`}</p><h2 tabindex="-1">What sort of home is it?</h2><div class="opts two">${opt('home','terraced','Terraced')}${opt('home','semi','Semi-detached')}${opt('home','detached','Detached')}${opt('home','flat','Flat')}</div>`,
+floors:()=>`<h2 tabindex="-1">${S.home==='flat'?'Which floor are you on?':'How many floors, from the ground up?'}</h2>${S.home==='flat'?'':'<p class="sub">Count a loft room with windows.</p>'}<div class="opts two">${(S.home==='flat'?['Ground','First','Second','Third or higher']:['1','2','3','4 or more']).map((t,i)=>opt('floors',i+1,t)).join('')}</div>`,
+beds:()=>`<h2 tabindex="-1">How many bedrooms?</h2><p class="sub">Count a loft room too.</p><div class="opts three">${[1,2,3,4,5].map(n=>opt('beds',n,n,'','big')).join('')}${opt('beds',6,'6+','','big')}</div>`,
+side:()=>`<h2 tabindex="-1">Which windows?</h2><p class="sub">Every 4 weeks. Frames and sills included.</p><div class="opts">${opt('side','both','Front and back','The whole house, sides included','',`<b>${gbp(P.both[S.beds])}</b>`)}${opt('side','front','Front only','Just the street side','',`<b>${gbp(P.front[S.beds])}</b>`)}</div>`,
+extras:()=>`<h2 tabindex="-1">Any of these?</h2><p class="sub">Leave them at zero if not.</p><div>${EX.map(([k,t,s])=>`<div class="row"><div>${t}<small>${gbp(P.x[k])} ${k==='cons'||k==='bifold'?'a panel':'each'}${k==='lantern'?`, plus ${gbp(P.roof)} roof access`:''}</small></div><div class="step"><button data-x="${k}" data-d="-1" aria-label="Fewer: ${t}">−</button><output>${S.ex[k]||0}</output><button data-x="${k}" data-d="1" aria-label="More: ${t}">+</button></div></div>`).join('')}</div>${S.ex.sky>0&&!S.ex.lantern?`<button class="opt" data-t="flatSky" aria-pressed="${S.flatSky}"><span>A skylight is on a flat roof<small>We need to get onto the roof for those</small></span><b>+${gbp(P.roof)}</b></button>`:''}<button class="go" data-go>${Object.values(S.ex).some(Boolean)?'That’s everything':'None of these'}</button>`,
+access:()=>`<h2 tabindex="-1">How do we get round the back?</h2><div class="opts">${opt('access','gate','Side gate or alley','You don’t need to be home')}${opt('access','through','Through the house','Please be in, generally before 2pm','',`<b>+${gbp(P.through)}</b>`)}</div>`,
+trad:()=>`<h2 tabindex="-1">What are your windows like?</h2><div class="opts">${opt('trad','no','Standard','Modern double glazing or sound frames')}${opt('trad','yes','Old, leaded or let water in','Cleaned by hand instead of with a water-fed pole','','<b>1.5 ×</b>')}</div>`,
+last:()=>`<h2 tabindex="-1">When were they last cleaned?</h2><div class="opts">${opt('last','recent','In the last year')}${opt('last','old','Over a year ago, or never')}${opt('last','build','We’ve had building work')}</div>`,
+price:()=>{if(S.wait)return `<h2 tabindex="-1">Working out your price…</h2><p class="sub" role="status">Checking which days we’re near you.</p>`;
+ if(!S.o)return `<h2 tabindex="-1">That didn’t load</h2><p class="sub">Your answers are still here.</p><button class="go" id="reload">Try again</button><a class="sub" href="${WA}">Or message us on WhatsApp</a>`;
+ const t=total(S.freq),g=gutter(),L=[[(S.trad==='yes'?'By hand (1.5 ×), ':'')+(S.home==='flat'?'flat':`${S.beds} bed, ${S.side==='front'?'front only':'front and back'}`),base()]],x=extras(),more=t-base()-x;if(S.freq!=='4'&&Math.abs(more)>.001)L.push([FREQ.find(f=>f[0]===S.freq)[1],more]);EX.forEach(([k,n])=>S.ex[k]&&L.push([`${n} × ${S.ex[k]}`,S.ex[k]*P.x[k]]));if(roofNeeded())L.push(['Safe roof access',P.roof]);if(S.access==='through')L.push(['Access through the house',P.through]);const r=t-L.reduce((a,l)=>a+l[1],0);if(Math.abs(r)>.001)L.push(['Rounding',r]);
+return `<h2 tabindex="-1">Here’s your price</h2>${Math.max(t,first(S.freq))>S.o.limit?`<p class="sub">It’s a bigger job, so we’ll check it before confirming.</p>`:''}<p class="price">${gbp(t)} <small>${S.freq==='one'?'one clean':'each clean'}</small></p><div class="opts two fq">${FREQ.map(([v,n])=>opt('freq',v,n,'','',`<b>${gbp(total(v))}</b>`)).join('')}</div>${first(S.freq)>t?`<p class="sub" style="margin:0">First clean <b style="font-weight:500;color:var(--ink)">${gbp(first(S.freq))}</b>, because ${S.last==='build'?'you’ve had building work':'it’s been over a year'}. Then ${gbp(t)} each time.</p>`:''}${g?`<button class="opt" data-t="gut" aria-pressed="${S.gut}"><span>${S.gut?'Gutter clean added':'Add a gutter clean'}<small>One-off. Needs an outside or nearby socket. £25 more with an extension</small></span><b>+${gbp(g)}</b></button>`:''}<button class="go" data-go>Book this</button><details><summary>How we worked it out</summary><dl>${L.map(([a,b])=>`<dt>${a}</dt><dd>${b<0?'−':''}£${Math.abs(b).toFixed(2)}</dd>`).join('')}</dl></details>`},
+day:()=>{const m=S.o.manual;
+ if(toUs())return `<h2 tabindex="-1">We’ll pick your day together</h2><p class="sub">${m==='floors'?'Four floors or more needs planning':m==='roof'?'Roof access needs planning':m==='edge'||m==='address'?'We need to check your address first':m==='none_near'?'We’ve no other cleans close to you in the next few weeks':'It’s a bigger job, so we’ll check it first'}. Book now and we’ll message you with a day.</p><button class="go" id="flex">Carry on</button>`;
+ const D=d=>new Date(d+'T12:00'),days=S.o.days.slice(0,4);
+ return `<h2 tabindex="-1">Which day suits you?</h2>${days.length?`<p class="sub">We’re already near you on ${days.length>1?'these days':'this day'}.</p>`:''}${S.msg?`<p class="err" role="alert">${esc(S.msg)}</p>`:''}<div class="opts two">${days.map(d=>opt('day',d,D(d).toLocaleDateString('en-GB',{weekday:'long'}),D(d).toLocaleDateString('en-GB',{day:'numeric',month:'long'}))).join('')}</div><div class="opts">${S.o.tomorrow?opt('day',S.o.tomorrow,'Tomorrow','Only if we can fit you in. We’ll message to confirm'):''}${opt('day','any','None of these','We’ll message you with another day')}</div>`},
+you:()=>`<h2 tabindex="-1">Where are we cleaning?</h2><form id="yf" class="opts">${[['name','Your name','name','text'],['addr','House number and street','street-address','text'],['mob','Mobile','tel','tel'],['email','Email','email','email']].map(([k,l,a,t])=>`<label for="f-${k}">${l}<input id="f-${k}" data-f="${k}" type="${t}" autocomplete="${a}" value="${esc(S.f[k]||'')}"></label>`).join('')}<label class="hp" aria-hidden="true">Company website<input data-f="web" tabindex="-1" autocomplete="off"></label><p class="err" id="e" role="alert"></p><button class="go">Next</button></form>`,
+card:()=>`<h2 tabindex="-1">Last step: save a card</h2><p class="sub">You pay nothing today. We only charge it after each clean.</p><dl><dt>${FREQ.find(f=>f[0]===S.freq)[1]}</dt><dd>${gbp(total(S.freq))}</dd>${first(S.freq)>total(S.freq)?`<dt>First clean</dt><dd>${gbp(first(S.freq))}</dd>`:''}${S.gut?`<dt>Gutter clean, date to follow</dt><dd>${gbp(gutter())}</dd>`:''}<dt>Your day</dt><dd>${S.day==='any'?'We’ll message you':dfmt(new Date(S.day+'T12:00'))+(ask()?', to confirm':'')}</dd></dl><p class="err" id="e" role="alert"></p><button class="go" id="pay">Save card and book</button><p class="demo">Opens Stripe’s secure card page. We never see your card number.</p>`,
+retry:()=>`<h2 tabindex="-1">You’re not booked yet</h2><p class="sub">Your card wasn’t saved. You pay nothing today, and we only charge it after each clean.</p><p class="err" id="e" role="alert"></p><button class="go" id="again">Save card and book</button><button class="opt" id="fresh" style="justify-content:center">Start again</button>`,
+checking:()=>`<h2 tabindex="-1">Confirming your booking…</h2><p class="sub" role="status">This takes a few seconds.</p>`,
+unsure:()=>`<h2 tabindex="-1">We’re still checking your card</h2><p class="sub">Give it a minute, then check again. If it doesn’t change, message us and we’ll sort it.</p><button class="go" id="recheck">Check again</button><a class="sub" href="${WA}">Message us on WhatsApp</a>`,
+done:()=>{const b=S.r,q=b.state!=='booked',p=+b.price,f=+b.first_price,d=q?(b.day?dfmt(new Date(b.day+'T12:00'))+', to confirm':'We’ll message you'):dfmt(new Date(b.day+'T12:00'));return `<h2 tabindex="-1">${q?'We’ve got it':'You’re booked'}, ${esc(b.first_name)}</h2><p class="sub">${q?(b.card?'Your card is saved. We’ll message you to confirm your day, and nothing is charged until after the clean.':'We’ll message you to sort out your day. You don’t need to do anything else.'):'We’ve sent you a confirmation, and we’ll message you the day before we come.'}${b.through?' Please be in to let us through, generally before 2pm.':''}</p><dl><dt>Windows, ${FREQ.find(x=>x[0]===b.freq)[1].toLowerCase()}</dt><dd>${gbp(p)}</dd>${f>p?`<dt>First clean</dt><dd>${gbp(f)}</dd>`:''}${b.gutter?`<dt>Gutter clean, date to follow</dt><dd>${gbp(+b.gutter)}</dd>`:''}<dt>Your day</dt><dd>${d}</dd><dt>Address</dt><dd>${esc(b.address)}</dd></dl>`},
+closed:()=>`<h2 tabindex="-1">Online booking isn’t open yet</h2><p class="sub">Message us and we’ll price it and book you in.</p><a class="go" href="${WA}">Message us on WhatsApp</a><p class="demo">Or call 020 8058 3552</p>`,
+manual:()=>`<h2 tabindex="-1">Send us a photo for this one</h2><p class="sub">We price homes with six or more bedrooms from a picture, so you get a fair figure.</p><a class="go" href="https://wa.me/447587997284">Send a photo on WhatsApp</a><p class="demo">Or call 020 8058 3552</p>`
+};
+
+function draw(move){
+ const o=ORDER.indexOf(S.step);$('#in').innerHTML=VIEW[S.step]();
+ if(move){const e=$('#in');e.style.animation='none';e.offsetWidth;e.style.animation='';const t=$('#card').getBoundingClientRect().top;if(t<0||t>innerHeight*.5)$('#card').scrollIntoView();$('#in h2').focus({preventScroll:true})}
+ $('#back').hidden=S.step==='pc'||o<0&&S.step!=='manual'||S.step==='done';
+ const pr=base()&&o>=ORDER.indexOf('extras')&&o!==ORDER.indexOf('price')&&S.step!=='done';$('#pill').textContent=pr?gbp(o>ORDER.indexOf('price')?total(S.freq):running())+(S.gut?' + '+gbp(gutter()):''):'';
+ const pc=o<0?100:Math.round(o/(ORDER.length-1)*100);$('#bar i').style.width=pc+'%';$('#bar').setAttribute('aria-valuenow',pc);
+}
+$('#in').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.k){S.msg='';S[d.k]=d.k==='beds'?+d.v:d.v;if(d.k==='home'){S.floors=0;S.beds=0;S.side='';S.ex={};S.access='';S.gut=false;S.flatSky=false}if(d.k==='floors'&&+d.v>2)S.gut=false;if(d.k==='side'&&d.v==='front'){S.ex={};S.access='';S.flatSky=false}
+  if(d.k==='freq'){draw();$(`[data-k=freq][data-v="${d.v}"]`).focus()}else{t.setAttribute('aria-pressed',true);const at=S.step;setTimeout(()=>{if(S.step===at)go()},160)}}
+ else if(d.x){const f=EX.find(x=>x[0]===d.x)[3],v=S.ex[d.x]||0;S.ex[d.x]=+d.d>0?(v?Math.min(40,v+1):f):Math.max(0,v-1);if(!S.ex.sky)S.flatSky=false;draw();$(`[data-x="${d.x}"][data-d="${d.d}"]`).focus()}
+ else if(d.t){S[d.t]=!S[d.t];draw();$(`[data-t="${d.t}"]`)?.focus()}
+ else if(t.id==='flex'){S.day='any';go()}
+ else if(t.id==='reload')load();
+ else if(t.id==='pay')pay(t);
+ else if(t.id==='again')again(t);
+ else if(t.id==='recheck')check(S.tok);
+ else if(t.id==='fresh'){history.replaceState(null,'',location.pathname+(K?'?k='+encodeURIComponent(K):''));store.set(null);const f=S.f;S=fresh();S.f=f;draw(true)}
+ else if('go' in d)go();
+});
+$('#in').addEventListener('input',e=>{const t=e.target;if(t.dataset.f)S.f[t.dataset.f]=t.value;if(t.id==='pc')S.pc=t.value});
+$('#in').addEventListener('submit',async e=>{e.preventDefault();const E=m=>{$('#e').textContent=m};
+ if(e.target.id==='pf'){const r=S.pc.toUpperCase().replace(/\s+/g,''),m=r.match(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/);if(!m)return E('Please enter your full postcode, like SE9 1AA.');S.out=m[1];S.pc=m[1]+' '+m[2];const bt=$('#pf .go');bt.disabled=true;bt.textContent='One second…';const o=await api({action:'options',postcode:S.pc});bt.disabled=false;bt.textContent='Book now';
+  if(!o.ok){if(o.error==='closed'){S.step='closed';return draw(true)}return E(o.error==='area'?`Sorry, we don’t reach ${S.out} yet. We cover South East London around Eltham.`:o.error==='postcode'?'We can’t find that postcode. Please check it.':'That didn’t load. Please try again.')}
+  P=o.table;S.edge=o.edge;$('#test').hidden=!o.test;go()}
+ else{const f=S.f;if(!f.name?.trim())return E('Please add your name.');if(!/\d/.test(f.addr||'')&&!/house|cottage|lodge|farm|villa|manor|court|flat/i.test(f.addr||''))return E('Please include your house number or name.');if(!/^(\+44|0)7\d{9}$/.test((f.mob||'').replace(/[\s()-]/g,'')))return E('Please check your mobile number.');if(!/^\S+@\S+\.\S+$/.test((f.email||'').trim()))return E('Please check your email.');go()}
+});
+const SAY={limited:'We can’t take this booking online. Please message us on WhatsApp.',card:'The card page didn’t open. Please try again.',offline:'You seem to be offline. Please try again.'};
+async function pay(t){if(t.disabled)return;const E=m=>{$('#e').textContent=m;t.disabled=false;t.textContent='Save card and book'};t.disabled=true;t.textContent='Opening the card page…';
+ const f=S.f,utm={};for(const k of ['utm_source','utm_medium','utm_campaign','gclid'])if(Q.get(k))utm[k]=Q.get(k);
+ const r=await api({action:'start',postcode:S.pc,answers:answers(),name:f.name,address:f.addr,phone:f.mob,email:f.email,company_website:f.web,freq:S.freq,price:total(S.freq),first_price:first(S.freq),gutter:S.gut,day_kind:S.day==='any'?'any':S.day===S.o.tomorrow?'tomorrow':'slot',day:S.day==='any'?null:S.day,submission_id:S.sub,utm});
+ if(r.ok){store.set({t:r.token,k:K});if(r.state!=='awaiting_card')return check(r.token);if(r.url){location.href=r.url;return}S.tok=r.token;S.step='retry';draw(true);$('#e').textContent=SAY.card;return}
+ if(r.error==='day_gone'||r.error==='price_changed'){S.sub=uid();S.o=null;S.hist=S.hist.slice(0,S.hist.indexOf('price'));S.step='price';await load();if(S.o&&r.error==='day_gone'){S.day='';S.hist.push('price');S.step='day';S.msg='That day has just filled up. Please pick another.';draw(true)}return}
+ if(r.error==='invalid'){S.step='you';S.hist.pop();draw(true);$('#e').textContent='Please check your '+({name:'name',address:'address',phone:'mobile number',email:'email'}[r.field]||'details')+'.';return}
+ if(r.error==='closed'){S.step='closed';return draw(true)}
+ E(SAY[r.error]||'That didn’t go through. Please try again.')}
+async function again(t){if(t.disabled)return;t.disabled=true;t.textContent='Opening the card page…';const r=await api({action:'card',token:S.tok});if(r.url){location.href=r.url;return}const c=await api({action:'status',token:S.tok});if(c.ok&&(c.state==='booked'||c.state==='needs_tony'))return check(S.tok);t.disabled=false;t.textContent='Save card and book';$('#e').textContent=SAY.card}
+async function check(tok){S.tok=tok;S.step='checking';draw(true);for(let i=0;i<8;i++){const r=await api({action:'status',token:tok});if(r.ok&&(r.state==='booked'||r.state==='needs_tony')){S.r=r;S.step='done';store.set(null);$('#test').hidden=!r.test;return draw(true)}if(r.error==='not_found'){S=fresh();return draw(true)}await new Promise(z=>setTimeout(z,1500))}S.step='unsure';draw(true)}
+// Back from Stripe: ?b=<booking>, plus cancelled=1 if they pressed back there.
+const B=Q.get('b');
+if(B){S.tok=B;if(Q.get('cancelled')){S.step='retry';draw(true)}else check(B)}else draw();
+// Browser Back from Stripe can bring this page back frozen on "Opening the card page".
+addEventListener('pageshow',e=>{if(e.persisted){const v=store.get();if(v?.t){S.tok=v.t;S.step='retry';draw(true)}}});
+}
+</script>
+</body>
+</html>

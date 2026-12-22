@@ -1772,6 +1772,7 @@ body:has(.modal-overlay.open) .toast{bottom:auto;top:calc(env(safe-area-inset-to
             </div>
             <span style="font-size:14px;font-weight:500;color:var(--text)">Roof access</span>
           </div>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0"><span style="font-size:14px;font-weight:500;color:var(--text);text-transform:none;letter-spacing:0">Can clean up to</span><select id="t-max-floors" style="width:auto"><option value="1">Ground floor only</option><option value="2">2 floors</option><option value="3">3 floors</option><option value="4">4 floors or more</option></select></label>
         </div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--navy-900);border:1px solid var(--border);border-radius:var(--radius-sm)">
@@ -1921,8 +1922,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='318';
-const BUILD_DATE='22 Dec 2026 16:05';
+const BUILD_VERSION='319';
+const BUILD_DATE='22 Dec 2026 16:30';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -10850,7 +10851,7 @@ async function renderTeamConfig(){
     <div class="sq-top"><span class="sq-pill">${wcUsers.length} team member${wcUsers.length!==1?'s':''}</span><span class="sq-spacer"></span><button class="sq-ibtn gold" onclick="openTeamModal(null)" aria-label="Add">${ic('plus')}</button></div>
     <div class="detail-section">
       ${wcUsers.map(u=>{
-        const skills=[u.skill_traditional?'Traditional':null,u.skill_wfp?'WFP':null,u.roof_access_capable?'Roof access':null].filter(Boolean);
+        const skills=[u.skill_traditional?'Traditional':null,u.skill_wfp?'WFP':null,u.roof_access_capable?'Roof access':null,u.max_floors?(u.max_floors>3?'4+ floors':'Up to '+u.max_floors+' floor'+(u.max_floors>1?'s':'')):null].filter(Boolean);
         return`<div class="detail-row">
         <div><div style="font-size:14px;font-weight:500;color:var(--white)">${esc(u.name)}</div>
           <div style="font-size:12px;color:var(--text-muted)">${esc(u.role)} · ${u.view_mode==='round_only'?'Round view only':'Full access'} · PIN ••••••${u.home_postcode?` · Home ${esc(u.home_postcode)}`:' · No home postcode'}</div>
@@ -10900,6 +10901,7 @@ function openTeamModal(id){
   setSkillBox('t-skill-traditional',u?!!u.skill_traditional:false);
   setSkillBox('t-skill-wfp',u?!!u.skill_wfp:false);
   setSkillBox('t-skill-roof',u?!!u.roof_access_capable:false);
+  document.getElementById('t-max-floors').value=String(Math.min(4,(u&&u.max_floors)||3));
   const ta=document.getElementById('t-active');ta.checked=u?u.active!==false:true;updateTeamActiveSlider();
   document.getElementById('teamModal').classList.add('open');
 }
@@ -10915,7 +10917,7 @@ async function saveTeamMember(){
   if(pin&&!/^\d{6}$/.test(pin)){showToast('PIN must be exactly 6 digits','error');return;}
   if(!editingTeamMemberId&&!pin){showToast('Set a 6-digit PIN','error');return;}
   const body={p_token:crToken(),p_id:editingTeamMemberId||null,p_name:name,p_role:role,p_view_mode:view_mode,p_active:active,
-    p_skill_traditional:getSkillBox('t-skill-traditional'),p_skill_wfp:getSkillBox('t-skill-wfp'),p_roof:getSkillBox('t-skill-roof'),p_pin:pin||null,p_home_postcode:homePc||null};
+    p_skill_traditional:getSkillBox('t-skill-traditional'),p_skill_wfp:getSkillBox('t-skill-wfp'),p_roof:getSkillBox('t-skill-roof'),p_max_floors:parseInt(document.getElementById('t-max-floors').value,10)||3,p_pin:pin||null,p_home_postcode:homePc||null};
   try{
     const r=await sb('rpc/save_team_member',{method:'POST',body:JSON.stringify(body)});
     if(!r||!r.ok){showToast((r&&r.error)||'Could not save','error');return;}
@@ -10962,6 +10964,10 @@ async function renderSettings(){
       <div id="autoBilling"><div class="loading" style="padding:20px"><div class="spinner"></div></div></div>
     </div>
     <div class="detail-section" style="margin-bottom:14px">
+      <div class="detail-section-header">Online booking</div>
+      <div id="webBooking"><div class="loading" style="padding:20px"><div class="spinner"></div></div></div>
+    </div>
+    <div class="detail-section" style="margin-bottom:14px">
       <div class="detail-section-header">Notifications</div>
       <div id="notifSettings"><div class="loading" style="padding:20px"><div class="spinner"></div></div></div>
     </div>
@@ -10981,6 +10987,34 @@ async function renderSettings(){
   loadNotifSettings();
   loadMessagingKillSwitch();
   loadAutoBilling();
+  loadWebBooking();
+}
+
+// v1.0.319: online booking box (book.html). Prices, days and booking live in the database (web_book_*); this is the off switch and the recent list.
+const WB_STATE={awaiting_card:'At card step',booked:'Booked',needs_tony:'Needs a day',abandoned:'Left at card'};
+async function loadWebBooking(){
+  const el=document.getElementById('webBooking');if(!el)return;
+  try{
+    const [[s],rows]=await Promise.all([sb('app_settings?id=eq.true&select=web_booking_enabled,web_booking_test_key'),
+      sb('web_bookings?select=id,name,price,day,status,reason,is_test,customer_id,created_at&order=created_at.desc&limit=10')]);
+    const on=!!(s&&s.web_booking_enabled),base=location.origin+'/SEHomeServices/book.html',link=on?base:base+'?k='+((s&&s.web_booking_test_key)||'');
+    const line=b=>`<div class="detail-row" style="padding:10px 16px${b.customer_id?';cursor:pointer':''}"${b.customer_id?` onclick="showCustomer('${b.customer_id}')"`:''}><div style="min-width:0"><div style="font-size:13px;color:var(--white)">${b.is_test?'Test: ':''}${esc(b.name)} · £${Number(b.price).toFixed(2)}</div><div style="font-size:12px;color:var(--text-muted)">${b.day?esc(fmtProposedDay(b.day)):b.reason==='existing'?'Already a customer, no card asked for':'No day yet'}</div></div><span style="font-size:12px;font-weight:600;white-space:nowrap;color:${b.status==='needs_tony'?'var(--gold)':'var(--text-muted)'}">${esc(WB_STATE[b.status]||b.status)}</span></div>`;
+    el.innerHTML=`
+      <div class="detail-row" style="padding:16px"><div>
+        <div style="font-size:14px;font-weight:600;color:var(--white)">${on?'▶ Online booking is on':'⏸ Online booking is off'}</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${on?'Customers can see a price, pick a day and save a card. ClearRound books days when an employee already has a job within a mile.':'Customers can’t book online. Only the private test link works, and bookings from it are marked as a test.'}</div>
+      </div></div>
+      ${rows.map(line).join('')||'<div class="detail-row" style="padding:10px 16px;font-size:12px;color:var(--text-muted)">No online bookings yet</div>'}
+      <div class="detail-row" style="padding:12px 16px 16px;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost btn-full" style="text-align:center;text-decoration:none" href="${esc(link)}" target="_blank" rel="noopener">${on?'Open the booking page':'Open the test link'}</a><button class="btn ${on?'btn-outline-danger':'btn-primary'} btn-full" onclick="toggleWebBooking(${on})">${on?'⏸ Turn off online booking':'Turn on online booking'}</button></div>`;
+  }catch(e){el.innerHTML='<div class="detail-row" style="padding:16px;color:var(--text-muted)">Could not load online booking</div>';}
+}
+async function toggleWebBooking(on){
+  if(!(await askOk(on?'Turn off online booking? Anyone part way through will be asked to message you instead.':'Turn on online booking? Real customers will be able to book into the diary from the booking page.',on?'Turn off':'Turn on')))return;
+  try{
+    await sb('app_settings?id=eq.true',{method:'PATCH',body:JSON.stringify({web_booking_enabled:!on}),prefer:'return=minimal'});
+    showToast(on?'Online booking turned off':'Online booking turned on','success');
+    loadWebBooking();
+  }catch(e){showToast(e.message,'error');}
 }
 
 // v1.0.313 — jobs marked done by the crew are billed by the database (billing_queue + auto_billing_tick), not by this app.
