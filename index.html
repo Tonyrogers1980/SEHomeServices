@@ -1645,8 +1645,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='311';
-const BUILD_DATE='9 Dec 2026 18:00';
+const BUILD_VERSION='312';
+const BUILD_DATE='22 Dec 2026 10:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -5603,6 +5603,8 @@ async function sweepUnbilledJobs(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sweepUnbilledJobs();});
 async function autoInvoiceJob(jobId){
+  if(chargingNow.has(jobId))return;
+  chargingNow.add(jobId);
   try{
     const [job]=await sb(`wc_jobs?id=eq.${jobId}&select=*,wc_customers(id,name,email,phone,whatsapp_number,stripe_customer_id,payer_type,po_reference,send_invoice_on_completion,auto_charge_on_completion,payment_terms_days,invoice_notes)`);
     if(!job||job.legacy_billed)return;
@@ -5614,14 +5616,10 @@ async function autoInvoiceJob(jobId){
     if(eff.autoCharge&&c.stripe_customer_id){
       const prep=await prepareCardCharge(jobId,job.price,job.service_type);
       const inv=prep.inv;
-      let data={};
-      try{
-        const res=await fetch(N8N_CHARGE_SAVED_CARD_WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-          stripe_customer_id:c.stripe_customer_id,amount:prep.total,invoice_id:inv?.id,description:prep.description
-        })});
-        data=await res.json().catch(()=>({}));
-      }catch(e){data={ok:false,error:'Could not reach the payment service'};}
-      if(!data.ok){
+      const data=await chargeSavedCard({stripe_customer_id:c.stripe_customer_id,amount:prep.total,invoice_id:inv?.id,tip_id:prep.tip?.id||null,description:prep.description});
+      if(chargeHandledElsewhere(data)){
+        showToast((c.name||'Customer')+': '+data.error,data.state==='already_paid'?'success':undefined);
+      }else if(!data.ok){
         // v1.0.273: a failed automatic charge is recorded (Money agent "needs you" + customer flag), not just toasted
         const reason=chargeFailReason(data);
         await recordChargeFailure(inv?.id,reason);
@@ -5638,6 +5636,7 @@ async function autoInvoiceJob(jobId){
     await dispatchInvoice(inv,job,c);
     showToast('Invoice sent to '+(c.name||'customer'),'success');
   }catch(e){console.warn('Auto-invoice failed',e);}
+  finally{chargingNow.delete(jobId);}
 }
 function openSkip(id,status){
   skipJobId=id;skipStatus=status;
@@ -6042,23 +6041,26 @@ async function confirmTipCharge(){
     }),prefer:'return=representation'});
     let data={};
     try{
-      const res=await fetch(N8N_CHARGE_SAVED_CARD_WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        stripe_customer_id:ctx.c.stripe_customer_id,amount:ctx.amt,invoice_id:inv?.id,description:(xmas?'Christmas tip':'Tip')+' for your window cleaner'
-      })});
-      data=await res.json().catch(()=>({}));
-    }catch(e){data={ok:false,error:'Could not reach the payment service'};}
+      data=await chargeSavedCard({stripe_customer_id:ctx.c.stripe_customer_id,amount:ctx.amt,invoice_id:inv?.id,tip_id:ctx.tip.id,description:(xmas?'Christmas tip':'Tip')+' for your window cleaner'});
+    }catch(e){data={ok:false,state:'unknown',error:'No answer from the payment service. Check Stripe before trying again'};}
     if(data.ok){
       const jobId=(ctx.lastDone&&ctx.lastDone.assigned_to===workerId)?ctx.lastDone.id:((ctx.nextJob&&ctx.nextJob.assigned_to===workerId)?ctx.nextJob.id:null);
-      await sb(`wc_tips?id=eq.${ctx.tip.id}&status=eq.pending`,{method:'PATCH',body:JSON.stringify({
+      await sb(`wc_tips?id=eq.${ctx.tip.id}&or=(status.eq.pending,and(status.eq.charged,invoice_id.eq.${inv?.id}))`,{method:'PATCH',body:JSON.stringify({
         status:'charged',charged_at:new Date().toISOString(),worker_id:workerId,for_team:forTeam,recipient_id:workerId||ctx.tip.recipient_id||null,invoice_id:inv?.id||null,job_id:jobId,note:'charged on its own from the Finance tab'
       }),prefer:'return=minimal'});
       closeModal('tipChargeModal');
       showToast(`Tip of £${ctx.amt.toFixed(2)} charged ✓`,'success');
       const c=(customers||[]).find(x=>x.id===ctx.c.id);
       if(custTab==='finance'&&c)renderFinanceTab(c);else refreshCurrentPage();
+    }else if(data.state==='unknown'){
+      // may have gone through: the next try for this tip checks Stripe for this one first (card_charges remembers it)
+      await recordChargeFailure(inv?.id,data.error);
+      if(inv?.id)await sb(`wc_invoices?id=eq.${inv.id}&status=eq.sent`,{method:'PATCH',body:JSON.stringify({status:'void',notes:'Tip charge not confirmed by Stripe'}),prefer:'return=minimal'}).catch(()=>{});
+      showToast('Tip: '+data.error,'error');
+      closeModal('tipChargeModal');
     }else{
       const reason=chargeFailReason(data);
-      if(inv?.id)await sb(`wc_invoices?id=eq.${inv.id}`,{method:'PATCH',body:JSON.stringify({status:'void',notes:'Tip charge failed: '+reason}),prefer:'return=minimal'}).catch(()=>{});
+      if(inv?.id)await sb(`wc_invoices?id=eq.${inv.id}&status=eq.sent`,{method:'PATCH',body:JSON.stringify({status:'void',notes:'Tip charge failed: '+reason}),prefer:'return=minimal'}).catch(()=>{});
       showToast('Tip not charged: '+String(reason).replace(/\.+$/,'')+'. It is still pending.','error');
       if(btn){btn.disabled=false;btn.textContent=`Charge £${ctx.amt.toFixed(2)} now`;}
     }
@@ -7816,17 +7818,43 @@ async function setPayerType(customerId,type){
 }
 
 async function ensureInvoice(jobId,amount,serviceType){
-  const [existing]=await sb(`wc_invoices?job_id=eq.${jobId}&status=in.(draft,sent)&order=created_at.desc&limit=1`);
+  const live=()=>sb(`wc_invoices?job_id=eq.${jobId}&status=in.(draft,sent,paid)&order=created_at.desc`);
+  const pick=rows=>{rows=rows||[];if(rows.some(i=>i.status==='paid'))throw new Error('This job is already paid');return rows[0]||null;};
+  const existing=pick(await live());
   if(existing)return existing;
   const [job]=await sb(`wc_jobs?id=eq.${jobId}&select=customer_id,last_done,scheduled_date,wc_customers(po_reference)`);
   const bookingDate=String(job?.last_done||job?.scheduled_date||'').split('T')[0]||null;
-  const [inv]=await sb('wc_invoices?select=*',{method:'POST',body:JSON.stringify({
-    business_id:BUSINESS_ID,customer_id:job?.customer_id,job_id:jobId,job_date:bookingDate,amount:parseFloat(amount),
-    notes:serviceType||'Window Cleaning',status:'sent',sent_at:new Date().toISOString(),
-    po_reference:job?.wc_customers?.po_reference||null
-  }),prefer:'return=representation'});
-  return inv;
+  try{
+    const [inv]=await sb('wc_invoices?select=*',{method:'POST',body:JSON.stringify({
+      business_id:BUSINESS_ID,customer_id:job?.customer_id,job_id:jobId,job_date:bookingDate,amount:parseFloat(amount),
+      notes:serviceType||'Window Cleaning',status:'sent',sent_at:new Date().toISOString(),
+      po_reference:job?.wc_customers?.po_reference||null
+    }),prefer:'return=representation'});
+    return inv;
+  }catch(e){
+    // v1.0.312: the database allows one live invoice per job. If another tap or phone got there first, use that one.
+    const other=pick(await live());
+    if(other)return other;
+    throw e;
+  }
 }
+
+// ── v1.0.312 charge once ────────────────────────────────────────────────────
+// The lock is on the server (n8n Charge Saved Card calls card_charge_claim before any money moves). This stops a double
+// tap here, and reads the server's answer. state: succeeded | failed | unknown | in_progress | already_paid | refused
+const chargingNow=new Set();
+async function chargeSavedCard(payload){
+  let res,data;
+  try{
+    res=await fetch(N8N_CHARGE_SAVED_CARD_WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    data=await res.json();
+  }catch(e){data=null;}
+  if(data&&data.ok===true)return data;
+  if(data&&typeof data==='object'&&data.error)return{...data,ok:false,state:data.state||'failed'};
+  return{ok:false,state:'unknown',error:'No answer from the payment service, so it may have gone through. Wait 5 minutes: if you try again, Stripe is checked first'};
+}
+// True when another tap or phone is taking, or has taken, this payment: not a failure, so nothing is flagged.
+function chargeHandledElsewhere(data){return !!data&&(data.state==='already_paid'||data.state==='in_progress');}
 
 // Sends an existing invoice by email (pay link + bank details + PO) via n8n
 async function dispatchInvoice(inv,job,c){
@@ -8021,7 +8049,8 @@ async function prepareCardCharge(jobId,amount,serviceType){
 function tipWorkerFor(tip,assignee){if(!tip)return assignee||null;if(tip.for_team)return null;return tip.recipient_id||assignee||null;}
 async function markTipCharged(prep,jobId){
   if(!prep||!prep.tip)return;
-  try{await sb(`wc_tips?id=eq.${prep.tip.id}&status=eq.pending`,{method:'PATCH',body:JSON.stringify({
+  // v1.0.312: the server marks the tip charged with this invoice, so match that too (this adds the job and who it is for)
+  try{await sb(`wc_tips?id=eq.${prep.tip.id}&or=(status.eq.pending,and(status.eq.charged,invoice_id.eq.${prep.inv?.id}))`,{method:'PATCH',body:JSON.stringify({
     // v1.0.287: the customer chose who the tip is for (a person, or the whole team: Payroll splits team tips equally)
     status:'charged',charged_at:new Date().toISOString(),job_id:jobId,worker_id:tipWorkerFor(prep.tip,prep.job?.assigned_to),invoice_id:prep.inv?.id||null
   }),prefer:'return=minimal'});}catch(e){console.warn('tip mark',e);}
@@ -8029,17 +8058,24 @@ async function markTipCharged(prep,jobId){
 
 async function chargeJobStripe(jobId,customerName,amount,serviceType,email,phone,stripeCustomerId){
   if(stripeCustomerId){
+    if(chargingNow.has(jobId)){showToast('Already charging this job…');return;}
+    chargingNow.add(jobId);
     showToast('Charging saved card…');
     try{
       const prep=await prepareCardCharge(jobId,amount,serviceType);
       const inv=prep.inv;
-      const res=await fetch(N8N_CHARGE_SAVED_CARD_WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        stripe_customer_id:stripeCustomerId,amount:prep.total,invoice_id:inv?.id,description:prep.description
-      })});
-      const data=await res.json().catch(()=>({}));
+      const data=await chargeSavedCard({stripe_customer_id:stripeCustomerId,amount:prep.total,invoice_id:inv?.id,tip_id:prep.tip?.id||null,description:prep.description});
       if(data.ok){
         await markTipCharged(prep,jobId);
         showToast(prep.tipAmt>0?`Charged ✓ (incl. £${prep.tipAmt.toFixed(2)} tip)`:'Charged ✓','success');
+        refreshCurrentPage();
+      }else if(chargeHandledElsewhere(data)){
+        showToast(data.error,data.state==='already_paid'?'success':undefined);
+        refreshCurrentPage();
+      }else if(data.state==='unknown'){
+        // may have gone through: do not offer cash, invoice or another charge straight away
+        await recordChargeFailure(inv?.id,data.error);
+        showToast(data.error,'error');
         refreshCurrentPage();
       }else{
         const reason=chargeFailReason(data);
@@ -8048,6 +8084,7 @@ async function chargeJobStripe(jobId,customerName,amount,serviceType,email,phone
         openPaymentChoice(jobId,customerName,amount,reason);
       }
     }catch(e){showToast('Failed: '+e.message,'error');}
+    finally{chargingNow.delete(jobId);}
   }else{
     openPaymentChoice(jobId,customerName,amount,'No card on file');
   }
