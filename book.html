@@ -47,8 +47,8 @@ p{margin:0}
 .fq .opt{flex-direction:column;align-items:flex-start;gap:0;min-height:62px}.fq b{font-size:18px}.fq .opt>span{font-size:14px;font-weight:400;color:var(--soft)}
 .go{min-height:50px;border:0;border-radius:9px;background:var(--act);color:var(--actInk);font-weight:600;font-size:17px;padding:12px 16px;cursor:pointer;text-align:center;text-decoration:none;display:block;width:100%}
 label{display:grid;gap:4px;font-size:13px;color:var(--soft)}
-input{width:100%;height:46px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink)}
-input:focus{border-color:var(--ink);outline:1px solid var(--ink)}
+input,select{width:100%;height:46px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink);font-size:16px}select{font-family:inherit;text-overflow:ellipsis}
+input:focus,select:focus{border-color:var(--ink);outline:1px solid var(--ink)}
 #pc{height:56px;font-size:20px;font-weight:500;text-transform:uppercase}#pc::placeholder{color:var(--soft);opacity:.55}
 .err{color:var(--bad);font-size:14px}.err:empty{display:none}
 .row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.row:first-child{border-top:1px solid var(--line)}
@@ -66,7 +66,7 @@ summary{cursor:pointer;color:var(--soft);font-size:14px;padding:6px 0}
 @media(min-width:800px){#hero{grid-template-columns:1fr 420px;gap:56px;align-items:center;min-height:620px}}
 .go[disabled]{opacity:.6;cursor:default}.hp{position:absolute;left:-9999px}#test{background:#ffe08a;color:#3a2a00;padding:10px max(20px,calc(50vw - 560px));font-size:14px}
 </style>
-<!-- v1.0.319: online booking box. Live prices and days come from the web-book function; nothing is booked until Stripe has saved a card. -->
+<!-- v1.0.319: online booking box. v1.0.321: address picked from the Royal Mail list for the postcode, typed by hand only if it is not there. Live prices and days come from the web-book function; nothing is booked until Stripe has saved a card. -->
 <div id="site">
 <div id="test" hidden>Test link. Bookings here are marked as a test, but they go in the diary and the card is really saved.</div>
 <header id="nav"><span>SE Home Services</span><span>020 8058 3552</span></header>
@@ -92,7 +92,7 @@ const uid=()=>crypto.randomUUID?crypto.randomUUID():'w'+Date.now()+Math.random()
 const FREQ=[['4','Every 4 weeks','13 cleans a year'],['8','Every 8 weeks','6 or 7 cleans a year'],['12','Every 12 weeks','About 4 cleans a year'],['one','Just once','No repeat visits']];
 const EX=[['cons','Conservatory glass','Roughly how many panels?',8],['patio','French or patio doors','How many sets?',1],['bifold','Bifold doors','How many folding panels?',3],['sky','Skylights','How many?',1],['lantern','Roof lanterns','How many?',1]];
 const AREA={SE2:'Abbey Wood',SE3:'Blackheath',SE6:'Catford',SE7:'Charlton',SE9:'Eltham',SE10:'Greenwich',SE12:'Lee',SE13:'Lewisham',SE18:'Woolwich',SE28:'Thamesmead',DA14:'Sidcup',DA15:'Sidcup',BR7:'Chislehurst'};
-const fresh=()=>({step:'pc',hist:[],pc:'',out:'',edge:false,home:'',floors:0,beds:0,trad:'',side:'',ex:{},flatSky:false,access:'',last:'',freq:'4',gut:false,day:'',f:{},o:null,sig:'',sub:uid(),r:null,wait:false});
+const fresh=()=>({step:'pc',hist:[],pc:'',out:'',edge:false,home:'',floors:0,beds:0,trad:'',side:'',ex:{},flatSky:false,access:'',last:'',freq:'4',gut:false,day:'',f:{},o:null,sig:'',sub:uid(),addrs:[],addrPc:'',pick:'',r:null,wait:false});
 let S=fresh();
 const gbp=n=>'£'+(n%1?n.toFixed(2):n);
 const base=()=>(S.home==='flat'?P.flat:S.beds&&S.beds<6?P[S.side==='front'?'front':'both'][S.beds]:0)*(S.trad==='yes'?1.5:1);
@@ -112,7 +112,9 @@ const ORDER=['pc','home','floors','beds','side','extras','access','trad','last',
 const next={pc:()=>'home',home:()=>'floors',floors:()=>S.home==='flat'?'trad':'beds',beds:()=>S.beds>5?'manual':'side',side:()=>S.side==='front'?'trad':'extras',extras:()=>'access',access:()=>'trad',trad:()=>'last',last:()=>'price',price:()=>'day',day:()=>'you',you:()=>'card',card:()=>'done'};
 const sigOf=()=>JSON.stringify([S.pc,answers()]);
 async function load(){S.wait=true;draw(true);const o=await api({action:'options',postcode:S.pc,answers:answers()});S.wait=false;if(o.ok){S.o=o;S.sig=sigOf();if(!o.gutter)S.gut=false;if(S.day&&S.day!=='any'&&S.day!==o.tomorrow&&!o.days.includes(S.day))S.day=''}else{S.o=null;S.oops=o.error==='manual'?'manual':'net'}draw(true)}
-function go(to){S.hist.push(S.step);S.step=to||next[S.step]();if(S.step==='price'&&(!S.o||S.sig!==sigOf()))load();else draw(true);}
+async function loadAddr(){S.wait=true;S.addrs=[];S.pick='';S.f.addr='';draw(true);const at=S.pc,o=await api({action:'addresses',postcode:at});S.wait=false;S.addrs=o.ok&&Array.isArray(o.list)?o.list:[];S.addrPc=at;draw(true)}
+const chosen=()=>S.addrs[S.pick]||null; // null = typed by hand
+function go(to){S.hist.push(S.step);S.step=to||next[S.step]();if(S.step==='price'&&(!S.o||S.sig!==sigOf()))load();else if(S.step==='you'&&S.addrPc!==S.pc)loadAddr();else draw(true);}
 $('#back').onclick=()=>{if(S.wait)return;S.step=S.hist.pop()||'pc';draw(true);};
 
 const opt=(k,v,t,s,cls='',r='')=>`<button class="opt ${cls}" data-k="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}"><span>${t}${s?`<small>${s}</small>`:''}</span>${r}</button>`;
@@ -134,8 +136,10 @@ day:()=>{const m=S.o.manual;
  if(toUs())return `<h2 tabindex="-1">We’ll pick your day together</h2><p class="sub">${m==='floors'?'Four floors or more needs planning':m==='roof'?'Roof access needs planning':m==='edge'||m==='address'?'We need to check your address first':m==='none_near'?'We’ve no other cleans close to you in the next few weeks':'It’s a bigger job, so we’ll check it first'}. Book now and we’ll message you with a day.</p><button class="go" id="flex">Carry on</button>`;
  const D=d=>new Date(d+'T12:00'),days=S.o.days.slice(0,4);
  return `<h2 tabindex="-1">Which day suits you?</h2>${days.length?`<p class="sub">We’re already near you on ${days.length>1?'these days':'this day'}.</p>`:''}${S.msg?`<p class="err" role="alert">${esc(S.msg)}</p>`:''}<div class="opts two">${days.map(d=>opt('day',d,D(d).toLocaleDateString('en-GB',{weekday:'long'}),D(d).toLocaleDateString('en-GB',{day:'numeric',month:'long'}))).join('')}</div><div class="opts">${S.o.tomorrow?opt('day',S.o.tomorrow,'Tomorrow','Only if we can fit you in. We’ll message to confirm'):''}${opt('day','any','None of these','We’ll message you with another day')}</div>`},
-you:()=>`<h2 tabindex="-1">Where are we cleaning?</h2><form id="yf" class="opts">${[['name','Your name','name','text'],['addr','House number and street','street-address','text'],['mob','Mobile','tel','tel'],['email','Email','email','email']].map(([k,l,a,t])=>`<label for="f-${k}">${l}<input id="f-${k}" data-f="${k}" type="${t}" autocomplete="${a}" value="${esc(S.f[k]||'')}"></label>`).join('')}<label class="hp" aria-hidden="true">Company website<input data-f="web" tabindex="-1" autocomplete="off"></label><p class="err" id="e" role="alert"></p><button class="go">Next</button></form>`,
-card:()=>`<h2 tabindex="-1">Last step: save a card</h2><p class="sub">You pay nothing today. We only charge it after each clean.</p><dl><dt>${FREQ.find(f=>f[0]===S.freq)[1]}</dt><dd>${gbp(total(S.freq))}</dd>${first(S.freq)>total(S.freq)?`<dt>First clean</dt><dd>${gbp(first(S.freq))}</dd>`:''}${S.gut?`<dt>Gutter clean, date to follow</dt><dd>${gbp(gutter())}</dd>`:''}<dt>Your day</dt><dd>${S.day==='any'?'We’ll message you':dfmt(new Date(S.day+'T12:00'))+(ask()?', to confirm':'')}</dd></dl><p class="err" id="e" role="alert"></p><button class="go" id="pay">Save card and book</button><p class="demo">Opens Stripe’s secure card page. We never see your card number.</p>`,
+you:()=>{if(S.wait)return `<h2 tabindex="-1">Finding your address…</h2><p class="sub" role="status">Looking up ${esc(S.pc)}.</p>`;
+ const L=S.addrs,typed=!L.length||S.pick==='x',I=([k,l,a,t])=>`<label for="f-${k}">${l}<input id="f-${k}" data-f="${k}" type="${t}" autocomplete="${a}" value="${esc(S.f[k]||'')}"></label>`;
+ return `<h2 tabindex="-1">Where are we cleaning?</h2><form id="yf" class="opts">${L.length?`<label for="pick">Your address<select id="pick"><option value="">Choose your address</option>${L.map((x,i)=>`<option value="${i}"${S.pick===String(i)?' selected':''}>${esc(x.a)}</option>`).join('')}<option value="x"${S.pick==='x'?' selected':''}>My address isn’t listed</option></select></label>`:''}${typed?I(['addr','House number and street, '+esc(S.pc),'street-address','text']):''}${[['name','Your name','name','text'],['mob','Mobile','tel','tel'],['email','Email','email','email']].map(I).join('')}<label class="hp" aria-hidden="true">Company website<input data-f="web" tabindex="-1" autocomplete="off"></label><p class="err" id="e" role="alert"></p><button class="go">Next</button></form>`},
+card:()=>`<h2 tabindex="-1">Last step: save a card</h2><p class="sub">You pay nothing today. We only charge it after each clean.</p><dl><dt>${FREQ.find(f=>f[0]===S.freq)[1]}</dt><dd>${gbp(total(S.freq))}</dd>${first(S.freq)>total(S.freq)?`<dt>First clean</dt><dd>${gbp(first(S.freq))}</dd>`:''}${S.gut?`<dt>Gutter clean, date to follow</dt><dd>${gbp(gutter())}</dd>`:''}<dt>Your day</dt><dd>${S.day==='any'?'We’ll message you':dfmt(new Date(S.day+'T12:00'))+(ask()?', to confirm':'')}</dd><dt>Address</dt><dd>${esc(S.f.addr)}, ${esc(S.pc).replace(' ','&nbsp;')}</dd></dl><p class="err" id="e" role="alert"></p><button class="go" id="pay">Save card and book</button><p class="demo">Opens Stripe’s secure card page. We never see your card number.</p>`,
 retry:()=>`<h2 tabindex="-1">You’re not booked yet</h2><p class="sub">Your card wasn’t saved. You pay nothing today, and we only charge it after each clean.</p><p class="err" id="e" role="alert"></p><button class="go" id="again">Save card and book</button><button class="opt" id="fresh" style="justify-content:center">Start again</button>`,
 checking:()=>`<h2 tabindex="-1">Confirming your booking…</h2><p class="sub" role="status">This takes a few seconds.</p>`,
 unsure:()=>`<h2 tabindex="-1">We’re still checking your card</h2><p class="sub">Give it a minute, then check again. If it doesn’t change, message us and we’ll sort it.</p><button class="go" id="recheck">Check again</button><a class="sub" href="${WA}">Message us on WhatsApp</a>`,
@@ -164,17 +168,18 @@ $('#in').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(t.id==='fresh'){history.replaceState(null,'',location.pathname+(K?'?k='+encodeURIComponent(K):''));store.set(null);const f=S.f;S=fresh();S.f=f;draw(true)}
  else if('go' in d)go();
 });
+$('#in').addEventListener('change',e=>{if(e.target.id!=='pick')return;const was=S.pick==='x';S.pick=e.target.value;if(was!==(S.pick==='x')){S.f.addr='';draw();$(S.pick==='x'?'#f-addr':'#pick').focus()}});
 $('#in').addEventListener('input',e=>{const t=e.target;if(t.dataset.f)S.f[t.dataset.f]=t.value;if(t.id==='pc')S.pc=t.value});
 $('#in').addEventListener('submit',async e=>{e.preventDefault();const E=m=>{$('#e').textContent=m};
  if(e.target.id==='pf'){const r=S.pc.toUpperCase().replace(/\s+/g,''),m=r.match(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/);if(!m)return E('Please enter your full postcode, like SE9 1AA.');S.out=m[1];S.pc=m[1]+' '+m[2];const bt=$('#pf .go');bt.disabled=true;bt.textContent='One second…';const o=await api({action:'options',postcode:S.pc});bt.disabled=false;bt.textContent='Book now';
   if(!o.ok){if(o.error==='closed'){S.step='closed';return draw(true)}return E(o.error==='area'?`Sorry, we don’t reach ${S.out} yet. We cover South East London around Eltham.`:o.error==='postcode'?'We can’t find that postcode. Please check it.':'That didn’t load. Please try again.')}
   P=o.table;S.edge=o.edge;$('#test').hidden=!o.test;go()}
- else{const f=S.f;if(!f.name?.trim())return E('Please add your name.');if(!/\d/.test(f.addr||'')&&!/house|cottage|lodge|farm|villa|manor|court|flat/i.test(f.addr||''))return E('Please include your house number or name.');if(!/^(\+44|0)7\d{9}$/.test((f.mob||'').replace(/[\s()-]/g,'')))return E('Please check your mobile number.');if(!/^\S+@\S+\.\S+$/.test((f.email||'').trim()))return E('Please check your email.');go()}
+ else{const f=S.f,c=chosen();if(S.addrs.length&&S.pick==='')return E('Please choose your address from the list.');if(c)f.addr=c.a;if(!f.name?.trim())return E('Please add your name.');if(!c&&!/\d/.test(f.addr||'')&&!/house|cottage|lodge|farm|villa|manor|court|flat/i.test(f.addr||''))return E('Please include your house number or name.');if(!/^(\+44|0)7\d{9}$/.test((f.mob||'').replace(/[\s()-]/g,'')))return E('Please check your mobile number.');if(!/^\S+@\S+\.\S+$/.test((f.email||'').trim()))return E('Please check your email.');go()}
 });
 const SAY={limited:'We can’t take this booking online. Please message us on WhatsApp.',card:'The card page didn’t open. Please try again.',offline:'You seem to be offline. Please try again.'};
 async function pay(t){if(t.disabled)return;const E=m=>{$('#e').textContent=m;t.disabled=false;t.textContent='Save card and book'};t.disabled=true;t.textContent='Opening the card page…';
  const f=S.f,utm={};for(const k of ['utm_source','utm_medium','utm_campaign','gclid'])if(Q.get(k))utm[k]=Q.get(k);
- const r=await api({action:'start',postcode:S.pc,answers:answers(),name:f.name,address:f.addr,phone:f.mob,email:f.email,company_website:f.web,freq:S.freq,price:total(S.freq),first_price:first(S.freq),gutter:S.gut,day_kind:S.day==='any'?'any':S.day===S.o.tomorrow?'tomorrow':'slot',day:S.day==='any'?null:S.day,submission_id:S.sub,utm});
+ const r=await api({action:'start',postcode:S.pc,answers:answers(),name:f.name,address:f.addr,uprn:chosen()?.u||'',address_listed:!!chosen(),phone:f.mob,email:f.email,company_website:f.web,freq:S.freq,price:total(S.freq),first_price:first(S.freq),gutter:S.gut,day_kind:S.day==='any'?'any':S.day===S.o.tomorrow?'tomorrow':'slot',day:S.day==='any'?null:S.day,submission_id:S.sub,utm});
  if(r.ok){store.set({t:r.token,k:K});if(r.state!=='awaiting_card')return check(r.token);if(r.url){location.href=r.url;return}S.tok=r.token;S.step='retry';draw(true);$('#e').textContent=SAY.card;return}
  if(r.error==='day_gone'||r.error==='price_changed'){S.sub=uid();S.o=null;S.hist=S.hist.slice(0,S.hist.indexOf('price'));S.step='price';await load();if(S.o&&r.error==='day_gone'){S.day='';S.hist.push('price');S.step='day';S.msg='That day has just filled up. Please pick another.';draw(true)}return}
  if(r.error==='invalid'){S.step='you';S.hist.pop();draw(true);$('#e').textContent='Please check your '+({name:'name',address:'address',phone:'mobile number',email:'email'}[r.field]||'details')+'.';return}

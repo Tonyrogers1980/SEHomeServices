@@ -2036,8 +2036,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='320';
-const BUILD_DATE='22 Dec 2026 16:35';
+const BUILD_VERSION='321';
+const BUILD_DATE='22 Dec 2026 17:25';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -11127,14 +11127,16 @@ const WB_STATE={awaiting_card:'At card step',booked:'Booked',needs_tony:'Needs a
 async function loadWebBooking(){
   const el=document.getElementById('webBooking');if(!el)return;
   try{
-    const [[s],rows]=await Promise.all([sb('app_settings?id=eq.true&select=web_booking_enabled,web_booking_test_key'),
-      sb('web_bookings?select=id,name,price,day,status,reason,is_test,customer_id,created_at&order=created_at.desc&limit=10')]);
+    const [[s],rows,[lk]]=await Promise.all([sb('app_settings?id=eq.true&select=web_booking_enabled,web_booking_test_key'),
+      sb('web_bookings?select=id,name,price,day,status,reason,is_test,customer_id,created_at&order=created_at.desc&limit=10'),sb('web_address_lookups?select=outcome&outcome=neq.started&order=at.desc&limit=1').catch(()=>[])]);
+    const LK={ok:'Address lookup is working',empty:'Address lookup is working',no_key:'Address lookup isn’t set up yet, so people type their address',no_credit:'Address lookup is out of credit. Top up Ideal Postcodes',bad_key:'Address lookup key was rejected',down:'Address lookup didn’t answer last time'};
     const on=!!(s&&s.web_booking_enabled),base=location.origin+'/SEHomeServices/book.html',link=on?base:base+'?k='+((s&&s.web_booking_test_key)||'');
     const line=b=>`<div class="detail-row" style="padding:10px 16px${b.customer_id?';cursor:pointer':''}"${b.customer_id?` onclick="showCustomer('${b.customer_id}')"`:''}><div style="min-width:0"><div style="font-size:13px;color:var(--white)">${b.is_test?'Test: ':''}${esc(b.name)} · £${Number(b.price).toFixed(2)}</div><div style="font-size:13px;color:var(--text-muted)">${b.day?esc(fmtProposedDay(b.day)):b.reason==='existing'?'Already a customer, no card asked for':'No day yet'}</div></div><span style="font-size:13px;font-weight:600;white-space:nowrap;color:${b.status==='needs_tony'?'var(--gold)':'var(--text-muted)'}">${esc(WB_STATE[b.status]||b.status)}</span></div>`;
     el.innerHTML=`
       <div class="detail-row" style="padding:16px"><div>
         <div style="font-size:14px;font-weight:600;color:var(--white)">${on?'Online booking is on':'Online booking is off'}</div>
         <div style="font-size:13px;color:var(--text-muted);margin-top:4px">${on?'Customers can see a price, pick a day and save a card. ClearRound books days when an employee already has a job within a mile.':'Customers can’t book online. Only the private test link works, and bookings from it are marked as a test.'}</div>
+        ${lk&&LK[lk.outcome]?`<div style="font-size:13px;margin-top:6px;color:${/^(ok|empty)$/.test(lk.outcome)?'var(--text-muted)':'var(--gold)'}">${LK[lk.outcome]}</div>`:''}
       </div></div>
       ${rows.map(line).join('')||'<div class="detail-row" style="padding:10px 16px;font-size:13px;color:var(--text-muted)">No online bookings yet</div>'}
       <div class="detail-row" style="padding:12px 16px 16px;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost btn-full" style="text-align:center;text-decoration:none" href="${esc(link)}" target="_blank" rel="noopener">${on?'Open the booking page':'Open the test link'}</a><button class="btn ${on?'btn-outline-danger':'btn-primary'} btn-full" onclick="toggleWebBooking(${on})">${on?'Turn off online booking':'Turn on online booking'}</button></div>`;
