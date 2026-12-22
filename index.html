@@ -1308,6 +1308,61 @@ summary.rg-h .rg-t{color:var(--text-soft);font-weight:600;}
   .rd-prog{margin:4px 0 6px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--navy-800);}
   .rd-prog>i{height:8px;border-radius:4px;}
 }
+/* ═══ v1.0.318 — sheets: urgent, reply ready, needs you, move a job, confirm ═══ */
+.modal-overlay{visibility:hidden;transition:opacity .2s,visibility 0s .2s;}
+.modal-overlay.open{visibility:visible;transition:opacity .2s;}
+.modal.sh{gap:16px;padding:20px 16px calc(16px + var(--safe-bottom));}
+.sh-g{display:flex;flex-direction:column;gap:12px;}
+.sh h2{font-size:20px;line-height:1.3;color:var(--white);overflow-wrap:anywhere;}
+.sh-h>div{min-width:0;}.sh i.pre{white-space:pre-line;}
+.sh-u{flex:none;font-size:14px;line-height:26px;color:var(--danger);}.sh-u.hi{color:var(--warn);}
+.sh-s{font-size:16px;line-height:1.4;color:var(--text);font-weight:600;}
+.sh-q{max-width:100%;}.sh-q>span{max-height:30vh;overflow-y:auto;}
+.sh-o{display:flex;flex-wrap:wrap;gap:8px;}
+.sh-o .sq-fchip{min-height:44px;padding:0 14px;font-size:14px;}
+.sh-ta{width:100%;padding:12px 14px;resize:vertical;border:1px solid var(--border);border-radius:14px;background:var(--navy-900);color:var(--text);font-family:inherit;font-size:16px;line-height:1.4;outline:none;}
+.sh-ta:focus{border-color:var(--gold);}
+.sh-w{padding:9px 12px;border-radius:10px;background:var(--warn-light);color:var(--warn);font-size:14px;line-height:1.4;font-weight:600;}
+.sh-w.bad{background:var(--danger-light);color:var(--danger);}
+.sh-n{font-size:14px;color:var(--text-muted);}
+.sh-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.sh .jr-btn{min-width:0;padding:0 8px;flex:none;}
+.jr-btn.bad{background:var(--danger);border-color:var(--danger);color:var(--navy-900);}
+.jr-btn:disabled{opacity:.5;cursor:default;}
+.sh-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px;}
+.sh-later{min-height:44px;padding:0 8px;border:none;background:none;color:var(--text-soft);font-size:14px;font-weight:600;cursor:pointer;}
+.sh-later.on{color:var(--gold);}
+.sh-foot,.modal.sh>.sh-later{margin:-6px 0 -8px;}
+.urg-x{display:flex;flex-direction:column;gap:10px;}.urg-x:empty{display:none;}
+.ask-t{margin:0;white-space:pre-line;}
+.ask-b{margin:-6px 0 4px;font-size:16px;line-height:1.45;color:var(--text-soft);white-space:pre-line;overflow-wrap:anywhere;}
+.ny{border-top:1px solid var(--border);}
+.ny-r{width:100%;min-height:62px;padding:10px 0;border:none;border-bottom:1px solid var(--border);background:none;color:var(--text);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;}
+.ny-r>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:16px;line-height:1.3;}.ny-r>span b{font-weight:600;}
+.ny-r i{font-size:14px;color:var(--text-muted);}
+.ny-r svg{flex:none;width:18px;height:18px;color:var(--text-muted);}
+.ny-n{flex:none;width:34px;height:34px;border-radius:50%;background:rgba(92,179,255,.16);color:var(--gold);font-size:16px;line-height:34px;text-align:center;}
+.ny-n.bad{background:var(--danger-light);color:var(--danger);}
+.sh-l{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:14px;color:var(--text-muted);}
+.rs-days{display:flex;gap:8px;}#rs-days{display:contents;}
+.rs-d{position:relative;flex:1 1 0;min-width:0;min-height:78px;padding:8px 2px;border:1px solid var(--border);border-radius:14px;background:none;color:var(--text);font-size:14px;line-height:1.35;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.rs-d b{display:block;font-size:16px;white-space:nowrap;}.rs-d i{font-size:13px;color:var(--text-muted);}
+.rs-d.on{background:var(--gold);border-color:var(--gold);color:var(--navy-900);}.rs-d.on i{color:var(--navy-900);}
+.rs-d input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
+.rs-d:focus-within{outline:2px solid var(--gold);outline-offset:2px;}
+.rs-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;}
+.sh-l select.rp{width:100%;max-width:none;height:48px;padding:0 26px 0 12px;border-radius:12px;border:1px solid var(--border);background-color:var(--navy-900);color:var(--text);font-family:inherit;font-size:16px;font-weight:500;text-overflow:ellipsis;}
+.rs-seg{display:flex;padding:4px;border:1px solid var(--border);border-radius:14px;background:var(--navy-900);}
+.rs-seg label{position:relative;flex:1;cursor:pointer;}
+.rs-seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;}
+.rs-seg span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;font-size:14px;font-weight:600;color:var(--text-soft);}
+.rs-seg input:checked+span{background:var(--navy-600);color:var(--white);}
+.rs-seg input:focus-visible+span{outline:2px solid var(--gold);}
+.rs-chk{display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px;line-height:1.35;color:var(--text);cursor:pointer;}
+.rs-chk input{flex:none;width:22px;height:22px;accent-color:var(--gold);}
+.cp-b.going{opacity:.65;}
+body:has(.modal-overlay.open) .toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 66px);}
+@media(min-width:600px){.modal.sh{max-width:460px;padding:22px 20px;}}
 </style>
 </head>
 <body>
@@ -1659,35 +1714,14 @@ summary.rg-h .rg-t{color:var(--text-soft);font-weight:600;}
   </div>
 </div>
 <div class="modal-overlay" id="rescheduleModal">
-  <div class="modal" style="max-width:400px">
-    <div class="modal-header">
-      <div class="modal-title">Reschedule job</div>
-      <button class="modal-close" onclick="closeModal('rescheduleModal')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
-    </div>
-    <div class="form-grid">
-      <div class="field"><label>New date *</label><input id="reschedule-date" type="date" onclick="try{this.showPicker()}catch(e){}"></div>
-      <div class="field"><label>Assign to</label><select id="reschedule-assignee"></select></div>
-      <div class="field"><label>Round</label><select id="reschedule-round"></select></div>
-      <div style="background:var(--navy-900);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;display:flex;flex-direction:column;gap:10px">
-        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:var(--text)">
-          <input type="radio" name="reschedule-scope" value="single" checked id="rs-single" style="accent-color:var(--gold)">
-          Reschedule this occurrence only
-        </label>
-        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:var(--text)" id="rs-all-label">
-          <input type="radio" name="reschedule-scope" value="all" id="rs-all" style="accent-color:var(--gold)">
-          Reschedule all future occurrences in this series
-        </label>
-      </div>
-      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:var(--text)">
-        <input type="checkbox" id="rs-notify" checked style="accent-color:var(--gold)">
-        Tell the customer (WhatsApp + email)
-      </label>
-      <div class="field" id="rs-reason-wrap"><label>Reason / message to customer (optional)</label><textarea id="rs-reason" rows="3" maxlength="300" placeholder="e.g. Sorry, we had a van breakdown this morning"></textarea></div>
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-ghost" onclick="closeModal('rescheduleModal')">Cancel</button>
-      <button class="btn btn-primary" onclick="confirmReschedule()">Reschedule</button>
-    </div>
+  <div class="modal sh" role="dialog" aria-label="Move this job">
+    <div class="sh-h"><div><h2>Move this job</h2><i id="rs-sub"></i></div><button type="button" class="tb-ic" aria-label="Close" onclick="closeModal('rescheduleModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sh-g"><i class="sh-n" id="rs-hint"></i><div class="rs-days"><div id="rs-days"></div><label class="rs-d" id="rs-pick"><span id="rs-pick-t">Pick<b>a date</b></span><input id="reschedule-date" type="date" aria-label="Pick a date" onclick="try{this.showPicker()}catch(e){}" onchange="rsSync()"></label></div></div>
+    <div class="rs-two"><label class="sh-l">Who<select class="rp" id="reschedule-assignee" onchange="rsDays()"></select></label><label class="sh-l">Round<select class="rp" id="reschedule-round"></select></label></div>
+    <div class="rs-seg" id="rs-all-label"><label><input type="radio" name="reschedule-scope" value="single" checked id="rs-single"><span>Just this visit</span></label><label><input type="radio" name="reschedule-scope" value="all" id="rs-all"><span>All future visits</span></label></div>
+    <label class="rs-chk"><input type="checkbox" id="rs-notify" checked onchange="rsSync()"><span id="rs-tell">Tell the customer on WhatsApp and email</span></label>
+    <textarea class="sh-ta" id="rs-reason" rows="2" maxlength="300" aria-label="Reason for the customer" placeholder="Add a reason for them (optional)"></textarea>
+    <button type="button" class="jr-btn pri" id="rs-go" onclick="confirmReschedule()" disabled>Pick a date</button>
   </div>
 </div>
 
@@ -1784,20 +1818,6 @@ summary.rg-h .rg-t{color:var(--text-soft);font-weight:600;}
     <div class="form-actions">
       <button class="btn btn-ghost" onclick="closeModal('emailModal')">Cancel</button>
       <button class="btn btn-primary" id="em-send-btn" onclick="sendCustomerEmail()">Send email</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="deleteConversationModal">
-  <div class="modal" style="max-width:360px">
-    <div class="modal-header">
-      <div class="modal-title">Delete conversation</div>
-      <button class="modal-close" onclick="closeModal('deleteConversationModal')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
-    </div>
-    <div style="padding:4px 0 16px;font-size:14px;color:var(--text);line-height:1.5" id="deleteConversationModalText"></div>
-    <div class="form-actions">
-      <button class="btn btn-ghost" onclick="closeModal('deleteConversationModal')">Cancel</button>
-      <button class="btn btn-outline-danger" onclick="confirmDeleteConversation()">Delete permanently</button>
     </div>
   </div>
 </div>
@@ -1901,8 +1921,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='317';
-const BUILD_DATE='22 Dec 2026 15:50';
+const BUILD_VERSION='318';
+const BUILD_DATE='22 Dec 2026 16:05';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -2058,6 +2078,104 @@ function showToast(msg,type,opts){
   return h.set(msg,type,opts);
 }
 function closeModal(id){document.getElementById(id).classList.remove('open');if(id==='jobModal'||id==='quoteModal'){nearbyToken++;['j-nearby','q-nearby'].forEach(b=>{const e=document.getElementById(b);if(e){e.style.display='none';e.innerHTML='';}});}}
+
+// v1.0.318: ClearRound's own question sheet, in place of the browser's box. `if(!(await askOk('Delete this? It cannot be undone.','Delete',{danger:true})))return;`
+// The words up to the first question mark are the title, the rest is the explanation.
+let askDoneFn=null;
+function askDone(v){const f=askDoneFn;askDoneFn=null;const m=document.getElementById('askModal');if(m)m.classList.remove('open');if(f)f(v);}
+function askOk(msg,ok,o){
+  o=o||{};if(askDoneFn)askDone(false);
+  const i=msg.indexOf('?'),t=i>-1?msg.slice(0,i+1):msg,b=i>-1?msg.slice(i+1).trim():'';
+  const m=sheetEl('askModal',400);m.onclick=e=>{if(e.target===m)askDone(false);};
+  m.innerHTML=`<div class="modal sh" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 class="ask-t" id="askT">${esc(t)}</h2>${b?`<p class="ask-b">${esc(b)}</p>`:''}<div class="sh-two"><button type="button" class="jr-btn" onclick="askDone(false)">${esc(o.no||'Cancel')}</button><button type="button" class="jr-btn ${o.danger?'bad':'pri'}" id="askOkBtn" onclick="askDone(true)">${esc(ok||'OK')}</button></div></div>`;
+  m.classList.add('open');
+  const f=m.querySelector(o.danger?'.jr-btn':'#askOkBtn');if(f)f.focus({preventScroll:true});
+  return new Promise(res=>{askDoneFn=res;});
+}
+function sheetEl(id,z){
+  let m=document.getElementById(id);
+  if(!m){m=document.createElement('div');m.id=id;m.className='modal-overlay';if(z)m.style.zIndex=String(z);document.body.appendChild(m);}
+  return m;
+}
+// ── Pop-ups that open by themselves: one at a time, most pressing first (urgent, reply ready, needs you) ──
+// Each asks with popAsk(kind). It opens once nothing more pressing is showing, no other sheet is open and nobody is typing.
+const POP_ORDER=['urg','dtp','needs'],POP_ID={urg:'urgModal',dtp:'dtpModal',needs:'needsModal'};
+const POP_DRAW={urg:()=>urgRender(),dtp:()=>dtpRender(),needs:()=>needsLast&&needsRender(needsLast)};
+let popWant={},popChecked={},popQuiet=0;
+function popIsOpen(k){const m=document.getElementById(POP_ID[k]);return !!(m&&m.classList.contains('open'));}
+function popAsk(k){if(!popWant[k])popWant[k]=Date.now();popPump();}
+function popTyping(){const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.offsetParent&&String(a.value||'').trim());}
+function popPump(){
+  if(!Object.keys(popWant).length)return;
+  if(typeof currentUser==='undefined'||!currentUser){popWant={};return;}
+  const ids=Object.values(POP_ID);
+  if([...document.querySelectorAll('.modal-overlay.open')].some(m=>!ids.includes(m.id))||popTyping())return;
+  const cur=POP_ORDER.find(popIsOpen);
+  for(const k of POP_ORDER){
+    if(!popWant[k])continue;
+    if(k!=='urg'&&Date.now()<popQuiet)continue;
+    if(k==='needs'&&!(popChecked.urg&&popChecked.dtp)&&Date.now()-popWant[k]<5000)continue; // let the more pressing checks answer first
+    if(cur&&cur!==k){
+      if(POP_ORDER.indexOf(cur)<POP_ORDER.indexOf(k)||(cur==='dtp'&&dtpEditing()))return;
+      document.getElementById(POP_ID[cur]).classList.remove('open');popWant[cur]=Date.now(); // comes back after this one
+    }
+    delete popWant[k];POP_DRAW[k]();
+    if(popIsOpen(k))return;
+  }
+}
+function popHide(k){const m=document.getElementById(POP_ID[k]);if(m)m.classList.remove('open');delete popWant[k];setTimeout(popPump,250);}
+// Going somewhere from a pop-up: leave the less pressing ones for a minute.
+function popGo(k,fn){popQuiet=Date.now()+60000;popHide(k);fn();}
+setInterval(popPump,1500);
+// ── Undo on replies: Send holds the message for 5 seconds. Leaving the app sends it straight away, so none is lost. ──
+const SEND_HOLD_MS=5000,sendHolds=new Map(),sendChain=new Map(),replyBack={};
+function sendFlush(){[...sendHolds.values()].forEach(h=>h.go());}
+// o: conv (conversation id), to (name), text, run() sends it and throws if it did not go, back(why) puts the words back, after() once sent
+function sendHold(key,o){
+  if(sendHolds.has(key))return;
+  sendFlush(); // only the newest reply can be undone; an earlier one goes now, and first
+  const sub='To '+(o.to||'the customer'),h={text:o.text,sent:false};
+  sendHolds.set(key,h);
+  const pill=showToast('Sending reply','wait',{sub,action:'Undo',onAction:()=>h.undo()});
+  h.undo=()=>{
+    if(h.sent){showToast('Too late to undo','info',{sub:'It has already gone'});return;}
+    clearTimeout(h.t);h.sent=true;sendHolds.delete(key);o.back('undo');showToast('Not sent','info',{sub:'Your message is still there'});
+  };
+  h.go=async()=>{
+    if(h.sent)return;h.sent=true;clearTimeout(h.t);
+    if(toastSlot===pill)pill.set('Sending reply','wait',{sub});
+    const prev=sendChain.get(o.conv);
+    const p=prev?prev.catch(()=>{}).then(o.run):o.run();
+    if(o.conv)sendChain.set(o.conv,p);
+    try{
+      const note=await p;
+      sendHolds.delete(key);pill.close();
+      showToast('Reply sent','success',{sub:note||o.to||''});
+      if(o.after)o.after();
+    }catch(e){
+      sendHolds.delete(key);pill.close();o.back('fail');
+      showToast('Reply not sent','error',{sub:(e&&e.message)||'Your message is still there',sticky:true,action:o.conv?'Open chat':'',onAction:()=>openConversationFromDashboard(o.conv)});
+    }finally{if(sendChain.get(o.conv)===p)sendChain.delete(o.conv);}
+  };
+  h.t=setTimeout(h.go,SEND_HOLD_MS);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')sendFlush();});
+window.addEventListener('pagehide',sendFlush);
+async function postReply(convId,phone,text){
+  let res;
+  try{res=await fetch(MANUAL_REPLY_WEBHOOK_URL,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({conversation_id:convId,customer_phone:phone,message_text:text,sender_user_id:(currentUser&&currentUser.id)||null})});}
+  catch(e){throw new Error('No answer from the server. Check the chat before you try again.');}
+  if(!res.ok)throw new Error('Your message is still there. Try again.');
+}
+// Puts words back in a chat's message box, now or when that chat is next opened.
+function replyPutBack(convId,text){replyBack[convId]=text;replyApply();}
+function replyApply(){
+  Object.keys(replyBack).forEach(id=>{
+    const t=document.getElementById('reply-'+id);if(!t||t.disabled)return;
+    t.value=[replyBack[id],t.value.trim()].filter(Boolean).join('\n');delete replyBack[id];
+    if(t.closest('.cp-comp'))cpGrow(t);
+  });
+}
 
 // ── LOGIN ──────────────────────────────────────────────────────────────────────
 let allUsers=[],selectedUserId=null,pinEntry='';
@@ -2409,8 +2527,11 @@ document.addEventListener('click',e=>{const m=document.getElementById('userMenu'
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeUserMenu();});
 function logout(){
   closeUserMenu();
+  const _held=sendHolds.size;sendFlush(); // a reply still waiting on Undo goes before the session ends
+  popWant={};popChecked={};Object.values(POP_ID).forEach(i=>{const m=document.getElementById(i);if(m)m.classList.remove('open');});
   const _t=crToken();
-  if(_t){sb('rpc/logout_session',{method:'POST',body:JSON.stringify({p_token:_t})}).catch(()=>{});}
+  if(_t&&_held)setTimeout(()=>sb('rpc/logout_session',{method:'POST',body:JSON.stringify({p_token:_t})}).catch(()=>{}),6000);
+  else if(_t){sb('rpc/logout_session',{method:'POST',body:JSON.stringify({p_token:_t})}).catch(()=>{});}
   localStorage.removeItem('cr_session');localStorage.removeItem('cr_user');
   currentUser=null;selectedUserId=null;pinEntry='';
   document.body.classList.remove('dan-ok','dan-open');const _dp=document.getElementById('danPanel');if(_dp)_dp.classList.remove('open');
@@ -2847,9 +2968,9 @@ function navRestoreScroll(top){
 window.addEventListener('popstate',e=>{
   if(typeof currentUser==='undefined'||!currentUser)return;
   // Back with a pop-up open closes the pop-up and stays on this screen
-  const openModal=document.querySelector('.modal-overlay.open');
+  const openModal=[...document.querySelectorAll('.modal-overlay.open')].sort((a,b)=>(+getComputedStyle(b).zIndex||0)-(+getComputedStyle(a).zIndex||0))[0];
   if(openModal&&navCurrent){
-    closeModal(openModal.id);
+    ({askModal:()=>askDone(false),urgModal:urgLater,dtpModal:dtpLater,needsModal:needsClose}[openModal.id]||(()=>closeModal(openModal.id)))();
     try{history.pushState(navState(navCurrent,(navScrollEl()||{}).scrollTop||0),'');}catch(err){}
     return;
   }
@@ -3045,7 +3166,7 @@ function escalationCardHtml(r,msgs,lead){
 }
 async function blockSender(phone,escalationId,conversationId,name){
   if(!phone){showToast('No phone number on this conversation','error');return;}
-  if(!confirm(`Block ${name} (${phone})? They'll never get an AI reply or reach you again — messages are silently ignored.`))return;
+  if(!(await askOk(`Block ${name} (${phone})? They'll never get an AI reply or reach you again — messages are silently ignored.`,'Block',{danger:true})))return;
   const digitsOnly=phone.replace(/^\+/,'');
   try{
     await sb('blocked_senders',{method:'POST',body:JSON.stringify({phone:digitsOnly,business_id:BUSINESS_ID,reason:'Blocked by '+(currentUser?.name||'staff')+' from escalation'}),prefer:'return=minimal'});
@@ -3222,23 +3343,16 @@ async function sendManualReply(conversationId){
   if(!text){showToast('Type a message first','error');return;}
   const conv=messagingConvById[conversationId];
   if(!conv||!conv.customer_phone){showToast('Missing customer phone number for this conversation','error');return;}
-  const btn=document.getElementById('send-btn-'+conversationId);
-  btn.disabled=true;if(!btn.dataset.icon)btn.textContent='Sending…';
-  try{
-    const res=await fetch(MANUAL_REPLY_WEBHOOK_URL,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({conversation_id:conversationId,customer_phone:conv.customer_phone,message_text:text,sender_user_id:currentUser?.id||null})
-    });
-    if(!res.ok)throw new Error('Failed to send reply');
-    cpSent=true;ta.value='';
-    showToast('Reply sent','success',{sub:conv.customer_name||''});
-    renderMessaging();
-  }catch(e){
-    showToast('Reply not sent','error',{sub:'Your message is still there. '+e.message,sticky:true});
-    btn.disabled=false;if(!btn.dataset.icon)btn.textContent='Send';
-  }
+  ta.value='';if(ta.closest('.cp-comp'))cpGrow(ta);
+  sendHold('m'+conversationId+':'+Date.now(),{conv:conversationId,to:conv.customer_name||conv.customer_phone,text,
+    run:()=>postReply(conversationId,conv.customer_phone,text),
+    back:()=>{convRedraw();replyPutBack(conversationId,text);},
+    after:()=>{if(currentPageId==='messaging'&&!(navCurrent&&navCurrent.view&&navCurrent.view!=='conv'))renderMessaging();}});
+  convRedraw();
 }
+// The phone chat shows the message as "Sending" while it can still be undone.
+function convRedraw(){if(document.querySelector('.cp-comp'))renderMessagingFromCache();}
+function heldReplies(convId){return[...sendHolds].filter(([k])=>k.startsWith('m'+convId+':')).map(([,h])=>h.text);}
 let customerIdByPhone={};
 function phoneKey(p){const d=String(p||'').replace(/\D/g,'');return d.length>=10?d.slice(-10):'';}
 let messagingConvById={},markStageConvId=null,markStageValue=null,deleteConvId=null,messagingLeadsByConv={},openEscalationByConv={};
@@ -3342,13 +3456,11 @@ async function confirmMarkConversationStage(){
 function openDeleteConversationModal(conversationId,customerName){
   deleteConvId=conversationId;
   const name=customerName||messagingConvById[conversationId]?.customer_name||'this conversation';
-  document.getElementById('deleteConversationModalText').textContent=`Delete the conversation with ${name}? This hides it from every view — use this for junk/spam, not real customers.`;
-  document.getElementById('deleteConversationModal').classList.add('open');
+  askOk(`Delete the conversation with ${name}? The messages leave every view. This is for junk and spam. If you are only finished with it, close it instead.`,'Delete',{danger:true,no:'Keep it'}).then(v=>{if(v)confirmDeleteConversation();});
 }
 async function confirmDeleteConversation(){
   try{
     await sb(`conversations?id=eq.${deleteConvId}`,{method:'PATCH',body:JSON.stringify({deleted_at:new Date().toISOString()}),prefer:'return=minimal'});
-    closeModal('deleteConversationModal');
     showToast('Conversation deleted','success');
     renderMessaging();
   }catch(e){showToast(e.message,'error');}
@@ -3665,7 +3777,7 @@ function renderMessagingFromCache(){
   if(!convSectionCache||currentPageId!=='messaging')return;
   if(navCurrent&&navCurrent.view&&navCurrent.view!=='conv')return; // moved on to a customer, quote or invoice while this loaded
   setInboxCount(convSectionCache.convs.filter(convNeedsReply).length);
-  if(CONV_INBOX_MQ.matches){renderConvInbox();return;}
+  if(CONV_INBOX_MQ.matches){renderConvInbox();replyApply();return;}
   renderConvPhone();
 }
 // ── INBOX ON A PHONE (v1.0.316): a list, then one chat. Same data, buckets and actions as the desktop inbox. ──
@@ -3720,8 +3832,8 @@ function renderConvPhone(){
   if(c){
     const old=document.getElementById('reply-'+c.id),draft=old?old.value:'';
     el.innerHTML=cpThread(c,convSectionCache.messagesByConv[c.id]||[]);
-    const t=document.getElementById('reply-'+c.id);if(t&&draft&&!t.disabled&&!cpSent){t.value=draft;cpGrow(t);}
-    cpSent=false;
+    const t=document.getElementById('reply-'+c.id);if(t&&draft&&!t.disabled){t.value=draft;cpGrow(t);}
+    replyApply();
     const ch=document.getElementById('cp-chat');if(ch){ch.scrollTop=ch.scrollHeight;setTimeout(()=>{ch.scrollTop=ch.scrollHeight;},250);}
     danCtxRefresh();return;
   }
@@ -3730,7 +3842,6 @@ function renderConvPhone(){
   el.innerHTML=`<div id="cp-root">${convSearchOpen||convSearch?`<div class="sq-search">${ic('search')}<input id="cp-search" type="search" aria-label="Search conversations" placeholder="Name, number or message" value="${esc(convSearch)}" oninput="convSearch=this.value;cpDrawList()"></div>`:''}<div class="sq-filters" id="cp-chips"></div><div id="cp-list"></div></div>`;
   cpDrawList();danCtxRefresh();
 }
-let cpSent=false;
 function cpGrow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,140)+'px';}
 function cpUse(id){useSuggestedReply(id);const t=document.getElementById('reply-'+id);if(t&&!t.disabled){cpGrow(t);const s=document.getElementById('cp-sug');if(s)s.remove();}}
 async function cpEmail(cid){
@@ -3753,7 +3864,8 @@ function cpThread(c,msgs){
     const who=me?(m.message_type==='email'?'Emailed':m.source==='ai'||m.message_type==='holding'?'Jarvis':'You'):m.message_type==='web_form'?'Website form':'';
     return`${sep}<div class="cp-b${me?' me':''}"><span>${esc(m.message_text||'')}${renderMessageMedia(m)}</span><i>${[who,sqTime(m.created_at)].filter(Boolean).join(' · ')}</i></div>`;
   }).join('');
-  const sug=e&&e.suggested_reply&&!shut&&!closed?`<div class="cp-sug" id="cp-sug"><i>Suggested reply</i><p>${esc(e.suggested_reply)}</p><div><button type="button" class="jr-btn pri" onclick="cpUse('${c.id}')">Use this reply</button>${cid&&escalationReasonLabel(e.reason_code)==='Reschedule'?`<button type="button" class="jr-btn" onclick="showCustomer('${cid}')">Their jobs</button>`:''}</div></div>`:'';
+  const held=heldReplies(c.id),going=held.map(x=>`<div class="cp-b me going"><span>${esc(x)}</span><i>Sending</i></div>`).join('');
+  const sug=e&&e.suggested_reply&&!shut&&!closed&&!held.length?`<div class="cp-sug" id="cp-sug"><i>Suggested reply</i><p>${esc(e.suggested_reply)}</p><div><button type="button" class="jr-btn pri" onclick="cpUse('${c.id}')">Use this reply</button>${cid&&escalationReasonLabel(e.reason_code)==='Reschedule'?`<button type="button" class="jr-btn" onclick="showCustomer('${cid}')">Their jobs</button>`:''}</div></div>`:'';
   const foot=shut?`<div class="cp-shut"><p>${lastWa?`It has been over 24 hours since ${esc(first)} wrote, so WhatsApp only allows a set follow-up message.`:`${esc(first)} has not messaged on WhatsApp yet, so only a set follow-up message can be sent.`}</p><div><button type="button" class="jr-btn pri" id="followup-btn-${c.id}" onclick="sendFollowupTemplate('${c.id}')">Send follow-up</button>${cid?`<button type="button" class="jr-btn" onclick="cpEmail('${cid}')">Email instead</button>`:''}</div></div>`
     :`<div class="cp-comp"><textarea id="reply-${c.id}" rows="1" aria-label="Message to ${esc(first)}" placeholder="Message ${esc(first)}" oninput="cpGrow(this)"></textarea><button type="button" class="cp-send" id="send-btn-${c.id}" data-icon="1" aria-label="Send" onclick="sendManualReply('${c.id}')">${ic('arrow')}</button></div>`;
   return`<div class="cp-t" id="cp-root"><div class="cp-head" id="conv-card-${c.id}">
@@ -3761,7 +3873,7 @@ function cpThread(c,msgs){
       <button type="button" class="cp-who" ${cid?`onclick="showCustomer('${cid}')"`:'disabled'}><b>${esc(c.customer_name||'Unknown')}</b><i>${esc((cid?'Customer':'Not a customer yet')+' · '+convStageLabel(c))}</i></button>
       ${tel?`<a class="tb-ic go" aria-label="Call" href="tel:${esc(tel)}">${ic('phone')}</a>`:''}
       <button type="button" class="tb-ic dots" aria-label="More for this conversation" onclick="cpMenu('${c.id}')">···</button>
-    </div>${needHtml}<div class="cp-chat" id="cp-chat">${bubbles||'<div class="cp-day">No messages yet</div>'}${sug}</div>${foot}</div>`;
+    </div>${needHtml}<div class="cp-chat" id="cp-chat">${bubbles||(going?'':'<div class="cp-day">No messages yet</div>')}${going}${sug}</div>${foot}</div>`;
 }
 async function cpQuote(id){const h=showToast('Reading the conversation','wait',{sub:'To fill in the quote'});try{await createQuoteFromConversation(id);}finally{h.close();}}
 function cpMenu(id){
@@ -4227,7 +4339,7 @@ function knowSwitchHtml(st){
   return '<div class="cr-need-s" style="margin:6px 0 10px">Rules you approve here are '+(st.enabled?'<b>ON</b>':'<b style="color:#ff9d5c">OFF</b>')+' for the agents ('+esc(String(st.learned_active))+' in use). Drafts are never sent. <a href="#" onclick="event.preventDefault();knowSwitch('+(st.enabled?'false':'true')+')">Switch '+(st.enabled?'off':'on')+'</a></div>';
 }
 async function knowSwitch(on){
-  if(!on&&!confirm('Switch off approved card rules? The agents go back to only the original rules. You can switch them on again.'))return;
+  if(!on&&!(await askOk('Switch off approved card rules? The agents go back to only the original rules. You can switch them on again.','Switch off')))return;
   try{
     const r=await sb('rpc/cr_set_learned_rules',{method:'POST',body:JSON.stringify({p_token:crToken(),p_on:on})});
     if(r&&r.ok)showToast(on?'Approved rules are on':'Approved rules are off','success');else showToast((r&&r.error)||'Could not change it','error');
@@ -4456,7 +4568,7 @@ function changeCardHtml(x){
 }
 async function changeDecide(id,decision){
   const x=crChanges.find(c=>c.id===id);if(!x)return;
-  if(decision==='approve'&&(x.payload||{}).kind==='accept_quote'&&!confirm('Mark this quote accepted for '+(x.customer||'the customer')+'?'))return;
+  if(decision==='approve'&&(x.payload||{}).kind==='accept_quote'&&!(await askOk('Mark this quote accepted for '+(x.customer||'the customer')+'?','Mark accepted')))return;
   try{
     const r=await sb('rpc/cr_agent_change_decide',{method:'POST',body:JSON.stringify({p_token:crToken(),p_id:id,p_decision:decision,p_note:null})});
     if(!r||!r.ok){showToast((r&&r.error)||'Could not record','error');return;}
@@ -4523,7 +4635,7 @@ async function fbAddSave(){
   }catch(e){showToast(e.message,'error');}
 }
 async function fbSkipOld(){
-  if(!confirm('Skip every draft over 14 days old? They will not count towards the go-live checks.'))return;
+  if(!(await askOk('Skip every draft over 14 days old? They will not count towards the go-live checks.','Skip them')))return;
   try{
     const r=await sb('rpc/cr_skip_old_drafts',{method:'POST',body:JSON.stringify({p_token:crToken(),p_days:14})});
     if(!r||!r.ok){showToast((r&&r.error)||'Could not skip','error');return;}
@@ -4561,13 +4673,13 @@ function dtsBody(){
   const sw='<div class="dts-sw"><span class="'+(on?'dts-on':'dts-off')+'">'+(on?'Agents may send (with your tap)':'Agents are switched off. Nothing can be sent.')+'</span> '
     +'<button class="btn btn-ghost btn-sm" onclick="dtsSwitch('+(on?'false':'true')+')">'+(on?'Switch off':'Switch on')+'</button></div>'
     +(on?'<div class="cr-need-s">Jarvis is not replying to anyone while this is on. Sales and Customer Service drafts appear here and wait for your tap. If nobody has replied after 30 minutes (07:30 to 21:00), a short holding reply goes out automatically.</div>':'');
-  const ds=q.drafts||[];
+  const ds=dtsLive();
   const hid=q.blocked_hidden?'<div class="cr-need-s">'+q.blocked_hidden+' other draft'+(q.blocked_hidden===1?'':'s')+' from the last 24 hours are out of date, closed or paused, so they are not shown.</div>':'';
   if(!ds.length)return head+sw+'<div class="cr-need-s">No replies are waiting. Drafts under 24 hours old that still answer the customer\'s latest message appear here.</div>'+hid+(q.sent_24h?'<div class="cr-need-s">'+q.sent_24h+' sent in the last 24 hours.</div>':'');
   return head+sw+ds.map(d=>'<div class="fb-card dts-card" id="dts-'+d.id+'">'
     +'<div class="dts-who">'+dtsWho(d)+'</div>'
     +(d.inbound?'<div class="dts-in">'+esc(d.inbound)+'</div>':'')
-    +'<textarea class="dts-ta" id="dts-ta-'+d.id+'" rows="5" readonly>'+esc(d.reply||'')+'</textarea>'
+    +'<textarea class="dts-ta" id="dts-ta-'+d.id+'" rows="5" readonly>'+esc(dtpText[d.id]!==undefined?dtpText[d.id]:d.reply||'')+'</textarea>'
     +dtsMeta(d)
     +'<div class="fb-acts"><button class="btn btn-primary btn-sm" '+(on?'':'disabled ')+'onclick="dtsSend('+d.id+')">Send</button>'
     +'<button class="btn btn-ghost btn-sm" onclick="dtsEdit('+d.id+')">Edit</button>'
@@ -4576,11 +4688,11 @@ function dtsBody(){
 function dtsRerender(){const el=document.getElementById('cr-dts');if(el)el.innerHTML=dtsBody();}
 async function dtsReload(){
   try{dtsState=await sb('rpc/cr_drafts_to_send',{method:'POST',body:JSON.stringify({p_token:crToken()})});}catch(e){console.warn('dts',e);}
-  dtsRerender();dtpRender(true);
+  dtsRerender();if(popIsOpen('dtp')&&!dtpEditing())dtpRender();
 }
 function dtsEdit(id,taId){const t=document.getElementById(taId||('dts-ta-'+id));if(!t)return;t.readOnly=false;t.classList.add('dts-editing');t.focus();}
 async function dtsSwitch(on){
-  if(on&&!confirm('Switch agents on? Jarvis will stop replying to every customer. Sales and Customer Service drafts wait here and only go when you tap Send. After 30 minutes with no reply (07:30 to 21:00) a short holding message goes out.'))return;
+  if(on&&!(await askOk('Switch agents on? Jarvis will stop replying to every customer. Sales and Customer Service drafts wait here and only go when you tap Send. After 30 minutes with no reply (07:30 to 21:00) a short holding message goes out.','Switch on')))return;
   try{
     const r=await sb('rpc/cr_set_agent_sending',{method:'POST',body:JSON.stringify({p_token:crToken(),p_on:on})});
     if(!r||!r.ok){showToast((r&&r.error)||'Could not change the switch','error');return;}
@@ -4589,54 +4701,62 @@ async function dtsSwitch(on){
   await dtsReload();goLiveRefresh();
 }
 async function dtsSkip(id){
+  delete dtpText[id];
   try{await sb('rpc/cr_skip_draft',{method:'POST',body:JSON.stringify({p_token:crToken(),p_id:id})});}catch(e){showToast(e.message,'error');return;}
   await dtsReload();
 }
 async function dtsSend(id,taId){
   const ta=document.getElementById(taId||('dts-ta-'+id));if(!ta)return;
   const text=ta.value.trim();if(!text){showToast('The message is empty','error');return;}
-  if(!confirm('Send this to the customer on WhatsApp?'))return;
-  const btns=[...document.querySelectorAll('#dts-'+id+' button,#dtp-'+id+' button')];btns.forEach(b=>b.disabled=true);
-  let r=null;
-  try{
-    const res=await fetch(SUPABASE_URL+'/functions/v1/agent-send',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({token:crToken(),proposal_id:id,text:text})});
-    r=await res.json().catch(()=>null);
-  }catch(e){showToast('Could not reach the server. Check the conversation before trying again.','error');btns.forEach(b=>b.disabled=false);return;}
-  if(r&&r.ok&&r.sent){showToast(r.warning?'Sent. '+r.warning:'Sent','success');}
-  else{
-    const why=r&&r.gate&&r.gate.reasons&&r.gate.reasons.length?r.gate.reasons.map(x=>x.detail).join('; '):(r&&r.error)||'Could not send';
-    showToast('Not sent: '+why,'error');
-  }
-  await dtsReload();goLiveRefresh();
+  
+  const d=((dtsState&&dtsState.drafts)||[]).find(x=>x.id===id)||{},tok=crToken();
+  dtpText[id]=text;
+  sendHold('d'+id,{conv:d.conversation_id||null,to:d.who||'the customer',text,
+    run:async()=>{
+      let r=null;
+      try{
+        const res=await fetch(SUPABASE_URL+'/functions/v1/agent-send',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({token:tok,proposal_id:id,text:text})});
+        r=await res.json().catch(()=>null);
+      }catch(e){throw new Error('No answer from the server. Check the chat before you try again.');}
+      if(r&&r.ok&&r.sent)return r.warning||'';
+      throw new Error(r&&r.gate&&r.gate.reasons&&r.gate.reasons.length?r.gate.reasons.map(x=>x.detail).join('; '):(r&&r.error)||'Could not send');
+    },
+    back:()=>{dtpSel=id;dtsRerender();popAsk('dtp');},
+    after:()=>{delete dtpText[id];dtsReload();goLiveRefresh();}});
+  dtsRerender();
+  if(popIsOpen('dtp')){if(dtsLive().length)dtpRender();else popHide('dtp');}
 }
 
 // v1.0.300: pop-up for drafts waiting to be sent. Appears wherever you are in the app, re-appears every 5 minutes (or when a new one arrives)
 // until every draft is sent or skipped, so a waiting customer cannot be lost. Only active while the agents switch is on.
 let dtpSeen=new Set(),dtpSnoozeUntil=0,dtpTimer=null,dtpBusy=false;
-function dtpEditing(){const m=document.getElementById('dtpModal');return !!(m&&m.classList.contains('open')&&m.querySelector('.dts-ta.dts-editing'));}
-function dtpClose(){const m=document.getElementById('dtpModal');if(m)m.classList.remove('open');}
+let dtpSel=null,dtpText={}; // the draft on show, and words changed but not sent yet
+function dtsLive(){return((dtsState&&dtsState.drafts)||[]).filter(d=>!sendHolds.has('d'+d.id));}
+function dtpEditing(){
+  if(!popIsOpen('dtp'))return false;
+  const a=document.activeElement;if(a&&a.id==='dtp-ta-'+dtpSel)return true;
+  const d=dtsLive().find(x=>x.id===dtpSel);
+  return !!(d&&dtpText[d.id]!==undefined&&dtpText[d.id]!==(d.reply||''));
+}
+function dtpClose(){popHide('dtp');}
 function dtpLater(){dtpSnoozeUntil=Date.now()+5*60000;dtpClose();showToast('I will remind you in 5 minutes','success');}
-function dtpRender(keepIfEditing){
-  const q=dtsState;let m=document.getElementById('dtpModal');
-  const ds=(q&&q.ok&&q.sending_enabled&&q.drafts)||[];
-  if(!ds.length){if(m)m.classList.remove('open');return;}
-  if(keepIfEditing&&dtpEditing())return;
-  if(keepIfEditing&&!(m&&m.classList.contains('open')))return;
-  if(!m){m=document.createElement('div');m.id='dtpModal';m.className='modal-overlay';m.style.zIndex='220';document.body.appendChild(m);}
-  const show=ds.slice(0,3);
-  m.innerHTML='<div class="modal" style="max-height:88vh;overflow:auto"><div class="cr-th"><h2 style="color:#ff9d5c">Reply waiting for you</h2><span>'+ds.length+' customer'+(ds.length===1?' is':'s are')+' waiting. Nothing is sent until you tap Send.</span></div>'
-    +show.map(d=>'<div class="fb-card dts-card" id="dtp-'+d.id+'">'
-      +'<div class="dts-who">'+dtsWho(d)+'</div>'
-      +(d.inbound?'<div class="dts-in">'+esc(d.inbound)+'</div>':'')
-      +'<textarea class="dts-ta" id="dtp-ta-'+d.id+'" rows="5" readonly>'+esc(d.reply||'')+'</textarea>'
-      +dtsMeta(d)
-      +'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="dtsSend('+d.id+',\'dtp-ta-'+d.id+'\')">Send</button>'
-      +'<button class="btn btn-ghost btn-sm" onclick="dtsEdit('+d.id+',\'dtp-ta-'+d.id+'\')">Edit</button>'
-      +'<button class="btn btn-ghost btn-sm" onclick="dtsSkip('+d.id+')">Skip</button></div></div>').join('')
-    +(ds.length>show.length?'<div class="cr-need-s">'+(ds.length-show.length)+' more in Control room, Drafts to send.</div>':'')
-    +'<div style="margin-top:12px"><button class="btn btn-ghost btn-sm" onclick="dtpLater()">Remind me in 5 minutes</button></div></div>';
+function dtpNext(){const ds=dtsLive();if(!ds.length)return;const i=ds.findIndex(d=>d.id===dtpSel);dtpSel=ds[(i+1)%ds.length].id;dtpRender();}
+function dtpRender(){
+  const ds=dtsState&&dtsState.ok&&dtsState.sending_enabled?dtsLive():[];
+  if(!ds.length){if(popIsOpen('dtp'))popHide('dtp');return;}
+  let i=ds.findIndex(d=>d.id===dtpSel);if(i<0)i=0;
+  const d=ds[i],id=d.id;dtpSel=id;
+  const m=sheetEl('dtpModal',220),ws=(d.warnings||[]),ho=ws.find(w=>w.code==='handed_over'),chk=ws.filter(w=>w.code!=='handed_over');
+  const line=(t,bad)=>`<div class="sh-w${bad?' bad':''}">${esc(t)}</div>`;
+  m.innerHTML=`<div class="modal sh" role="dialog" aria-label="Reply ready" id="dtp-${id}">
+    <div class="sh-h"><div><h2>${esc(d.who||'New enquiry')}</h2><i>Reply ready from ${esc(dtsAgentName(d.agent))} · ${ds.length>1?(i+1)+' of '+ds.length+' waiting':esc(crRel(d.created_at))}</i></div>${ds.length>1?'<button type="button" class="rg-b" onclick="dtpNext()">Next</button>':''}</div>
+    ${d.inbound?`<div class="cp-b sh-q"><span>${esc(d.inbound)}</span></div>`:''}
+    <textarea class="sh-ta" id="dtp-ta-${id}" rows="4" aria-label="Reply" oninput="dtpText[${id}]=this.value">${esc(dtpText[id]!==undefined?dtpText[id]:d.reply||'')}</textarea>
+    ${ho?line(ho.detail):''}${(d.blocked||[]).length?line('Change before sending: '+d.blocked.map(b=>b.detail).join('; '),true):''}${chk.length?line('Check first: '+chk.map(w=>w.detail).join('; ')):''}${d.holding_sent_at?`<i class="sh-n">A holding reply went ${esc(crRel(d.holding_sent_at))}. They still need this answer.</i>`:''}
+    <div class="sh-two"><button type="button" class="jr-btn pri" onclick="dtsSend(${id},'dtp-ta-${id}')">Send</button><button type="button" class="jr-btn" onclick="dtsSkip(${id})">Skip</button></div>
+    <button type="button" class="sh-later" onclick="dtpLater()">Remind me in 5 minutes</button></div>`;
   m.classList.add('open');
-  ds.forEach(d=>dtpSeen.add(d.id));
+  ds.forEach(x=>dtpSeen.add(x.id));
 }
 async function dtpPoll(force){
   if(dtpBusy)return;
@@ -4647,15 +4767,13 @@ async function dtpPoll(force){
     const q=await sb('rpc/cr_drafts_to_send',{method:'POST',body:JSON.stringify({p_token:crToken()})});
     if(!q||!q.ok)return;
     dtsState=q;dtsRerender();
-    const ds=(q.sending_enabled&&q.drafts)||[];
-    if(!ds.length){dtpClose();return;}
-    const fresh=ds.some(d=>!dtpSeen.has(d.id));
-    const m=document.getElementById('dtpModal'),isOpen=!!(m&&m.classList.contains('open'));
-    if(fresh||force||(!isOpen&&Date.now()>=dtpSnoozeUntil)){
-      if(!isOpen||fresh){if(!dtpEditing())dtpRender(false);}
-    }
+    const ds=q.sending_enabled?dtsLive():[];
+    if(!ds.length){if(popIsOpen('dtp'))dtpClose();delete popWant.dtp;return;}
+    const fresh=ds.some(d=>!dtpSeen.has(d.id)),isOpen=popIsOpen('dtp');
+    if(isOpen){if(fresh&&!dtpEditing())dtpRender();}
+    else if(fresh||force||Date.now()>=dtpSnoozeUntil)popAsk('dtp');
   }catch(e){console.warn('drafts popup',e);}
-  finally{dtpBusy=false;}
+  finally{dtpBusy=false;popChecked.dtp=true;}
 }
 function dtpStart(){
   if(dtpTimer)clearInterval(dtpTimer);
@@ -4745,11 +4863,12 @@ function needsYouRows(d){
   const rows=[],o=d.ops||{},names=a=>[...new Set(a.filter(Boolean))].slice(0,3).join(', ')+(a.length>3?' and '+(a.length-3)+' more':'');
   const add=(n,title,sub,go,colour)=>{if(n)rows.push({n,title,sub,go,colour:colour||'#5cb3ff'});};
   add((o.needsConvs||[]).length,'Conversation'+((o.needsConvs||[]).length===1?'':'s')+' waiting for you',names((o.needsConvs||[]).map(c=>c.customer_name||c.customer_phone)),"navigate('messaging')",'#ff6b7f');
+  if((o.needsConvs||[]).length){const f=o.needsConvs[0];rows[0].start={name:f.customer_name||f.customer_phone||'the first one',go:"openConversationFromDashboard('"+f.id+"')"};}
   add((o.payFails||[]).length,'Card payment'+((o.payFails||[]).length===1?'':'s')+' failed',names((o.payFails||[]).map(p=>p.name)),(o.payFails||[]).length===1?"showCustomer('"+o.payFails[0].id+"','customer')":"navigate('control-room')",'#ff6b7f');
   add((o.crewUnacked||[]).length,'Customer change'+((o.crewUnacked||[]).length===1?'':'s')+' not yet seen by the crew',names((o.crewUnacked||[]).map(a=>((o.convById||{})[a.conversation_id]||{}).customer_name)),"navigate('round')",'#ff6b7f');
   add((o.needSlot||[]).length,'Job'+((o.needSlot||[]).length===1?'':'s')+' needing a day or a person',names((o.needSlot||[]).map(j=>(o.nameById||{})[j.customer_id])),"navigate('jobs')");
   add(d.emails,'Email'+(d.emails===1?'':'s')+' to sort','',"navigate('email')");
-  add(d.cards.length,'Rule'+(d.cards.length===1?'':'s')+' waiting for your approval','',"needsClose();crKnow=needsLast.cards;knowRenderModal()");
+  add(d.cards.length,'Rule'+(d.cards.length===1?'':'s')+' waiting for your approval','',"crKnow=needsLast.cards;knowRenderModal()");
   add(d.gaps,'Question'+(d.gaps===1?'':'s')+' from the weekly knowledge review','',"navigate('control-room')");
   const chs=d.changes||[],acc=chs.filter(x=>(x.payload||{}).kind==='accept_quote');
   add(acc.length,'Quote'+(acc.length===1?'':'s')+' accepted in chat, waiting for your OK',names(acc.map(x=>x.customer)),"navigate('control-room')",'#ff6b7f');
@@ -4760,18 +4879,18 @@ function needsYouRows(d){
 }
 let needsLast=null;
 function needsRender(d){
-  let m=document.getElementById('needsModal');
-  if(!m){m=document.createElement('div');m.id='needsModal';m.className='modal-overlay';document.body.appendChild(m);}
-  const rows=needsYouRows(d);
+  const m=sheetEl('needsModal'),rows=needsYouRows(d);
   if(!rows.length&&d.ok){m.classList.remove('open');return false;}
-  const body=rows.map(r=>'<div class="cr-dr" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="needsClose();'+r.go.replace(/"/g,'&quot;')+'"><span class="gl-pct" style="font-size:24px;min-width:34px;text-align:center;color:'+r.colour+'">'+esc(String(r.n))+'</span><div style="flex:1;min-width:0"><div style="font-weight:600">'+esc(r.title)+'</div>'+(r.sub?'<div class="cr-need-s">'+esc(r.sub)+'</div>':'')+'</div><span style="color:#8a9bb0">›</span></div>').join('');
-  m.innerHTML='<div class="modal" style="max-height:85vh;overflow:auto"><div class="cr-th"><h2 style="color:#ff9d5c">Needs you</h2><span>'+rows.length+' thing'+(rows.length===1?'':'s')+'. Tap one to go to it.</span></div>'
-    +(d.ok?'':'<div class="cr-need-s" style="color:#ff8a8a;margin:6px 0">Part of this check could not load. Open the Dashboard to be sure nothing is missed.</div>')
-    +body+'<div style="margin-top:12px"><button class="btn btn-primary btn-sm" onclick="needsClose()">Got it</button></div></div>';
+  const go=js=>`popGo('needs',()=>{${js}})`.replace(/"/g,'&quot;'),st=rows[0]&&rows[0].start;
+  m.onclick=e=>{if(e.target===m)needsClose();};
+  m.innerHTML=`<div class="modal sh" role="dialog" aria-label="Needs you"><div class="sh-h"><div><h2>${rows.length} thing${rows.length===1?' needs':'s need'} you</h2><i>Tap one to go to it</i></div><button type="button" class="tb-ic" aria-label="Close" onclick="needsClose()">${ic('cross')}</button></div>
+    ${d.ok?'':'<div class="sh-w bad">Part of this check could not load. Open Today to be sure nothing is missed.</div>'}
+    <div class="ny">${rows.map(r=>`<button type="button" class="ny-r" onclick="${go(r.go)}"><b class="ny-n${r.colour==='#ff6b7f'?' bad':''}">${r.n}</b><span><b>${esc(r.title)}</b>${r.sub?`<i>${esc(r.sub)}</i>`:''}</span>${ic('go')}</button>`).join('')}</div>
+    <button type="button" class="jr-btn pri" onclick="${st?go(st.go):'needsClose()'}">${st?'Start with '+esc(st.name):'Got it'}</button></div>`;
   m.classList.add('open');
   return true;
 }
-function needsClose(){const m=document.getElementById('needsModal');if(m)m.classList.remove('open');}
+function needsClose(){popHide('needs');}
 async function needsPopupCheck(){
   if(needsBusy)return;
   try{
@@ -4780,7 +4899,7 @@ async function needsPopupCheck(){
     needsBusy=true;
     const d=await needsYouData();needsLast=d;
     if(d.ops)setInboxCount((d.ops.needsConvs||[]).length);
-    needsRender(d);
+    if(!d.ok||needsYouRows(d).length)popAsk('needs');
   }catch(e){console.warn('needs popup',e);}
   finally{needsBusy=false;}
 }
@@ -4799,44 +4918,44 @@ function urgVisit(v){
   if(!Array.isArray(v)||!v.length)return 'No visit yesterday, today or tomorrow';
   return v.map(x=>String(x.when||x.date||'')+': '+String(x.service||'visit')+' · '+String(x.status||'')+' · '+String(x.crew||'')).join('\n');
 }
-function urgCardHtml(a){
-  const id=a.id,sev=a.severity==='high'?['HIGH','#ff9d5c','rgba(255,157,92,.16)']:['URGENT','#ff6b7f','rgba(255,107,127,.18)'];
-  const reps=(a.suggested_replies||[]).map((r,i)=>'<div style="border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;margin-top:6px"><div class="cr-dr-l" style="margin-top:0">'+esc(r.label||'Reply')+'</div><div class="cr-dr-b">'+esc(r.text||'')+'</div>'
-    +'<div class="fb-acts" style="margin-top:6px"><button class="btn btn-primary btn-sm" onclick="urgSend('+id+','+i+')">Send</button><button class="btn btn-ghost btn-sm" onclick="urgEdit('+id+','+i+')">Edit</button></div></div>').join('');
-  const acts=a.suggested_actions||[];
-  const tel=a.customer_phone?'<a class="btn btn-ghost btn-sm" href="tel:'+esc(String(a.customer_phone).replace(/[^\d+]/g,''))+'" onclick="urgCalled('+id+')">Call'+(acts.includes('call')?' (suggested)':'')+'</a>':'';
-  return '<div class="cr-dr fb-card" id="urg-'+id+'" style="border-color:'+sev[1]+'">'
-    +'<div class="cr-dr-h">'+fbTag(sev[0],sev[2],sev[1])+'<b>'+esc(a.customer_name||a.customer_phone||'Customer')+'</b>'+fbTag(esc(URG_CAT[a.category]||'Needs you'),'rgba(255,255,255,.07)','#e6ecf3')+'<span class="cr-need-s">'+esc(crRel(a.updated_at||a.created_at))+'</span></div>'
-    +'<div class="cr-dr-b" style="font-weight:600">'+esc(a.summary||'')+'</div>'
-    +'<div class="cr-dr-l">Customer said</div><div class="cr-dr-b">'+esc(a.customer_text||'')+'</div>'
-    +'<div class="cr-dr-l">Visit</div><div class="cr-dr-b">'+esc(urgVisit(a.visit))+'</div>'
-    +(acts.includes('tell_crew')||acts.includes('check_round')?'<div class="cr-need-s" style="margin-top:4px">Suggested: '+[acts.includes('check_round')?'check where the crew is on the round':'',acts.includes('tell_crew')?'tell the crew':''].filter(Boolean).join(' and ')+'</div>':'')
-    +(reps?'<div class="cr-dr-l">Reply options (nothing is sent until you tap Send)</div>'+reps:'')
-    +'<div class="cr-dr-l">Your own reply</div><textarea id="urg-t-'+id+'" rows="3" maxlength="1500" style="width:100%;box-sizing:border-box"></textarea>'
-    +'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="urgSend('+id+',-1)">Send my reply</button>'+tel
-    +'<button class="btn btn-ghost btn-sm" onclick="urgClose();openConversationFromDashboard(\''+esc(a.conversation_id)+'\')">Open conversation</button>'
-    +'<button class="btn btn-ghost btn-sm" onclick="urgDone('+id+',\'handled\')">Dealt with</button>'
-    +'<button class="btn btn-ghost btn-sm" onclick="urgNotUrgent('+id+')">Not urgent</button></div>'
-    +'<div id="urg-x-'+id+'"></div></div>';
+let urgSel={id:null,opt:0,text:null}; // the customer on show, which reply is picked (-1 = own words) and its wording
+function urgPick(i){
+  const a=urgAlerts.find(x=>x.id===urgSel.id);if(!a)return;
+  urgSel.opt=i;urgSel.text=i>=0?String(((a.suggested_replies||[])[i]||{}).text||''):'';urgRender();
+  if(i<0){const t=document.getElementById('urg-t-'+a.id);if(t)t.focus();}
 }
+function urgNext(){const i=urgAlerts.findIndex(a=>a.id===urgSel.id);urgSel={id:urgAlerts[(i+1)%urgAlerts.length].id,opt:0,text:null};urgRender();}
 function urgRender(){
-  let m=document.getElementById('urgModal');
-  if(!m){m=document.createElement('div');m.id='urgModal';m.className='modal-overlay';m.style.zIndex='320';document.body.appendChild(m);}
-  if(!urgAlerts.length){m.classList.remove('open');urgBadge();return;}
-  m.innerHTML='<div class="modal" style="max-height:90vh;overflow:auto;border-top:3px solid #ff6b7f"><div class="cr-th"><h2 style="color:#ff6b7f">🚨 Urgent</h2><span>'+urgAlerts.length+' customer'+(urgAlerts.length===1?'':'s')+' need you now</span></div>'
-    +urgAlerts.map(urgCardHtml).join('')
-    +'<div style="margin-top:12px"><button class="btn btn-ghost btn-sm" onclick="urgLater()">Later (10 min)</button></div></div>';
+  const m=sheetEl('urgModal',320);
+  if(!urgAlerts.length){if(popIsOpen('urg'))popHide('urg');urgBadge();return;}
+  let i=urgAlerts.findIndex(a=>a.id===urgSel.id);if(i<0){i=0;urgSel={id:urgAlerts[0].id,opt:0,text:null};}
+  const a=urgAlerts[i],id=a.id,reps=a.suggested_replies||[],acts=a.suggested_actions||[],n=urgAlerts.length;
+  if(urgSel.text===null){urgSel.opt=reps.length?0:-1;urgSel.text=reps.length?String(reps[0].text||''):'';}
+  const tel=String(a.customer_phone||'').replace(/[^\d+]/g,'');
+  const hint=[acts.includes('check_round')?'check where the crew is':'',acts.includes('tell_crew')?'tell the crew':''].filter(Boolean).join(' and ');
+  m.innerHTML=`<div class="modal sh" role="dialog" aria-label="Urgent" id="urg-${id}">
+    <div class="sh-h"><div><h2>${esc(a.customer_name||a.customer_phone||'Customer')}</h2><i class="pre">${esc(urgVisit(a.visit))}</i></div><b class="sh-u${a.severity==='high'?' hi':''}">${a.severity==='high'?'High':'Urgent'} · ${esc(crRel(a.updated_at||a.created_at).replace(' ago',''))}</b></div>
+    <div class="sh-g">${a.summary?`<b class="sh-s">${esc(URG_CAT[a.category]&&a.category!=='other'?URG_CAT[a.category]+': ':'')}${esc(a.summary)}</b>`:''}
+    <div class="cp-b sh-q"><span>${esc(a.customer_text||'')}</span></div>${hint?`<div class="sh-w">First, ${hint}</div>`:''}</div>
+    <div class="sh-g">${reps.length?`<div class="sh-o" role="group" aria-label="Reply options">${reps.map((r,k)=>`<button type="button" class="sq-fchip${urgSel.opt===k?' on':''}" aria-pressed="${urgSel.opt===k}" onclick="urgPick(${k})">${esc(r.label||'Reply '+(k+1))}</button>`).join('')}<button type="button" class="sq-fchip${urgSel.opt<0?' on':''}" aria-pressed="${urgSel.opt<0}" onclick="urgPick(-1)">Write my own</button></div>`:''}
+    <textarea class="sh-ta" id="urg-t-${id}" rows="3" maxlength="1500" aria-label="Reply" placeholder="Write your reply" oninput="urgSel.text=this.value">${esc(urgSel.text)}</textarea></div>
+    <div class="jr-acts"${tel?'':' style="grid-template-columns:1fr 48px"'}><button type="button" class="jr-btn pri" onclick="urgSend(${id})">Send</button>${tel?`<a class="jr-btn nav" href="tel:${esc(tel)}" onclick="urgCalled(${id})">Call</a>`:''}<button type="button" class="jr-btn dots" aria-label="More" aria-expanded="false" onclick="const l=this.nextElementSibling;l.hidden=!l.hidden;this.setAttribute('aria-expanded',!l.hidden)">···</button><div class="jr-list" hidden>
+      <button type="button" class="jr-mi" onclick="popGo('urg',()=>openConversationFromDashboard('${esc(a.conversation_id)}'))">Open conversation</button>
+      <button type="button" class="jr-mi" onclick="urgDone(${id},'handled')">Dealt with</button>
+      <button type="button" class="jr-mi" onclick="urgNotUrgent(${id})">Not urgent</button></div></div>
+    <div id="urg-x-${id}" class="urg-x"></div>
+    <div class="sh-foot">${n>1?`<button type="button" class="sh-later on" onclick="urgNext()">Next customer (${i+1} of ${n})</button>`:''}<button type="button" class="sh-later" onclick="urgLater()">Remind me in 10 minutes</button></div></div>`;
   m.classList.add('open');urgBadge();
 }
 function urgBadge(){
   let b=document.getElementById('urgBadge');
   if(!urgAlerts.length){if(b)b.remove();return;}
-  if(!b){b=document.createElement('button');b.id='urgBadge';b.type='button';b.onclick=()=>{urgSnoozeUntil=0;urgRender();};
-    b.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:310;background:#ff6b7f;color:#fff;border:none;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer';
+  if(!b){b=document.createElement('button');b.id='urgBadge';b.type='button';b.onclick=()=>{urgSnoozeUntil=0;popWant.urg=Date.now();popPump();if(!popIsOpen('urg')){if(document.activeElement)document.activeElement.blur();popPump();}};
+    b.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:310;background:#ff6b7f;color:#050d17;border:none;border-radius:999px;min-height:44px;padding:8px 18px;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer';
     document.body.appendChild(b);}
-  b.textContent='🚨 '+urgAlerts.length+' urgent';
+  b.textContent=urgAlerts.length+' urgent';b.style.display=popIsOpen('urg')?'none':'';
 }
-function urgClose(){const m=document.getElementById('urgModal');if(m)m.classList.remove('open');}
+function urgClose(){popHide('urg');urgBadge();}
 function urgLater(){urgSnoozeUntil=Date.now()+10*60000;urgClose();}
 async function urgentCheck(force){
   if(urgBusy)return;
@@ -4845,22 +4964,22 @@ async function urgentCheck(force){
     urgBusy=true;
     const r=await sb('rpc/cr_urgent_open',{method:'POST',body:JSON.stringify({p_token:crToken()})});
     if(!r||!r.ok)return;
-    urgAlerts=r.alerts||[];
+    urgAlerts=(r.alerts||[]).filter(a=>!sendHolds.has('u'+a.id));
     const fresh=urgAlerts.some(a=>!urgSeen.has(urgKey(a)));
     urgAlerts.forEach(a=>urgSeen.add(urgKey(a)));
-    const m=document.getElementById('urgModal'),isOpen=m&&m.classList.contains('open');
-    if(!urgAlerts.length){urgClose();urgBadge();return;}
-    if(force||fresh||Date.now()>=urgSnoozeUntil){if(!isOpen||fresh)urgRender();else urgBadge();}
-    else urgBadge();
+    if(!urgAlerts.length){if(popIsOpen('urg'))urgClose();delete popWant.urg;urgBadge();return;}
+    if(popIsOpen('urg')){if(!urgAlerts.some(a=>a.id===urgSel.id)||(fresh&&!popTyping()))urgRender();}
+    else if(force||fresh||Date.now()>=urgSnoozeUntil)popAsk('urg');
+    urgBadge();
   }catch(e){console.warn('urgent check',e);}
-  finally{urgBusy=false;}
+  finally{urgBusy=false;popChecked.urg=true;}
 }
 function urgStart(){
   if(urgTimer)clearInterval(urgTimer);
   urgentCheck(true);
   urgTimer=setInterval(()=>{if(document.visibilityState==='visible')urgentCheck(false);},60000);
 }
-function urgRemove(id){urgAlerts=urgAlerts.filter(a=>a.id!==id);const el=document.getElementById('urg-'+id);if(el)el.remove();if(!urgAlerts.length)urgClose();urgRender();}
+function urgRemove(id){urgAlerts=urgAlerts.filter(a=>a.id!==id);if(popIsOpen('urg'))urgRender();else urgBadge();}
 async function urgDone(id,how,note,sent){
   try{
     const r=await sb('rpc/cr_urgent_handle',{method:'POST',body:JSON.stringify({p_token:crToken(),p_id:id,p_how:how,p_note:note||null,p_sent:sent||null})});
@@ -4868,29 +4987,23 @@ async function urgDone(id,how,note,sent){
   }catch(e){showToast(e.message,'error');return false;}
   urgRemove(id);return true;
 }
-function urgEdit(id,i){
-  const a=urgAlerts.find(x=>x.id===id);const t=document.getElementById('urg-t-'+id);
-  if(!a||!t)return;t.value=((a.suggested_replies||[])[i]||{}).text||'';t.focus();
-}
-async function urgSend(id,i){
+function urgSend(id){
   const a=urgAlerts.find(x=>x.id===id);if(!a)return;
-  const text=i>=0?(((a.suggested_replies||[])[i]||{}).text||''):String((document.getElementById('urg-t-'+id)||{}).value||'').trim();
+  const text=String((document.getElementById('urg-t-'+id)||{}).value||'').trim();
   if(!text){showToast('Write the reply first','error');return;}
-  if(!a.customer_phone){showToast('No phone number on this conversation. Open it instead.','error');return;}
-  if(!confirm('Send this to '+(a.customer_name||'the customer')+' on WhatsApp?\n\n'+text))return;
-  try{
-    const res=await fetch(MANUAL_REPLY_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({conversation_id:a.conversation_id,customer_phone:a.customer_phone,message_text:text,sender_user_id:(currentUser&&currentUser.id)||null})});
-    if(!res.ok)throw new Error('The reply did not send. Nothing was marked as done.');
-  }catch(e){showToast(e.message,'error');return;}
-  showToast('Reply sent','success');
-  await urgDone(id,'sent_reply',null,text);
+  if(!a.customer_phone){showToast('No phone number on this conversation','error',{sub:'Open the conversation instead'});return;}
+  const opt=urgSel.opt;
+  sendHold('u'+id,{conv:a.conversation_id,to:a.customer_name||a.customer_phone,text,
+    run:()=>postReply(a.conversation_id,a.customer_phone,text),
+    back:()=>{if(!urgAlerts.some(x=>x.id===id))urgAlerts.unshift(a);urgSel={id,opt,text};popAsk('urg');urgBadge();},
+    after:()=>urgDone(id,'sent_reply',null,text)});
+  urgRemove(id);
 }
-function urgCalled(id){setTimeout(()=>{if(confirm('Did you speak to them? Tap OK to mark this as dealt with.'))urgDone(id,'called');},1500);}
+function urgCalled(id){setTimeout(async()=>{if(await askOk('Did you speak to them? This marks it as dealt with.','Yes, dealt with',{no:'Not yet'}))urgDone(id,'called');},1500);}
 function urgNotUrgent(id){
   const box=document.getElementById('urg-x-'+id);if(!box)return;
-  box.innerHTML='<div class="fb-form" style="margin-top:8px"><div class="cr-dr-l">Why is this not urgent? (required, so triage learns)</div><textarea id="urg-n-'+id+'" rows="2" style="width:100%;box-sizing:border-box"></textarea>'
-    +'<div class="fb-acts"><button class="btn btn-primary btn-sm" onclick="urgNotUrgentSave('+id+')">Save</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'urg-x-'+id+'\').innerHTML=\'\'">Cancel</button></div></div>';
+  box.innerHTML='<label class="sh-l" for="urg-n-'+id+'">Why is this not urgent? The app learns from it.</label><textarea class="sh-ta" id="urg-n-'+id+'" rows="2"></textarea>'
+    +'<div class="sh-two"><button type="button" class="jr-btn pri" onclick="urgNotUrgentSave('+id+')">Save</button><button type="button" class="jr-btn" onclick="document.getElementById(\'urg-x-'+id+'\').innerHTML=\'\'">Cancel</button></div>';
   const t=document.getElementById('urg-n-'+id);if(t)t.focus();
 }
 function urgNotUrgentSave(id){
@@ -4933,7 +5046,7 @@ async function reschedProposalsHtml(soft){
   return head+items+'</section>';
 }
 async function applyAgentReschedule(id){
-  if(!confirm('Move this visit to the proposed date? The customer is not messaged automatically.'))return;
+  if(!(await askOk('Move this visit to the proposed date? The customer is not messaged automatically.','Move visit')))return;
   try{
     const r=await sb('rpc/cr_apply_reschedule',{method:'POST',body:JSON.stringify({p_token:crToken(),p_proposal:id})});
     if(r&&r.ok){showToast('Visit moved to '+r.to,'success');}
@@ -5436,7 +5549,7 @@ document.addEventListener('dragend',rdClearDrag);
 async function roundDropReschedule(job,d){
   if(d===roundDate)return;
   await openReschedule(job.id,job.series);      // same dialog as the Reschedule button: pick this job / whole series, and whether to notify
-  document.getElementById('reschedule-date').value=d;
+  document.getElementById('reschedule-date').value=d;rsSync();
 }
 const ROUND_CAL_MQ=window.matchMedia('(min-width:1280px)');
 if(ROUND_CAL_MQ.addEventListener)ROUND_CAL_MQ.addEventListener('change',()=>{if(currentUser&&currentPageId==='round'&&roundView==='day')renderRound();});
@@ -6147,7 +6260,7 @@ async function confirmSkip(){
 }
 async function undoStatus(id){
   if(doneHolds.has(id))return undoDone(id);
-  if(roundPaid.has(id)&&!confirm('This job is already paid. Undoing it does not refund the money. Put it back on the list anyway?'))return;
+  if(roundPaid.has(id)&&!(await askOk('Put this paid job back on the list? Undoing it does not refund the money.','Put it back')))return;
   try{
     await sb(`wc_jobs?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({status:'scheduled',last_done:null,notes:null}),prefer:'return=minimal'});
     showToast('Put back on the list','success');refreshRoundish();
@@ -6156,7 +6269,7 @@ async function undoStatus(id){
 
 // ── CAN'T MAKE IT (message customer: sorry, we'll be in touch to reschedule) ──
 async function cantAttendJob(jobId,btn){
-  if(!confirm("Message this customer to say sorry, we can't make the appointment and we'll be in touch to reschedule?"))return;
+  if(!(await askOk("Tell this customer we can't make it? The message says sorry and that we will be in touch to rearrange.",'Send message')))return;
   if(btn){btn.disabled=true;btn.textContent='Sending…';}
   try{
     const r=await fetch(N8N_CANT_ATTEND_WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job_id:jobId})});
@@ -6183,22 +6296,55 @@ async function openReschedule(jobId, seriesId){
   document.getElementById('rs-single').checked=true;
   document.getElementById('rs-notify').checked=true;
   document.getElementById('rs-reason').value='';
+  document.getElementById('rs-sub').textContent='';document.getElementById('rs-days').innerHTML='';document.getElementById('rs-hint').textContent='';rsCounts=null;rsSync();
   // Only show "all series" option if job belongs to a series
   document.getElementById('rs-all-label').style.display=seriesId?'flex':'none';
   // Assignee + round: default to "Keep current" so nothing changes unless picked (v1.0.217)
   rescheduleCur={assigned_to:null,round_name:null,status:null};
   try{
-    const [,,cur]=await Promise.all([loadConfig(),loadUsers(),sb(`wc_jobs?id=eq.${jobId}&select=assigned_to,round_name,status`)]);
+    const [,,cur]=await Promise.all([loadConfig(),loadUsers(),sb(`wc_jobs?id=eq.${jobId}&select=assigned_to,round_name,status,next_due,wc_customers(name,address)`)]);
     if(cur&&cur[0])rescheduleCur=cur[0];
   }catch(e){console.warn('reschedule load',e);}
   const curUser=wcUsers.find(u=>u.id===rescheduleCur.assigned_to);
   document.getElementById('reschedule-assignee').innerHTML=
-    `<option value="__keep">Keep current (${esc(curUser?curUser.name:'Unassigned')})</option><option value="">Unassigned</option>`+
-    wcUsers.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');
+    `<option value="__keep">${esc(curUser?curUser.name:'Unassigned')}</option>${curUser?'<option value="">Unassigned</option>':''}`+
+    wcUsers.filter(u=>u!==curUser).map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');
   document.getElementById('reschedule-round').innerHTML=
-    `<option value="__keep">Keep current (${esc(rescheduleCur.round_name||'No round')})</option><option value="">No round</option>`+
-    wcRounds.map(r=>`<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('');
+    `<option value="__keep">${esc(rescheduleCur.round_name||'No round')}</option>${rescheduleCur.round_name?'<option value="">No round</option>':''}`+
+    wcRounds.filter(r=>r.name!==rescheduleCur.round_name).map(r=>`<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('');
+  const cj=[...roundJobsCache,...overdueJobsCache].find(j=>j.id===jobId)||{}; // the crew login gets fewer fields back
+  if(!rescheduleCur.wc_customers)rescheduleCur.wc_customers=cj.wc_customers;
+  if(!rescheduleCur.next_due)rescheduleCur.next_due=cj.next_due||null;
+  const cu=rescheduleCur.wc_customers||{},was=String(rescheduleCur.next_due||'').split('T')[0];
+  document.getElementById('rs-sub').textContent=[streetOf(cu.address)||cu.name,was?'was '+fmtDayShort(was):''].filter(Boolean).join(' · ');
+  document.getElementById('rs-tell').textContent='Tell '+(String(cu.name||'').trim()||'the customer')+' on WhatsApp and email';
   document.getElementById('rescheduleModal').classList.add('open');
+  rsDays();
+}
+// The next three days the chosen person is already out working, so a moved job joins a day that exists.
+let rsCounts=null;
+async function rsDays(){
+  if(crIsEmployee())return;
+  const job=rescheduleJobId;
+  if(!rsCounts){
+    try{rsCounts=await sb(`wc_jobs?business_id=eq.${BUSINESS_ID}&status=eq.scheduled&next_due=gte.${minLeadDateStr()}&next_due=lte.${shiftDay(todayStr(),42)}&select=id,next_due,assigned_to`)||[];}catch(e){console.warn('reschedule days',e);return;}
+    if(job!==rescheduleJobId)return;
+  }
+  const v=document.getElementById('reschedule-assignee').value,who=v==='__keep'?rescheduleCur.assigned_to:v,by={},min=minLeadDateStr();
+  rsCounts.forEach(j=>{const d=String(j.next_due||'').split('T')[0];if(j.id!==job&&d>=min&&d!==String(rescheduleCur.next_due||'').split('T')[0]&&(!who||j.assigned_to===who))by[d]=(by[d]||0)+1;});
+  const days=Object.keys(by).sort().slice(0,3),u=wcUsers.find(x=>x.id===who);
+  document.getElementById('rs-hint').textContent=days.length?(u?u.name.split(' ')[0]+' is already out on':'Next days with jobs'):'';
+  document.getElementById('rs-days').innerHTML=days.map(d=>`<button type="button" class="rs-d" data-d="${d}" onclick="document.getElementById('reschedule-date').value='${d}';rsSync()">${rsDayHtml(d)}<i>${by[d]} job${by[d]===1?'':'s'}</i></button>`).join('');
+  rsSync();
+}
+function rsDayHtml(d){const x=new Date(d+'T12:00:00');return`${x.toLocaleDateString('en-GB',{weekday:'short'})}<b>${x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</b>`;}
+function rsSync(){
+  const d=document.getElementById('reschedule-date').value,tiles=[...document.querySelectorAll('#rs-days .rs-d')],hit=tiles.some(t=>t.dataset.d===d);
+  tiles.forEach(t=>{t.classList.toggle('on',t.dataset.d===d);t.setAttribute('aria-pressed',t.dataset.d===d);});
+  document.getElementById('rs-pick').classList.toggle('on',!!d&&!hit);
+  document.getElementById('rs-pick-t').innerHTML=d&&!hit?rsDayHtml(d):'Pick<b>a date</b>';
+  const b=document.getElementById('rs-go');b.disabled=!d;b.textContent=d?'Move to '+fmtDayShort(d):'Pick a date';
+  document.getElementById('rs-reason').style.display=document.getElementById('rs-notify').checked?'':'none';
 }
 
 async function confirmReschedule(){
@@ -6214,6 +6360,8 @@ async function confirmReschedule(){
   const extraMain={...extra};                       // this job only: picking a round also clears "Needs round"
   if(rnd&&rnd!=='__keep'&&rescheduleCur.status==='pending_assignment')extraMain.status='scheduled';
   const reassigned=Object.keys(extra).length>0;
+  const go=document.getElementById('rs-go'),cn=String((rescheduleCur.wc_customers||{}).name||'').trim()||'the customer';let moved='';
+  go.disabled=true;go.textContent='Moving';
   try{
     let oldDate=null;
     try{const [cur]=await sb(`wc_jobs?id=eq.${rescheduleJobId}&select=next_due`);oldDate=cur?.next_due||null;}catch(_){}
@@ -6224,7 +6372,7 @@ async function confirmReschedule(){
         body:JSON.stringify({next_due:newDate,scheduled_date:newDate,cant_attend_at:null,...extraMain}),
         prefer:'return=minimal'
       });
-      showToast(reassigned?'Job rescheduled and reassigned':'Job rescheduled','success');
+      moved='Moved to '+fmtDayShort(newDate);showToast(moved,'success',{sub:reassigned?'And reassigned':(notify?'Telling '+cn:'')});
     }else{
       // Move this job AND all future scheduled jobs in the series
       // First get current job's date to know what "future" means
@@ -6241,15 +6389,16 @@ async function confirmReschedule(){
         const d=shifted.toISOString().split('T')[0];
         return sb(`wc_jobs?id=eq.${fj.id}`,{method:'PATCH',body:JSON.stringify({next_due:d,scheduled_date:d,cant_attend_at:null,...extra}),prefer:'return=minimal'});
       }));
-      showToast(`${futureJobs.length} jobs rescheduled${reassigned?' and reassigned':''}`,'success');
+      moved=`${futureJobs.length} visits moved`;showToast(moved,'success',{sub:reassigned?'And reassigned':'From '+fmtDayShort(newDate)});
     }
     if(notify){
       fetch(N8N_JOB_RESCHEDULED_WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job_id:rescheduleJobId,old_date:oldDate,new_date:newDate,reason,scope:(scope==='all'&&rescheduleSeriesId)?'all':'single'})})
-        .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);showToast('Customer notified','success');})
-        .catch(()=>showToast('Rescheduled, but the customer message failed to send','error'));
+        .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);showToast(moved,'success',{sub:cn+' has been told'});})
+        
+        .catch(()=>showToast('Customer not told','error',{sub:'The job has moved, but the message to '+cn+' did not send.',sticky:true}));
     }
     closeModal('rescheduleModal');refreshRoundish();
-  }catch(e){showToast(e.message,'error');}
+  }catch(e){rsSync();showToast('Job not moved','error',{sub:e.message,sticky:true});}
 }
 
 // ── CUSTOMERS ─────────────────────────────────────────────────────────────────
@@ -6572,7 +6721,7 @@ async function confirmTipCharge(){
   tipChargeBusy=false;
 }
 async function cancelCustomerTip(tipId,customerId){
-  if(!confirm('Remove this tip? It will not be charged.'))return;
+  if(!(await askOk('Remove this tip? It will not be charged.','Remove tip',{danger:true})))return;
   try{
     await sb(`wc_tips?id=eq.${tipId}&status=eq.pending`,{method:'PATCH',body:JSON.stringify({status:'cancelled',cancelled_at:new Date().toISOString(),note:'removed in ClearRound'}),prefer:'return=minimal'});
     showToast('Tip removed','success');
@@ -6979,7 +7128,7 @@ async function saveCustomer(){
   }catch(e){showToast(e.message,'error');}
 }
 async function archiveCustomer(id){
-  if(!confirm('Archive this customer?'))return;
+  if(!(await askOk('Archive this customer?','Archive')))return;
   try{
     await sb(`wc_customers?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({active:false}),prefer:'return=minimal'});
     showToast('Archived','success');custSelectedId=null;renderCustomers();
@@ -7092,7 +7241,7 @@ async function stripeManualSearch(){
 }
 
 async function confirmStripeLink(stripeId, stripeName, stripeEmail){
-  if(!confirm(`Link this customer to Stripe account:\n\n${stripeName}\n${stripeEmail}\n${stripeId}`)) return;
+  if(!(await askOk(`Link this customer to this Stripe account?\n\n${stripeName}\n${stripeEmail}\n${stripeId}`,'Link'))) return;
   try{
     await sb(`wc_customers?id=eq.${stripeLinkCustomerId}`,{
       method:'PATCH',
@@ -7294,7 +7443,7 @@ async function deleteJobConfirm(){
   const confirmMsg=isSeries
     ?'Delete this job? This removes the whole recurring series — this booking and every future occurrence. Already-completed visits are kept for your records. This can\'t be undone.'
     :'Delete this job? This can\'t be undone.';
-  if(!confirm(confirmMsg))return;
+  if(!(await askOk(confirmMsg,'Delete job',{danger:true})))return;
   try{
     let deleted;
     if(isSeries){
@@ -7783,7 +7932,7 @@ async function markQuoteSent(id){
 }
 async function acceptQuote(id){
   const q=quotes.find(x=>x.id===id);if(!q)return;
-  if(!confirm('Accept and create job?'))return;
+  if(!(await askOk('Accept and create job?','Accept')))return;
   try{
     await sb(`wc_quotes?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({status:'accepted',accepted_at:new Date().toISOString()}),prefer:'return=minimal'});
     await sb('wc_jobs',{method:'POST',body:JSON.stringify({
@@ -7798,14 +7947,14 @@ async function acceptQuote(id){
   }catch(e){showToast(e.message,'error');}
 }
 async function declineQuote(id){
-  if(!confirm('Decline this quote?'))return;
+  if(!(await askOk('Decline this quote?','Decline',{danger:true})))return;
   try{await sb(`wc_quotes?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({status:'declined',declined_at:new Date().toISOString()}),prefer:'return=minimal'});showToast('Declined','success');renderQuotes();}catch(e){showToast(e.message,'error');}
 }
 async function reopenQuote(id){
   try{await sb(`wc_quotes?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({status:'draft',declined_at:null}),prefer:'return=minimal'});showToast('Reopened','success');renderQuotes();}catch(e){showToast(e.message,'error');}
 }
 async function deleteQuote(id){
-  if(!confirm('Delete this quote?'))return;
+  if(!(await askOk('Delete this quote?','Delete',{danger:true})))return;
   try{await sb(`wc_quotes?id=eq.${id}`,{method:'DELETE',prefer:'return=minimal'});showToast('Deleted','success');renderQuotes();}catch(e){showToast(e.message,'error');}
 }
 
@@ -7951,18 +8100,18 @@ async function sendInvoice(id){
   }
 }
 async function markInvoicePaid(id){
-  if(!confirm('Mark as paid?'))return;
+  if(!(await askOk('Mark as paid?','Mark as paid')))return;
   try{await sb(`wc_invoices?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({status:'paid',paid_at:new Date().toISOString()}),prefer:'return=minimal'});showToast('Marked paid ✓','success');renderInvoices();}catch(e){showToast(e.message,'error');}
 }
 async function voidInvoice(id){
-  if(!confirm('Void this invoice?'))return;
+  if(!(await askOk('Void this invoice?','Void',{danger:true})))return;
   try{await sb(`wc_invoices?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({status:'void'}),prefer:'return=minimal'});showToast('Voided','success');renderInvoices();}catch(e){showToast(e.message,'error');}
 }
 async function reopenInvoice(id){
   try{await sb(`wc_invoices?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({status:'draft'}),prefer:'return=minimal'});showToast('Reopened','success');renderInvoices();}catch(e){showToast(e.message,'error');}
 }
 async function deleteInvoice(id){
-  if(!confirm('Delete this invoice?'))return;
+  if(!(await askOk('Delete this invoice?','Delete',{danger:true})))return;
   try{await sb(`wc_invoices?id=eq.${id}`,{method:'DELETE',prefer:'return=minimal'});showToast('Deleted','success');renderInvoices();}catch(e){showToast(e.message,'error');}
 }
 
@@ -8419,7 +8568,7 @@ async function sendOneOffInvoice(jobId,customerId){
     if(!c.email){showToast('No email on file for '+(c.name||'customer')+' — add one first','error');return;}
     const [open]=await sb(`wc_invoices?job_id=eq.${jobId}&status=eq.sent&select=id&limit=1`)||[];
     const amt=parseFloat(job.price||0).toFixed(2);
-    if(!confirm(`${open?'Resend':'Send'} an invoice for £${amt} to ${c.email}?\n\nIt includes a pay link and bank details. ${c.name||'Their'} payment settings stay as they are, and the saved card won't be charged automatically for this job.`))return;
+    if(!(await askOk(`${open?'Resend':'Send'} an invoice for £${amt} to ${c.email}?\n\nIt includes a pay link and bank details. ${c.name||'Their'} payment settings stay as they are, and the saved card won't be charged automatically for this job.`,'Send invoice')))return;
     const inv=await ensureInvoice(jobId,job.price,job.service_type);
     if(inv&&inv.status==='draft'){
       // a draft (e.g. left by a failed card charge) becomes sent, so the automatic charge skips this job
@@ -8488,7 +8637,7 @@ function cardSyncCandidates(){
 async function syncStripeCards(btn){
   const cands=cardSyncCandidates();
   if(!cands.length){showToast('Every card customer already has their card saved','success');return;}
-  if(!confirm(`Check Stripe for ${cands.length} card customer${cands.length===1?'':'s'} with no card saved?\n\nA card is only saved when the Stripe email matches the ClearRound email. Anything else is listed and left alone.`))return;
+  if(!(await askOk(`Check Stripe for ${cands.length} card customer${cands.length===1?'':'s'} with no card saved?\n\nA card is only saved when the Stripe email matches the ClearRound email. Anything else is listed and left alone.`,'Check cards')))return;
   if(btn)btn.disabled=true;
   const saved=[],skipped=[];
   for(let i=0;i<cands.length;i++){
@@ -8513,7 +8662,7 @@ async function syncStripeCards(btn){
   msg+=`\n\nLeft alone (${skipped.length}):\n${skipped.map(s=>'• '+s).join('\n')||'—'}`;
   alert(msg);
   const needAuto=saved.filter(c=>c.auto_charge_on_completion!==true);
-  if(needAuto.length&&confirm(`Also charge these ${needAuto.length} automatically when their job is done?\n\n${needAuto.map(c=>c.name).join(', ')}`)){
+  if(needAuto.length&&(await askOk(`Also charge these ${needAuto.length} automatically when their job is done?\n\n${needAuto.map(c=>c.name).join(', ')}`,'Charge automatically'))){
     try{
       await sb(`wc_customers?id=in.(${needAuto.map(c=>c.id).join(',')})`,{method:'PATCH',body:JSON.stringify({auto_charge_on_completion:true}),prefer:'return=minimal'});
       needAuto.forEach(c=>{c.auto_charge_on_completion=true;});
@@ -8614,7 +8763,7 @@ async function sendStripeSetupFromJob(jobId,purpose){
 
 
 async function recordManualPayment(jobId,method,label){
-  if(!confirm(`Record this job as paid by ${label}?`))return;
+  if(!(await askOk(`Record this job as paid by ${label}?`,'Record payment')))return;
   try{
     const open=await sb(`wc_invoices?job_id=eq.${jobId}&status=in.(draft,sent)&select=id`);
     if(open&&open.length){
@@ -9078,7 +9227,7 @@ async function savePayRecord(uid,kind){
   }catch(e){btn.disabled=false;showToast('Could not save: '+e.message,'error');}
 }
 async function deletePayRecord(id){
-  if(!confirm('Remove this payment record? The amount will show as unpaid again.'))return;
+  if(!(await askOk('Remove this payment record? The amount will show as unpaid again.','Remove',{danger:true})))return;
   try{await sb(`wc_pay_records?id=eq.${id}`,{method:'DELETE'});showToast('Payment removed');renderPayroll();}
   catch(e){showToast('Could not remove: '+e.message,'error');}
 }
@@ -9705,7 +9854,7 @@ async function consolidateCluster(idx){
   const roundLabel=Object.entries(targetGroup.roundNames).sort((a,b)=>b[1]-a[1])[0]?.[0]||targetGroup.day_of_week;
   const jobsToMove=c.groups.filter((g,gi)=>gi!==targetIdx).flatMap(g=>g.jobs);
   if(!jobsToMove.length)return;
-  if(!confirm(`Move ${jobsToMove.length} job(s) in ${c.outcode} to ${targetAssignee} \u00b7 ${targetGroup.day_of_week||'no day set'}?\n\nThis updates the round, day and assignee on each recurring series (future occurrences will be regenerated on the correct day by the nightly scheduler).`))return;
+  if(!(await askOk(`Move ${jobsToMove.length} job(s) in ${c.outcode} to ${targetAssignee} \u00b7 ${targetGroup.day_of_week||'no day set'}?\n\nThis updates the round, day and assignee on each recurring series (future occurrences will be regenerated on the correct day by the nightly scheduler).`,'Move jobs')))return;
 
   try{
     const seriesSeen=new Set();
@@ -10186,7 +10335,7 @@ async function stAdjustApply(){
   if(pct===null){showToast('Enter a percentage','error');return;}
   if(Math.abs(pct)>50){showToast('That is a large change. Use 50% or less at a time.','error');return;}
   if(!rows.length){showToast('Nothing would change','error');return;}
-  if(!confirm(`Change ${rows.length} price${rows.length===1?'':'s'} by ${pct>0?'+':''}${pct}%?\n\nThe WhatsApp agent will quote the new prices immediately. You can undo this afterwards.`))return;
+  if(!(await askOk(`Change ${rows.length} price${rows.length===1?'':'s'} by ${pct>0?'+':''}${pct}%?\n\nThe WhatsApp agent will quote the new prices immediately. You can undo this afterwards.`,'Change prices')))return;
   const undo=rows.map(r=>({id:r.p.id,price:r.p.price,min_charge:r.p.min_charge}));
   try{
     for(const r of rows)await sb(`service_prices?id=eq.${r.p.id}`,{method:'PATCH',body:JSON.stringify({price:r.np,min_charge:r.nm,updated_at:new Date().toISOString()}),prefer:'return=minimal'});
@@ -10198,7 +10347,7 @@ async function stAdjustApply(){
 }
 async function stAdjustUndoRun(){
   if(!stAdjustUndo)return;
-  if(!confirm(`Restore the ${stAdjustUndo.length} previous prices?`))return;
+  if(!(await askOk(`Restore the ${stAdjustUndo.length} previous prices?`,'Restore')))return;
   try{
     for(const u of stAdjustUndo)await sb(`service_prices?id=eq.${u.id}`,{method:'PATCH',body:JSON.stringify({price:u.price,min_charge:u.min_charge,updated_at:new Date().toISOString()}),prefer:'return=minimal'});
     stAdjustUndo=null;showToast('Previous prices restored','success');renderServiceTypesConfig();
@@ -10408,7 +10557,7 @@ async function saveServiceType(){
   };
   const cur=id?wcServiceTypes.find(x=>x.id===id):null;
   const dv=stDraftValidate();if(dv.err){showToast(dv.err,'error');return;}
-  if(cur&&cur.name!==name&&!confirm(`Rename "${cur.name}" to "${name}"?\n\nJobs already using it stay linked. The older text summary on past jobs keeps the old name.`))return;
+  if(cur&&cur.name!==name&&!(await askOk(`Rename "${cur.name}" to "${name}"?\n\nJobs already using it stay linked. The older text summary on past jobs keeps the old name.`,'Rename')))return;
   let step='service';
   try{
     let tid=id;
@@ -10434,7 +10583,7 @@ async function deleteServiceType(){
   const id=document.getElementById('st-id').value;
   const cur=wcServiceTypes.find(x=>x.id===id);if(!cur)return;
   if((svcTypeUse[id]||0)>0){showToast(`In use on ${svcTypeUse[id]} job${svcTypeUse[id]===1?'':'s'} — set it Inactive instead`,'error');return;}
-  if(!confirm(`Delete "${cur.name}"?`))return;
+  if(!(await askOk(`Delete "${cur.name}"?`,'Delete',{danger:true})))return;
   try{await sb(`wc_service_types?id=eq.${id}`,{method:'DELETE',prefer:'return=minimal'});stCloseEditor();showToast('Deleted','success');renderServiceTypesConfig();}
   catch(e){showToast('Could not delete — set it Inactive instead','error');}
 }
@@ -10777,7 +10926,7 @@ async function saveTeamMember(){
   }catch(e){showToast(e.message,'error');}
 }
 async function deleteTeamMember(id,name){
-  if(!confirm(`Remove "${name}"? This also deletes their saved availability hours.`))return;
+  if(!(await askOk(`Remove "${name}"? This also deletes their saved availability hours.`,'Remove',{danger:true})))return;
   try{
     const r=await sb('rpc/delete_team_member',{method:'POST',body:JSON.stringify({p_token:crToken(),p_id:id})});
     if(!r||!r.ok){showToast((r&&r.error)||'Could not remove','error');return;}
@@ -10855,7 +11004,7 @@ async function loadAutoBilling(){
   }catch(e){el.innerHTML='<div class="detail-row" style="padding:16px;color:var(--text-muted)">Could not load automatic billing</div>';}
 }
 async function toggleAutoBilling(on){
-  if(on&&!confirm('Turn off automatic billing? Jobs your crew mark done will not be charged or invoiced until you turn it back on.'))return;
+  if(on&&!(await askOk('Turn off automatic billing? Jobs your crew mark done will not be charged or invoiced until you turn it back on.','Turn off')))return;
   try{
     await sb('app_settings?id=eq.true',{method:'PATCH',body:JSON.stringify({auto_billing_enabled:!on}),prefer:'return=minimal'});
     showToast(on?'Automatic billing turned off':'Automatic billing turned on','success');
@@ -10888,7 +11037,7 @@ async function loadMessagingKillSwitch(){
 
 async function toggleMessagingPause(currentlyPaused){
   const willPause=!currentlyPaused;
-  if(willPause&&!confirm('Pause all outbound WhatsApp sending? Email will continue. You can resume anytime from here.'))return;
+  if(willPause&&!(await askOk('Pause all outbound WhatsApp sending? Email will continue. You can resume anytime from here.','Pause sending')))return;
   try{
     await sb('app_settings?id=eq.true',{method:'PATCH',body:JSON.stringify({
       messaging_paused:willPause,
@@ -11006,7 +11155,7 @@ async function toggleSettingsItem(type,id,active){
   try{await sb(`${table}?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({active:!active}),prefer:'return=minimal'});showToast(active?'Deactivated':'Activated','success');if(type==='round'){wcRounds=[];renderRoundsConfig();}else{wcServiceTypes=[];renderServiceTypesConfig();}}catch(e){showToast(e.message,'error');}
 }
 async function deleteSettingsItem(type,id,name){
-  if(!confirm(`Delete "${name}"?`))return;
+  if(!(await askOk(`Delete "${name}"?`,'Delete',{danger:true})))return;
   const table=type==='round'?'wc_rounds':'wc_service_types';
   try{await sb(`${table}?id=eq.${id}`,{method:'DELETE',prefer:'return=minimal'});showToast('Deleted','success');if(type==='round'){wcRounds=[];renderRoundsConfig();}else{wcServiceTypes=[];renderServiceTypesConfig();}}catch(e){showToast(e.message,'error');}
 }
@@ -11028,7 +11177,7 @@ if('serviceWorker' in navigator){
   // Never reload under someone's hands: wait while a job can still be undone, a card is being charged, a pop-up is open or something is being typed.
   function swReload(){
     const a=document.activeElement,typing=(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||[...document.querySelectorAll('textarea[id^="reply-"]')].some(t=>t.value.trim());
-    if(doneHolds.size||chargingNow.size||typing||document.querySelector('.modal-overlay.open')){setTimeout(swReload,3000);return;}
+    if(doneHolds.size||sendHolds.size||chargingNow.size||typing||document.querySelector('.modal-overlay.open')){setTimeout(swReload,3000);return;}
     location.reload();
   }
   // An installed app can stay open for days, so look for a new version each time it comes back to the front.
@@ -11041,7 +11190,7 @@ if('serviceWorker' in navigator){
 }
 
 // ── MODAL CLOSE ON BACKDROP ───────────────────────────────────────────────────
-['customerModal','jobModal','skipModal','quoteModal','invoiceModal','rescheduleModal','stripeLinkModal','paymentChoiceModal','moreMenuModal','teamModal','markStageModal','deleteConversationModal'].forEach(id=>{
+['customerModal','jobModal','skipModal','quoteModal','invoiceModal','rescheduleModal','stripeLinkModal','paymentChoiceModal','moreMenuModal','teamModal','markStageModal'].forEach(id=>{
   document.getElementById(id).addEventListener('click',function(e){if(e.target===this)closeModal(id);});
 });
 
