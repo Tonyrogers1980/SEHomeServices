@@ -1645,7 +1645,7 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='313';
+const BUILD_VERSION='314';
 const BUILD_DATE='22 Dec 2026 10:15';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
@@ -2146,9 +2146,10 @@ function logout(){
 // ── EMAIL OVERVIEW ───────────────────────────────────────────────────────────
 // Inbound mail for support@ is synced into email_messages by the `email-sync` edge function (pg_cron, every 5 min).
 // Customer mail is linked to wc_customers by email address; everything else is triaged into enquiry / admin / noise / unsorted.
-let emailRows=[],emailTab='customers',emailShowHandled=false,emailShowNoise=false,emailSync=null;
+let webRows=[],webShowSpam=false;
+let emailRows=[],emailTab='website',emailShowHandled=false,emailShowNoise=false,emailSync=null;
 const emailUrl={};
-const EMAIL_TABS=[['customers','Customers','user',['customer']],['enquiries','Enquiries','chat',['enquiry']],['other','Other','list',['admin','unsorted','noise']]];
+const EMAIL_TABS=[['website','Website','globe',[]],['customers','Customers','user',['customer']],['enquiries','Enquiries','chat',['enquiry']],['other','Other','list',['admin','unsorted','noise']]];
 function emailAgo(ts){
   const s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000);
   if(s<60)return'just now';
@@ -2163,10 +2164,12 @@ async function renderEmail(){
   const el=document.getElementById('mainContent');
   el.innerHTML='<div class="loading"><div class="spinner"></div> Loading…</div>';
   try{
-    const [rows,st]=await Promise.all([
+    const [rows,st,web]=await Promise.all([
       sb('email_messages?order=received_at.desc&limit=400&select=*,wc_customers(id,name,address,postcode)'),
-      sb('email_sync_state?id=eq.inbox&select=*')
+      sb('email_sync_state?id=eq.inbox&select=*'),
+      sb('website_enquiries?order=created_at.desc&limit=300&select=*')
     ]);
+    webRows=web||[];
     emailRows=rows||[];emailSync=(st||[])[0]||null;
     emailRows.forEach(r=>{emailUrl[r.id]=r.web_link;});
   }catch(e){el.innerHTML=`<div class="empty"><div class="empty-title">Could not load</div><div class="empty-sub">${esc(e.message)}</div></div>`;return;}
@@ -2195,11 +2198,52 @@ function emailRow(r){
   </div>
   <div class="sq-acts"><button class="sq-act${r.handled?'':' green'}" onclick="emailHandled('${r.id}',${!r.handled})">${r.handled?'Undo':'✓ Handled'}</button>${c?`<button class="sq-act" onclick="showCustomer('${c.id}','messages')">Open customer</button>`:`${moves.map(m=>`<button class="sq-act" onclick="emailSetBucket('${r.id}','${m[0]}')">→ ${m[1]}</button>`).join('')}${r.bucket!=='noise'?`<button class="sq-act danger" onclick="emailBlock('${r.id}')">Block</button>`:''}`}</div></div>`;
 }
+// Website form enquiries (table website_enquiries, filled by the web-enquiry edge function). Old form entries have status 'backfilled' and never got an automatic reply.
+function webOpen(r){return !r.handled&&(r.status==='limited'||r.status==='backfilled');}
+function webDetails(r){
+  const d=r.details||{};
+  return[d.property_type?String(d.property_type).replace(/_/g,'-'):'',d.bedrooms?d.bedrooms+' bed':'',d.front_back?String(d.front_back).replace(/_/g,' '):'',d.frequency==='one_off'?'one-off':d.frequency_weeks?'every '+d.frequency_weeks+' weeks':'',d.storeys?d.storeys+' storey':'',d.extras_text&&d.extras_text!=='none'?d.extras_text:''].filter(Boolean).join(' · ');
+}
+function webRow(r){
+  const badge=r.status==='new'?sqBadge('With the agent','sent'):r.status==='spam'?sqBadge('Spam','void'):r.status==='limited'?sqBadge('Held','follow'):sqBadge('From old form','draft');
+  const tel=String(r.phone||'').replace(/[^0-9+]/g,'');
+  const src=(r.utm&&r.utm.utm_source)||(r.referrer?String(r.referrer).replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'');
+  const det=webDetails(r);
+  return`<div class="sq-block"><div class="sq-row" style="--accent:${webOpen(r)?'var(--gold)':'transparent'}">
+    ${sqAv(r.name||'?','#33475f')}
+    <div class="sq-body"><div class="sq-name">${esc(r.name||'No name')}</div>
+      <div class="sq-sub" style="color:var(--text-soft);white-space:normal">${esc(String(r.service||'other').replace(/_/g,' '))}${r.postcode?' · '+esc(r.postcode):''}${det?' · '+esc(det):''}</div>
+      ${r.message?`<div class="sq-sub" style="white-space:pre-wrap">${esc(r.message)}</div>`:''}
+      ${r.status_reason&&r.status!=='backfilled'?`<div class="sq-sub" style="white-space:normal">${esc(r.status_reason)}</div>`:''}
+      <div class="sq-chips">${badge}${r.phone?sqChip(r.phone,'','mono'):''}${r.email?sqChip(r.email,'','mono'):''}${src&&!/sehomeservices/.test(src)?sqChip('from '+src,'#52667d','ghost'):''}${r.handled?sqChip('handled','#52667d','ghost'):''}</div></div>
+    <div class="sq-right"><span class="sq-lbl">${emailAgo(r.created_at)}</span></div>
+  </div>
+  <div class="sq-acts">${r.conversation_id?`<button class="sq-act" onclick="openConversationFromDashboard('${r.conversation_id}')">Open conversation</button>`:''}${tel?`<a class="sq-act" style="text-decoration:none" href="tel:${tel}">Call</a>`:''}${r.email?`<a class="sq-act" style="text-decoration:none" href="mailto:${encodeURIComponent(r.email).replace(/%40/g,'@')}">Email</a>`:''}${r.status==='new'?'':`<button class="sq-act${r.handled?'':' green'}" onclick="webHandled('${r.id}',${!r.handled})">${r.handled?'Undo':'✓ Handled'}</button>`}</div></div>`;
+}
+async function webHandled(id,val){
+  const patch={handled:val,handled_at:val?new Date().toISOString():null};
+  try{await sb(`website_enquiries?id=eq.${id}`,{method:'PATCH',body:JSON.stringify(patch),prefer:'return=minimal'});}catch(e){showToast(e.message,'error');return;}
+  const r=webRows.find(x=>x.id===id);if(r)Object.assign(r,patch);
+  drawEmail();
+}
+function drawWebsite(el,tabs){
+  const spam=webRows.filter(r=>r.status==='spam').length;
+  const list=webRows.filter(r=>(webShowSpam||r.status!=='spam')&&(emailShowHandled||!r.handled));
+  el.innerHTML=`${tabs}
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+      <button class="sq-act${emailShowHandled?' primary':''}" onclick="emailShowHandled=!emailShowHandled;drawEmail()">${emailShowHandled?'Hide handled':'Show handled'}</button>
+      ${spam?`<button class="sq-act${webShowSpam?' primary':''}" onclick="webShowSpam=!webShowSpam;drawEmail()">${webShowSpam?'Hide spam':'Show spam'} (${spam})</button>`:''}
+    </div>
+    ${list.length?`<div class="sq-list">${list.map(webRow).join('')}</div>`:'<div class="empty"><div class="empty-title">No website enquiries</div><div class="empty-sub">Quote and contact forms from sehomeservices.co.uk appear here.</div></div>'}`;
+}
 function drawEmail(){
   const el=document.getElementById('mainContent');
   const tab=EMAIL_TABS.find(t=>t[0]===emailTab)||EMAIL_TABS[0];
   const open=r=>!r.handled&&r.bucket!=='noise';
   const counts=Object.fromEntries(EMAIL_TABS.map(t=>[t[0],emailRows.filter(r=>t[3].includes(r.bucket)&&open(r)).length]));
+  counts.website=webRows.filter(webOpen).length;
+  const tabsHtml=`<div class="sq-tabs">${EMAIL_TABS.map(t=>`<button class="sq-tab${emailTab===t[0]?' on':''}" onclick="emailTab='${t[0]}';drawEmail()">${ic(t[2])}${t[1]}${counts[t[0]]?` (${counts[t[0]]})`:''}</button>`).join('')}</div>`;
+  if(tab[0]==='website'){drawWebsite(el,tabsHtml);return;}
   let list=emailRows.filter(r=>tab[3].includes(r.bucket));
   if(!emailShowHandled)list=list.filter(r=>!r.handled);
   if(tab[0]==='other'&&!emailShowNoise)list=list.filter(r=>r.bucket!=='noise');
@@ -2209,7 +2253,7 @@ function drawEmail(){
       <div style="min-width:0">${emailSyncLine()}</div>
       <button class="sq-act" onclick="emailSyncNow()">↻ Sync now</button>
     </div>
-    <div class="sq-tabs">${EMAIL_TABS.map(t=>`<button class="sq-tab${emailTab===t[0]?' on':''}" onclick="emailTab='${t[0]}';drawEmail()">${ic(t[2])}${t[1]}${counts[t[0]]?` (${counts[t[0]]})`:''}</button>`).join('')}</div>
+    ${tabsHtml}
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
       <button class="sq-act${emailShowHandled?' primary':''}" onclick="emailShowHandled=!emailShowHandled;drawEmail()">${emailShowHandled?'Hide handled':'Show handled'}</button>
       ${tab[0]==='other'?`<button class="sq-act${emailShowNoise?' primary':''}" onclick="emailShowNoise=!emailShowNoise;drawEmail()">${emailShowNoise?'Hide noise':'Show noise'}</button>`:''}
@@ -2674,7 +2718,7 @@ function escalationCardHtml(r,msgs,lead){
       <summary class="conv-transcript-toggle">View full conversation (${msgs.length} messages)</summary>
       <div style="margin-top:10px;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--navy-900);border-radius:8px">
         ${msgs.map(m=>`<div style="align-self:${m.direction==='inbound'?'flex-start':'flex-end'};max-width:85%">
-          <div style="font-size:10px;color:var(--text-muted);margin-bottom:2px;text-align:${m.direction==='inbound'?'left':'right'}">${m.direction==='inbound'?'Customer':(m.message_type==='email'?'✉ Emailed':'Sent')} · ${escTimeAgo(m.created_at)}</div>
+          <div style="font-size:10px;color:var(--text-muted);margin-bottom:2px;text-align:${m.direction==='inbound'?'left':'right'}">${m.direction==='inbound'?(m.message_type==='web_form'?'🌐 Website form':'Customer'):(m.message_type==='email'?'✉ Emailed':'Sent')} · ${escTimeAgo(m.created_at)}</div>
           <div style="background:${m.direction==='inbound'?'var(--border)':'var(--gold)'};color:${m.direction==='inbound'?'var(--text)':'var(--navy-900)'};padding:8px 10px;border-radius:10px;font-size:13px;white-space:pre-wrap">${esc(m.message_text||'')}${renderMessageMedia(m)}</div>
         </div>`).join('')}
       </div>
@@ -2733,7 +2777,8 @@ function followupStatusPills(conv,msgs){
 }
 function renderConvCard(conv,msgs,badge){
   const lastInbound=[...(msgs||[])].reverse().find(m=>m.direction==='inbound');
-  const staleMs=lastInbound?(Date.now()-new Date(lastInbound.created_at).getTime()):Infinity;
+  const lastWa=[...(msgs||[])].reverse().find(m=>m.direction==='inbound'&&m.message_type!=='web_form');
+  const staleMs=lastWa?(Date.now()-new Date(lastWa.created_at).getTime()):Infinity;
   const windowClosed=staleMs>24*60*60*1000;
   const toneClass=badge?.tone?`conv-tone-${badge.tone}`:'';
   const stageLabel=convStageLabel(conv);
@@ -2779,7 +2824,7 @@ function renderConvCard(conv,msgs,badge){
       <summary class="conv-transcript-toggle">View full conversation (${msgs.length} messages)</summary>
       <div style="margin-top:10px;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--navy-900);border-radius:8px">
         ${msgs.map(m=>`<div style="align-self:${m.direction==='inbound'?'flex-start':'flex-end'};max-width:85%">
-          <div style="font-size:10px;color:var(--text-muted);margin-bottom:2px;text-align:${m.direction==='inbound'?'left':'right'}">${m.direction==='inbound'?'Customer':(m.message_type==='email'?'✉ Emailed':'Sent')} · ${escTimeAgo(m.created_at)}</div>
+          <div style="font-size:10px;color:var(--text-muted);margin-bottom:2px;text-align:${m.direction==='inbound'?'left':'right'}">${m.direction==='inbound'?(m.message_type==='web_form'?'🌐 Website form':'Customer'):(m.message_type==='email'?'✉ Emailed':'Sent')} · ${escTimeAgo(m.created_at)}</div>
           <div style="background:${m.direction==='inbound'?'var(--border)':'var(--gold)'};color:${m.direction==='inbound'?'var(--text)':'var(--navy-900)'};padding:8px 10px;border-radius:10px;font-size:13px;white-space:pre-wrap">${esc(m.message_text||'')}${renderMessageMedia(m)}</div>
         </div>`).join('')}
       </div>
@@ -3219,7 +3264,8 @@ function convDetailHtml(c,msgs,e){
   const col=(CONV_BUCKETS.find(b=>b[0]===bucket)||[0,0,'var(--text-muted)'])[2];
   const acts=actionsByConv[c.id]||[];
   const lastInbound=[...msgs].reverse().find(m=>m.direction==='inbound');
-  const windowClosed=(lastInbound?(Date.now()-new Date(lastInbound.created_at).getTime()):Infinity)>24*3600*1000;
+  const lastWa=[...msgs].reverse().find(m=>m.direction==='inbound'&&m.message_type!=='web_form'); // a website form opens no WhatsApp session
+  const windowClosed=(lastWa?(Date.now()-new Date(lastWa.created_at).getTime()):Infinity)>24*3600*1000;
   const cid=convCustomerId(c),q=convQuoteInfo(c);
   const initial=esc((c.customer_name||'?').trim().charAt(0).toUpperCase()||'?');
   const priceTxt=q.price!=null&&q.price!==''?`£${Number(q.price).toFixed(2)} `:'';
@@ -3234,7 +3280,7 @@ function convDetailHtml(c,msgs,e){
   else if(bucket==='enquiry'){title=convStageLabel(c);sub=CONV_WAITING_LABELS[c.waiting_on]||'';}
   else if(bucket==='service'){title=convStageLabel(c);sub=CONV_WAITING_LABELS[c.waiting_on]||'';}
   else{title=convStageLabel(c);sub=c.status_reason?('Finished: '+c.status_reason):'Finished conversation';}
-  const bubbles=msgs.map(m=>{const isAi=m.direction!=='inbound'&&(m.source==='ai'||m.message_type==='holding')&&m.message_type!=='email';return `<div class="ib-b ${m.direction==='inbound'?'in':'out'}${isAi?' ai':''}"><div class="ib-bm">${m.direction==='inbound'?'Customer':(m.message_type==='email'?'✉ Emailed':(isAi?(m.message_type==='holding'?'⏳ Holding reply (automatic)':m.agent_proposal_id?'🤖 Agent (you sent it)':'🤖 Jarvis (AI)'):'You'))} · ${escTimeAgo(m.created_at)}</div><div class="ib-bt">${esc(m.message_text||'')}${renderMessageMedia(m)}</div></div>`;}).join('');
+  const bubbles=msgs.map(m=>{const isAi=m.direction!=='inbound'&&(m.source==='ai'||m.message_type==='holding')&&m.message_type!=='email';return `<div class="ib-b ${m.direction==='inbound'?'in':'out'}${isAi?' ai':''}"><div class="ib-bm">${m.direction==='inbound'?(m.message_type==='web_form'?'🌐 Website form':'Customer'):(m.message_type==='email'?(m.source==='ai'?'✉ 🤖 Agent emailed':'✉ Emailed'):(isAi?(m.message_type==='holding'?'⏳ Holding reply (automatic)':m.agent_proposal_id?'🤖 Agent (you sent it)':'🤖 Jarvis (AI)'):'You'))} · ${escTimeAgo(m.created_at)}</div><div class="ib-bt">${esc(m.message_text||'')}${renderMessageMedia(m)}</div></div>`;}).join('');
   const more=isTerminalConv(c)?`<button class="btn btn-primary btn-sm" onclick="convReopen('${c.id}')">Reopen</button>`:convCloseAsButtons(c.id);
   return `<div class="ib-in" id="conv-card-${c.id}">
     <div class="ib-dh">
@@ -7452,7 +7498,7 @@ async function deleteInvoice(id){
 // ── OWING / PAYMENTS ──────────────────────────────────────────────────────────
 
 // ═══ v1.0.166 design-system helpers ═══════════════════════════════════════════
-const SQI={
+const SQI={globe:'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.5 2.5 3.8 5.6 3.8 9s-1.3 6.500-3.800 9c-2.500-2.500-3.800-5.600-3.800-9s1.300-6.500 3.800-9z',
   svc_windows:'M4 4h16v16H4zM12 4v16M4 12h16',
   svc_gutters:'M3 7h12a4 4 0 014 4v9M8 4.5v5M13 4.5v5M16.5 20h5',
   svc_repairs:'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
