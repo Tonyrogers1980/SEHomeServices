@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ClearRound">
-<meta name="theme-color" content="#101f30">
+<meta name="theme-color" content="#050d17">
 <title>ClearRound – SE Home Services</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='32' fill='%23050d17'/><text x='96' y='130' font-size='100' text-anchor='middle' font-family='sans-serif' font-weight='700' fill='%23ffb200'>SE</text></svg>">
@@ -737,7 +737,7 @@ button.sq-tile{font-family:inherit;color:var(--text);width:100%;display:block;}
   .cu-detail{min-width:0;}
   .cu-list .sq-filters{flex-wrap:wrap;overflow:visible;}
   .cu-detail .back-btn{display:none;}
-  .cu-sel>.sq-row{background:rgba(92,179,255,.10);box-shadow:inset 3px 0 0 var(--gold);}
+  .cu-sel>.cl-r{background:rgba(92,179,255,.10);box-shadow:inset 3px 0 0 var(--gold);}
   .cu-none{display:flex;flex-direction:column;align-items:center;gap:12px;padding:120px 20px;color:var(--text-muted);font-size:14px;border:1px dashed var(--border);border-radius:16px;}
   .cu-none svg{width:34px;height:34px;color:var(--gold);}
 }
@@ -1160,6 +1160,118 @@ summary.rg-h::-webkit-details-marker{display:none;}
   .rd-prog>i>b{display:block;height:100%;background:var(--done);}
 }
 @media(min-width:768px){.jr{padding:0 10px;}.jr-x{padding-left:36px;}}
+
+/* ═══ v1.0.316 — more room on Round; Customers rows; Inbox list and chat on phones ═══ */
+.jr-h{min-height:72px;padding:14px 0;align-items:flex-start;gap:12px;}
+.jr-n{width:22px;line-height:21px;}
+.jr-b{gap:4px;}
+.jr-h{flex-wrap:wrap;row-gap:4px;}
+.jr-h>.jr-note{flex:1 0 100%;padding-left:34px;}
+.jr-note{-webkit-line-clamp:1;}
+.jr-note.bad{color:var(--danger);}
+.jr-r{gap:4px;}
+.jr-x{padding:0 0 18px 34px;}
+.jr-more b{display:block;font-weight:500;color:var(--text);margin-bottom:4px;}
+.jr-more{margin-bottom:16px;}
+.jr-btn.pri{background:var(--gold);border-color:var(--gold);color:var(--navy-900);}
+.rr{padding-top:10px!important;padding-bottom:10px!important;}
+.rg-h{margin-top:20px;min-height:52px;}
+summary.rg-h{margin-top:0;border-top:none;padding:0;}
+summary.rg-h .rg-t{color:var(--text-soft);font-weight:600;}
+.rd-need{width:100%;min-height:48px;margin-bottom:8px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--border);border-radius:14px;background:none;color:var(--warn);font-size:14px;font-weight:600;text-align:left;cursor:pointer;}
+.rd-need svg{width:18px;height:18px;color:var(--text-muted);}
+.cl-top{display:flex;gap:8px;align-items:center;margin-bottom:12px;}
+.cl-top .sq-search{flex:1;margin:0;}
+.cl-top .sq-search input{height:48px;font-size:16px;}
+.cl-add{flex:none;width:48px;height:48px;border:none;border-radius:12px;background:var(--gold);color:var(--navy-900);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.cl-add svg{width:22px;height:22px;}
+.cl-sum{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px;color:var(--text-muted);}
+.cl .sq-block+.sq-block{border-top:none;}
+.cl-r{width:100%;min-height:72px;padding:14px 0;display:flex;align-items:flex-start;gap:16px;border:none;border-bottom:1px solid var(--border);background:none;color:var(--text);text-align:left;cursor:pointer;}
+.cl-r:active{background:var(--navy-800);}
+.cl-n{color:var(--text-soft);line-height:21px;}
+.cl-n.none{color:var(--text-muted);}
+.tb-ic{flex:none;width:44px;height:44px;padding:0;border:none;background:none;color:var(--text-soft);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;text-decoration:none;cursor:pointer;}
+.tb-ic svg{width:22px;height:22px;}
+.tb-ic.go{color:var(--gold);}
+.cp-h{margin:0;padding:22px 0 6px;font-size:14px;font-weight:600;color:var(--text-muted);}
+.cp-r{width:100%;padding:14px 0;display:flex;flex-direction:column;gap:4px;border:none;border-bottom:1px solid var(--border);background:none;color:var(--text-muted);font-size:14px;line-height:1.35;text-align:left;cursor:pointer;}
+.cp-r1{display:flex;justify-content:space-between;align-items:baseline;gap:12px;}
+.cp-r1 b{min-width:0;font-size:16px;font-weight:600;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cp-r i,.cp-t i,.sh i{font-style:normal;}
+.cp-sn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cp-r.new .cp-r1 b{font-weight:700;}.cp-r.new .cp-sn{color:var(--text-soft);}
+.cp-why{font-weight:600;color:var(--warn);}.cp-why.bad{color:var(--danger);}.cp-why.quiet{font-weight:500;color:var(--text-muted);}
+.cp-out{display:block;margin-top:8px;max-width:none!important;}
+.conv-open .topbar,.conv-open .area-tabs,.conv-open .bottom-nav{display:none!important;}
+.conv-open #app{height:100dvh;}
+.conv-open .main-scroll{overflow:hidden;}
+.conv-open .main{height:100%;max-width:none;padding:0!important;}
+.cp-t{height:100%;display:flex;flex-direction:column;}
+.cp-head{flex:none;height:64px;padding:0 6px 0 2px;display:flex;align-items:center;border-bottom:1px solid var(--border);}
+.cp-who{flex:1;min-width:0;height:56px;padding:0;border:none;background:none;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;}
+.cp-who b{font-size:16px;font-weight:700;color:var(--white);}
+.cp-who i{font-size:14px;color:var(--text-muted);}
+.cp-who b,.cp-who i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cp-need{flex:none;max-height:45%;overflow-y:auto;padding:12px 16px;border-bottom:1px solid var(--border);font-size:14px;line-height:1.4;font-weight:600;color:var(--warn);}
+.cp-need>summary{display:flex;gap:12px;align-items:flex-start;list-style:none;cursor:pointer;}
+.cp-need>summary::-webkit-details-marker{display:none;}
+.cp-need span:first-child{flex:1;min-width:0;}
+.cp-need>span,.cp-need:not([open])>summary>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.cp-need>summary>i{flex:none;color:var(--gold);}
+.cp-act{display:flex;gap:8px;align-items:flex-start;padding-top:12px;margin-top:12px;border-top:1px solid var(--border);font-weight:400;color:var(--text);}
+.cp-act b{display:block;color:var(--text-soft);font-weight:600;}
+.cp-act i{display:block;font-weight:600;}.cp-act i.ok{color:var(--done);}.cp-act i.bad{color:var(--danger);}
+.cp-actb{flex:none;display:flex;margin-top:-10px;}
+.cp-chat{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:14px;}
+.cp-chat>:first-child{margin-top:auto;}
+.cp-day{align-self:center;font-size:14px;color:var(--text-muted);}
+.cp-b{align-self:flex-start;max-width:84%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;}
+.cp-b.me{align-self:flex-end;align-items:flex-end;}
+.cp-b>span{max-width:100%;padding:10px 14px;border-radius:16px;background:var(--navy-700);color:var(--text);font-size:16px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;}
+.cp-b.me>span{background:#1d4a75;}
+.cp-b>i{font-size:12px;color:var(--text-muted);}
+.cp-sug{padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--navy-800);}
+.cp-sug>i{font-size:14px;color:var(--text-muted);}
+.cp-sug p{margin:6px 0 14px;font-size:16px;line-height:1.4;white-space:pre-wrap;}
+.cp-sug>div,.cp-shut>div{display:flex;gap:8px;}
+.cp-sug .jr-btn,.cp-shut .jr-btn{flex:1;padding:0 12px;}
+.cp-comp{flex:none;display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(12px + var(--safe-bottom));background:var(--navy-800);border-top:1px solid var(--border);}
+.cp-comp textarea{flex:1;min-width:0;height:48px;max-height:140px;padding:12px 14px;resize:none;border:1px solid var(--border);border-radius:14px;background:var(--navy-900);color:var(--text);font-size:16px;line-height:1.4;outline:none;}
+.cp-comp textarea:focus{border-color:var(--gold);}
+.cp-send{flex:none;width:48px;height:48px;border:none;border-radius:50%;background:var(--gold);color:var(--navy-900);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.cp-send:disabled{opacity:.5;}
+.cp-send svg{width:22px;height:22px;}
+.cp-shut{flex:none;padding:16px 16px calc(16px + var(--safe-bottom));background:var(--navy-800);border-top:1px solid var(--border);}
+.cp-shut p{margin:0 0 14px;font-size:16px;line-height:1.4;}
+.conv-open .toast{bottom:auto;top:72px;}
+.sh{display:flex;flex-direction:column;gap:20px;}
+.sh-h{display:flex;justify-content:space-between;gap:12px;}
+.sh-h h2{margin:0 0 2px;font-size:20px;color:var(--white);}
+.sh-h i,.sh-i i{font-size:14px;color:var(--text-muted);}
+.sh-h .tb-ic{margin:-8px -8px 0 0;}
+.sh-i{width:100%;min-height:54px;padding:10px 0;border:none;border-bottom:1px solid var(--border);background:none;color:var(--text);text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;}
+.sh-i b,.sh-c>b{font-size:16px;font-weight:600;}
+.sh-c>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.sh-c .sq-fchip,#cp-chips .sq-fchip,#custChips .sq-fchip{min-height:44px;padding:0 16px;font-size:14px;}
+.sh-d{display:flex;gap:28px;}
+.sh-d button{min-height:44px;padding:0;border:none;background:none;color:var(--danger);font-size:14px;font-weight:600;cursor:pointer;}
+@media(max-width:767px){
+  .rd-col+.rd-col>div.rg-h{margin-top:28px;}
+  .has-back .back-btn{display:none;}
+  .sq-qa{gap:4px;}
+  .rn-row{margin:4px 0 10px;}
+  .rd-prog{padding:6px 0 4px;}
+  .pg-round .wx-day{border:none;background:none;padding:0;margin:0 0 6px;min-height:36px;}
+  .pg-round .wx-day .wx{font-size:14px;}
+  .rg-t{white-space:normal;line-height:1.3;}
+  .rg-t i{display:block;margin:2px 0 0;}
+  .rg-b{padding:0 8px;}
+  .rg-h>.rg-b:last-child{margin-right:-8px;}
+  .cl-r,.cp-r{margin:0 -16px;padding-left:16px;padding-right:16px;width:calc(100% + 32px);}
+  #cp-chips{margin-bottom:0;}
+}
+@media(min-width:768px){.cl-r{padding-left:10px;padding-right:10px;}}
 </style>
 </head>
 <body>
@@ -1753,8 +1865,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='315';
-const BUILD_DATE='22 Dec 2026 15:30';
+const BUILD_VERSION='316';
+const BUILD_DATE='22 Dec 2026 16:00';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -2039,7 +2151,7 @@ let danImgs=[];
 let danMsgs=[];try{danMsgs=JSON.parse(localStorage.getItem('cr_danielle')||'[]');}catch(e){danMsgs=[];}
 let danBusy=false,danLastCtx=null;
 function danSave(){try{localStorage.setItem('cr_danielle',JSON.stringify(danMsgs.slice(-40)));}catch(e){}}
-function danCtxId(){return (currentPageId==='messaging'&&CONV_INBOX_MQ.matches&&convSelId&&messagingConvById[convSelId])?convSelId:null;}
+function danCtxId(){const id=CONV_INBOX_MQ.matches?convSelId:convPhoneId;return (currentPageId==='messaging'&&id&&messagingConvById[id])?id:null;}
 function danCtxName(id){const c=messagingConvById[id];return c?(c.customer_name||c.customer_phone||'this conversation'):'';}
 function danFmt(t){return esc(t).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');}
 function danBody(t){
@@ -2223,6 +2335,7 @@ function consumeDeepLinkConvId(){
   return m[1];
 }
 function scrollToConvCardWhenReady(convId,attemptsLeft){
+  if(!CONV_INBOX_MQ.matches){openConvPhone(convId);return;}
   attemptsLeft=attemptsLeft===undefined?20:attemptsLeft;
   const el=document.getElementById('conv-card-'+convId);
   if(el){
@@ -2600,7 +2713,11 @@ function navigate(page){
   if(page==='dashboard')renderDashboard();
   else if(page==='control-room')renderControlRoom();
   else if(page==='round')renderRound();
-  else if(page==='messaging')renderMessaging();
+  else if(page==='messaging'){
+    convPhoneId=convPhoneNext;convPhoneNext=null;
+    // Back from a chat to the list (or the other way) redraws at once from what was loaded in the last minute
+    if(navRestoring&&convSectionCache&&Date.now()-convCacheAt<60000)renderMessagingFromCache();else renderMessaging();
+  }
   else if(page==='email')renderEmail();
   else if(page==='jobs')renderJobs();
   else if(page==='customers')renderCustomers();
@@ -2638,6 +2755,7 @@ function navScrollEl(){return document.querySelector('.main-scroll');}
 function navKey(r){return r?(r.view?r.view+':'+r.id:'page:'+r.page):'';}
 function navState(route,scroll){return {cr:1,route,depth:navDepth,scroll:scroll||0};}
 function navRecord(route){
+  convScreen(route.view==='conv');
   if(navRestoring){navCurrent=route;return;}
   try{
     const sc=navScrollEl();const top=sc?sc.scrollTop:0;
@@ -2658,6 +2776,7 @@ function navRecord(route){
 function navUpdateBackBtn(){
   const b=document.getElementById('navBackBtn');
   if(b)b.style.display=navDepth>0?'flex':'none';
+  document.body.classList.toggle('has-back',navDepth>0);
 }
 function navBack(fallbackPage){
   if(navDepth>0)history.back();
@@ -2669,6 +2788,12 @@ function navShow(r){
   if(r.view==='customer')return showCustomer(r.id,r.tab);
   if(r.view==='quote')return showQuote(r.id);
   if(r.view==='invoice')return showInvoice(r.id);
+  if(r.view==='conv'){
+    if(CONV_INBOX_MQ.matches){convSelId=r.id;return navigate('messaging');}
+    const k=navRestoring;navRestoring=true;convPhoneNext=r.id;
+    try{navigate('messaging');}finally{navRestoring=k;}
+    navCurrent=r;return;
+  }
   if(r.page==='customers'&&r.id){custSelectedId=r.id;if(r.tab)custTab=r.tab;}
   return navigate(r.page||'dashboard');
 }
@@ -2706,6 +2831,7 @@ window.addEventListener('popstate',e=>{
 function refreshCurrentPage(){
   const icon=document.getElementById('refreshIcon');
   if(icon)icon.style.animation='spin .6s linear infinite';
+  convCacheAt=0;
   navShow(navCurrent||{page:getCurrentPage()});
   setTimeout(()=>{if(icon)icon.style.animation='';},600);
 }
@@ -3061,7 +3187,7 @@ async function sendManualReply(conversationId){
   const conv=messagingConvById[conversationId];
   if(!conv||!conv.customer_phone){showToast('Missing customer phone number for this conversation','error');return;}
   const btn=document.getElementById('send-btn-'+conversationId);
-  btn.disabled=true;btn.textContent='Sending…';
+  btn.disabled=true;if(!btn.dataset.icon)btn.textContent='Sending…';
   try{
     const res=await fetch(MANUAL_REPLY_WEBHOOK_URL,{
       method:'POST',
@@ -3069,11 +3195,12 @@ async function sendManualReply(conversationId){
       body:JSON.stringify({conversation_id:conversationId,customer_phone:conv.customer_phone,message_text:text,sender_user_id:currentUser?.id||null})
     });
     if(!res.ok)throw new Error('Failed to send reply');
-    showToast('Reply sent','success');
+    cpSent=true;ta.value='';
+    showToast('Reply sent','success',{sub:conv.customer_name||''});
     renderMessaging();
   }catch(e){
-    showToast(e.message,'error');
-    btn.disabled=false;btn.textContent='Send';
+    showToast('Reply not sent','error',{sub:'Your message is still there. '+e.message,sticky:true});
+    btn.disabled=false;if(!btn.dataset.icon)btn.textContent='Send';
   }
 }
 let customerIdByPhone={};
@@ -3499,53 +3626,128 @@ function convGroupHeader(label,n){
   return `<div class="cv-gh" style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin:16px 0 8px">${label} · ${n}</div>`;
 }
 function renderMessagingFromCache(){
-  if(!convSectionCache)return;
+  if(!convSectionCache||currentPageId!=='messaging')return;
+  if(navCurrent&&navCurrent.view&&navCurrent.view!=='conv')return; // moved on to a customer, quote or invoice while this loaded
+  setInboxCount(convSectionCache.convs.filter(convNeedsReply).length);
   if(CONV_INBOX_MQ.matches){renderConvInbox();return;}
-  const {messagesByConv}=convSectionCache;
-  const g=convGroups();
-  const el=document.getElementById('mainContent');
-  const counts={
-    needsReply:g.needsReply.length,service:g.service.length,sales:g.sales.length,archive:g.archive.length,all:g.all.length,
-    archiveBy:g.archive.reduce((m,c)=>{const o=convOutcome(c);m[o]=(m[o]||0)+1;return m;},{}),
-  };
-  setInboxCount(counts.needsReply);
-  let bodyHtml='',emptyTitle='',barHtml='',subText='',shown=0;
-  if(convTab==='needsReply'){
-    const parts=[['service','Customer service'],['sales','Sales'],['other','Other (vendors, spam)']]
-      .map(([kind,label])=>[label,g.needsReply.filter(c=>convKind(c)===kind)]).filter(([,l])=>l.length);
-    bodyHtml=parts.map(([label,list])=>convGroupHeader(label,list.length)+list.map(c=>convCardFor(c,messagesByConv)).join('')).join('');
-    shown=g.needsReply.length;
-    emptyTitle='Nothing waiting on you';
-  }else if(convTab==='service'||convTab==='sales'){
-    const base=convTab==='service'?g.service:g.sales;
-    const list=applyConvSub(base,convSubFilter);
-    barHtml=convSubFilterBar(base,convTab==='sales');
-    subText=convTab==='service'?'<div class="page-sub" style="margin:-4px 0 8px">Messages from existing customers.</div>':'<div class="page-sub" style="margin:-4px 0 8px">New enquiries and quotes in progress.</div>';
-    bodyHtml=list.map(c=>convCardFor(c,messagesByConv)).join('');
-    shown=list.length;
-    emptyTitle=convSubFilter==='live'?(convTab==='service'?'No live customer service conversations':'No live sales conversations'):'Nothing here right now';
-  }else if(convTab==='archive'){
-    const filtered=archiveFilter==='ALL'?g.archive:g.archive.filter(c=>convOutcome(c)===archiveFilter);
-    bodyHtml=filtered.map(c=>convCardFor(c,messagesByConv,{useEscalation:false})).join('');
-    shown=filtered.length;
-    barHtml=archiveFilterBar(counts);
-    emptyTitle='Nothing archived yet';
-  }else{
-    // All = truly everything non-deleted. Finished conversations are dimmed so live ones stand out.
-    bodyHtml=g.all.map(c=>convCardFor(c,messagesByConv,{useEscalation:false,dim:isTerminalConv(c)})).join('');
-    shown=g.all.length;
-    emptyTitle='No conversations yet';
+  renderConvPhone();
+}
+// ── INBOX ON A PHONE (v1.0.316): a list, then one chat. Same data, buckets and actions as the desktop inbox. ──
+let convPhoneId=null,convPhoneNext=null,convCacheAt=0,convSearchOpen=false;
+// Full-height chat: hides the title, tabs and bottom bar, and lets the keyboard push the message box up.
+function convScreen(on){
+  if(document.body.classList.contains('conv-open')===!!on)return;
+  document.body.classList.toggle('conv-open',!!on);
+  const m=document.querySelector('meta[name=viewport]');
+  if(m){const base=m.content.replace(/,?\s*interactive-widget=[\w-]+/,'');m.content=on?base+', interactive-widget=resizes-content':base;}
+}
+function openConvPhone(id){
+  convPhoneId=id;navRecord({view:'conv',id});
+  if(convSectionCache&&convSectionCache.convs.some(c=>c.id===id))renderMessagingFromCache();
+}
+function cpFilter(k){
+  convInboxView=k==='closed'?'archive':'active';convKindFilter=k==='sales'||k==='service'?k:'all';
+  if(k!=='closed')archiveFilter='ALL';
+  cpDrawList();
+}
+function cpSearchToggle(){convSearchOpen=!convSearchOpen;if(!convSearchOpen)convSearch='';renderConvPhone();if(convSearchOpen){const i=document.getElementById('cp-search');if(i)i.focus();}}
+function cpReason(c,bucket){
+  const e=openEscalationByConv[c.id],acts=actionsByConv[c.id]||[];
+  if(bucket==='action'){
+    const code=e&&e.reason_code,main=e?({Billing:'Billing question',Quote:'Wants a price',Complaint:'Complaint',Reschedule:'Wants to reschedule',Support:'Needs help',Attachment:'Sent a photo or file'}[escalationReasonLabel(code)]||'Needs a look'):acts.length?(ACTION_LABELS[acts[0].action_type]||'Task'):c.status==='accepted'?'Accepted, needs booking':'';
+    const bad=(e&&escalationReasonLabel(code)==='Complaint')||acts.some(a=>a.action_type==='complaint');
+    return main||e?{t:[main,e&&e.suggested_reply?'reply suggested':''].filter(Boolean).join(' · '),bad}:null;
   }
-  el.innerHTML=`
-    <div class="sq-top"><span class="sq-pill">${counts.needsReply} need you · ${counts.sales} sales · ${counts.service} customer service · ${counts.archive} closed</span></div>
-    ${convTabBar(counts)}
-    ${subText}${barHtml}
-    ${!shown?`<div class="empty"><div class="empty-title">${emptyTitle}</div></div>`:`<div class="cv-grid">${bodyHtml}</div>`}`;
+  if(bucket==='quoted'){const q=convQuoteInfo(c);return{t:'Quote sent'+(q.price!=null&&q.price!==''?' · £'+Number(q.price).toFixed(2):''),quiet:true};}
+  if(bucket==='archive')return{t:convStageLabel(c),quiet:true};
+  return null;
+}
+function cpRow(c,msgs,bucket){
+  const last=(msgs||[]).slice(-1)[0];
+  const snip=last?((last.direction==='outbound'?'You: ':'')+(String(last.message_text||'').replace(/\s+/g,' ').trim()||(last.media_urls&&last.media_urls.length?'Photo':''))):'';
+  const why=cpReason(c,bucket);
+  return`<button type="button" class="cp-r${bucket==='action'?' new':''}" onclick="openConvPhone('${c.id}')"><span class="cp-r1"><b>${esc(c.customer_name||c.customer_phone||'Unknown')}</b><i>${escTimeAgo(c.last_message_at).replace(' ago','')}</i></span><span class="cp-sn">${esc(snip)}</span>${why&&why.t?`<span class="cp-why${why.bad?' bad':why.quiet?' quiet':''}">${esc(why.t)}</span>`:''}</button>`;
+}
+function cpDrawList(){
+  const d=convInboxData(),live=d.convs.filter(c=>!isTerminalConv(c));
+  const cur=convInboxView==='archive'?'closed':convKindFilter==='all'?'open':convKindFilter;
+  const chip=(k,l,n)=>`<button type="button" class="sq-fchip${cur===k?' on':''}" aria-pressed="${cur===k}" onclick="cpFilter('${k}')">${l}<span class="n">${n}</span></button>`;
+  const head=document.getElementById('cp-chips'),list=document.getElementById('cp-list');if(!head||!list)return;
+  head.innerHTML=chip('open','Open',live.length)+chip('sales','Sales',live.filter(c=>convKind(c)==='sales').length)+chip('service','Service',live.filter(c=>convKind(c)==='service').length)+chip('closed','Closed',d.counts.archive);
+  const outcome=cur==='closed'?`<select class="rp cp-out" aria-label="Outcome" onchange="archiveFilter=this.value;cpDrawList()"><option value="ALL">Any outcome</option>${Object.entries(CONV_OUTCOME_LABELS).map(([k,l])=>`<option value="${k}"${archiveFilter===k?' selected':''}>${l}</option>`).join('')}</select>`:'';
+  list.innerHTML=outcome+(d.groups.some(g=>g.list.length)?d.groups.filter(g=>g.list.length).map(g=>`<h2 class="cp-h">${esc(g.label)} · ${g.list.length}</h2>${g.list.map(c=>cpRow(c,d.messagesByConv[c.id],g.key)).join('')}`).join(''):sqEmpty(convSearch?'No matches':'Nothing here',convSearch?'Try a name, number or word from the message.':''));
+}
+function renderConvPhone(){
+  const el=document.getElementById('mainContent');
+  const c=convPhoneId&&convSectionCache.convs.find(x=>x.id===convPhoneId);
+  convScreen(!!c);
+  if(c){
+    const old=document.getElementById('reply-'+c.id),draft=old?old.value:'';
+    el.innerHTML=cpThread(c,convSectionCache.messagesByConv[c.id]||[]);
+    const t=document.getElementById('reply-'+c.id);if(t&&draft&&!t.disabled&&!cpSent){t.value=draft;cpGrow(t);}
+    cpSent=false;
+    const ch=document.getElementById('cp-chat');if(ch){ch.scrollTop=ch.scrollHeight;setTimeout(()=>{ch.scrollTop=ch.scrollHeight;},250);}
+    danCtxRefresh();return;
+  }
+  if(convPhoneId){convPhoneId=null;showToast('That conversation is no longer here','error');}
+  document.getElementById('topbarAction').innerHTML=`<button type="button" class="tb-ic" aria-label="Search conversations" onclick="cpSearchToggle()">${ic('search')}</button>`;
+  el.innerHTML=`<div id="cp-root">${convSearchOpen||convSearch?`<div class="sq-search">${ic('search')}<input id="cp-search" type="search" aria-label="Search conversations" placeholder="Name, number or message" value="${esc(convSearch)}" oninput="convSearch=this.value;cpDrawList()"></div>`:''}<div class="sq-filters" id="cp-chips"></div><div id="cp-list"></div></div>`;
+  cpDrawList();danCtxRefresh();
+}
+let cpSent=false;
+function cpGrow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,140)+'px';}
+function cpUse(id){useSuggestedReply(id);const t=document.getElementById('reply-'+id);if(t&&!t.disabled){cpGrow(t);const s=document.getElementById('cp-sug');if(s)s.remove();}}
+async function cpEmail(cid){
+  try{const [c]=await sb(`wc_customers?id=eq.${cid}&select=*`);if(!c)throw new Error('Customer not found');emailCust=c;openCustomerEmail();}
+  catch(e){showToast('Could not open the email','error',{sub:e.message});}
+}
+function cpThread(c,msgs){
+  const cid=convCustomerId(c),e=openEscalationByConv[c.id],acts=actionsByConv[c.id]||[],closed=isTerminalConv(c);
+  const lastWa=[...msgs].reverse().find(m=>m.direction==='inbound'&&m.message_type!=='web_form'); // a website form opens no WhatsApp session
+  const shut=(lastWa?(Date.now()-new Date(lastWa.created_at).getTime()):Infinity)>24*3600*1000;
+  const first=String(c.customer_name||'').trim().split(/\s+/)[0]||'them';
+  const tel=String(c.customer_phone||'').replace(/[^\d+]/g,'');
+  const need=(e&&e.reason_detail)||(acts[0]&&acts[0].summary)||'';
+  const actRow=a=>`<div class="cp-act"><span><b>${esc(ACTION_LABELS[a.action_type]||a.action_type)}</b>${esc(a.summary||'')}${a.owner==='crew'?`<i class="${a.crew_ack_at?'ok':'bad'}">${a.crew_ack_at?'Crew has seen this':'Crew has not seen this yet'}</i>`:''}</span><span class="cp-actb">${a.requires_approval&&!a.approved_at?`<button type="button" class="rg-b" onclick="approveActionConv('${a.id}')">Price OK</button>`:''}<button type="button" class="rg-b" onclick="doneActionConv('${a.id}')">Done</button></span></div>`;
+  const needHtml=acts.length?`<details class="cp-need"><summary><span>${esc(need)}</span><i>${acts.length} to do</i></summary>${acts.map(actRow).join('')}</details>`:need?`<div class="cp-need"><span>${esc(need)}</span></div>`:'';
+  let day='';
+  const bubbles=msgs.map(m=>{
+    const d=new Date(m.created_at),k=localDateStr(d),me=m.direction!=='inbound';
+    const sep=k!==day?`<div class="cp-day">${k===todayStr()?'Today':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>`:'';day=k;
+    const who=me?(m.message_type==='email'?'Emailed':m.source==='ai'||m.message_type==='holding'?'Jarvis':'You'):m.message_type==='web_form'?'Website form':'';
+    return`${sep}<div class="cp-b${me?' me':''}"><span>${esc(m.message_text||'')}${renderMessageMedia(m)}</span><i>${[who,sqTime(m.created_at)].filter(Boolean).join(' · ')}</i></div>`;
+  }).join('');
+  const sug=e&&e.suggested_reply&&!shut&&!closed?`<div class="cp-sug" id="cp-sug"><i>Suggested reply</i><p>${esc(e.suggested_reply)}</p><div><button type="button" class="jr-btn pri" onclick="cpUse('${c.id}')">Use this reply</button>${cid&&escalationReasonLabel(e.reason_code)==='Reschedule'?`<button type="button" class="jr-btn" onclick="showCustomer('${cid}')">Their jobs</button>`:''}</div></div>`:'';
+  const foot=shut?`<div class="cp-shut"><p>${lastWa?`It has been over 24 hours since ${esc(first)} wrote, so WhatsApp only allows a set follow-up message.`:`${esc(first)} has not messaged on WhatsApp yet, so only a set follow-up message can be sent.`}</p><div><button type="button" class="jr-btn pri" id="followup-btn-${c.id}" onclick="sendFollowupTemplate('${c.id}')">Send follow-up</button>${cid?`<button type="button" class="jr-btn" onclick="cpEmail('${cid}')">Email instead</button>`:''}</div></div>`
+    :`<div class="cp-comp"><textarea id="reply-${c.id}" rows="1" aria-label="Message to ${esc(first)}" placeholder="Message ${esc(first)}" oninput="cpGrow(this)"></textarea><button type="button" class="cp-send" id="send-btn-${c.id}" data-icon="1" aria-label="Send" onclick="sendManualReply('${c.id}')">${ic('arrow')}</button></div>`;
+  return`<div class="cp-t" id="cp-root"><div class="cp-head" id="conv-card-${c.id}">
+      <button type="button" class="tb-ic go" aria-label="Back to inbox" onclick="navBack('messaging')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19l-7-7 7-7"/></svg></button>
+      <button type="button" class="cp-who" ${cid?`onclick="showCustomer('${cid}')"`:'disabled'}><b>${esc(c.customer_name||'Unknown')}</b><i>${esc((cid?'Customer':'Not a customer yet')+' · '+convStageLabel(c))}</i></button>
+      ${tel?`<a class="tb-ic go" aria-label="Call" href="tel:${esc(tel)}">${ic('phone')}</a>`:''}
+      <button type="button" class="tb-ic dots" aria-label="More for this conversation" onclick="cpMenu('${c.id}')">···</button>
+    </div>${needHtml}<div class="cp-chat" id="cp-chat">${bubbles||'<div class="cp-day">No messages yet</div>'}${sug}</div>${foot}</div>`;
+}
+async function cpQuote(id){const h=showToast('Reading the conversation','wait',{sub:'To fill in the quote'});try{await createQuoteFromConversation(id);}finally{h.close();}}
+function cpMenu(id){
+  const c=messagingConvById[id];if(!c)return;
+  const cid=convCustomerId(c),e=openEscalationByConv[id],closed=isTerminalConv(c);
+  let m=document.getElementById('convMenuModal');
+  if(!m){m=document.createElement('div');m.id='convMenuModal';m.className='modal-overlay';m.onclick=ev=>{if(ev.target===m)closeModal('convMenuModal');};document.body.appendChild(m);}
+  const it=(t,sub,js)=>`<button type="button" class="sh-i" onclick="closeModal('convMenuModal');${js}"><b>${t}</b>${sub?`<i>${sub}</i>`:''}</button>`;
+  m.innerHTML=`<div class="modal sh" role="dialog" aria-label="Conversation options"><div class="sh-h"><div><h2>${esc(c.customer_name||'Unknown')}</h2><i>${esc(c.customer_phone||'')}</i></div><button type="button" class="tb-ic" aria-label="Close" onclick="closeModal('convMenuModal')">${ic('cross')}</button></div>
+    <div>${cqHidden(c)?'':it('Create a quote','',`cpQuote('${id}')`)}
+    ${cid?it('Open customer record','',`showCustomer('${cid}')`):''}
+    ${closed?it('Reopen','',`convReopen('${id}')`):it('Hand to Jarvis',e?'Marks this as sorted. Jarvis answers the next message':'Jarvis answers the next message',`convResolve('${id}')`)}
+    ${closed?'':c.on_hold?it('Take off hold','',`setConvHold('${id}',false)`):it('Put on hold','Out of the way until they reply',`setConvHold('${id}',true)`)}</div>
+    ${closed?'':`<div class="sh-c"><b>Close as</b><div>${Object.entries(CONV_OUTCOME_LABELS).map(([k,l])=>`<button type="button" class="sq-fchip" onclick="closeModal('convMenuModal');openCloseAsModal('${id}','${k}')">${l}</button>`).join('')}</div></div>`}
+    ${convStatusLine(c)}${followupStatusPills(c,convSectionCache.messagesByConv[id])}
+    <div class="sh-d"><button type="button" onclick="closeModal('convMenuModal');convBlock('${id}')">Block sender</button><button type="button" onclick="closeModal('convMenuModal');convDelete('${id}')">Delete conversation</button></div></div>`;
+  m.classList.add('open');
 }
 async function renderMessaging(){
   document.getElementById('topbarPage').textContent='Inbox';
   const el=document.getElementById('mainContent');
-  el.innerHTML='<div class="loading"><div class="spinner"></div> Loading…</div>';
+  if(!document.getElementById('cp-root'))el.innerHTML='<div class="loading"><div class="spinner"></div> Loading…</div>';
   let convs=[],escalations=[];
   try{
     // Two queries drive every tab: all non-deleted conversations (live and finished) and all open escalations.
@@ -3597,7 +3799,7 @@ async function renderMessaging(){
     custRows.forEach(c=>{[c.whatsapp_number,c.phone,c.alt_phone].forEach(p=>{const k=phoneKey(p);if(k&&!/^0+$/.test(k))customerIdByPhone[k]=c.id;});});
   }catch(e){/* customer ring is a nice-to-have — cards still render without it, and Customer service/Sales fall back on topic */}
   await loadQuoteStateByCustomer();
-  convSectionCache={convs,escalations,messagesByConv};
+  convSectionCache={convs,escalations,messagesByConv};convCacheAt=Date.now();
   try{renderMessagingFromCache();}
   catch(e){console.error('Conversations render failed',e);el.innerHTML=`<div class="empty"><div class="empty-title">Could not display conversations</div><div style="font-size:12px;color:var(--text-muted);margin-top:6px">${esc(e.message||String(e))}</div></div>`;}
 }
@@ -5139,7 +5341,7 @@ async function renderRound(){
     ${roundNavRow('changeRoundDate(-1)','changeRoundDate(1)',fmtDate(roundDate),fmtDayShort(roundDate),!isToday)}
     <div class="wx-day" data-wx="${roundDate}" data-wx-mode="day"></div>
     ${crewAlertBar(jobs)}
-    ${unassignedJobs.length&&roundAssignees.has('unassigned')?`<button type="button" class="sq-banner" onclick="navigate('jobs')"><span class="n">${unassignedJobs.length}</span><span style="flex:1;min-width:0"><b>${unassignedJobs.length===1?'job needs':'jobs need'} someone assigned</b><span class="s">Tap to review in Jobs</span></span>${ic('go')}</button>`:''}
+    ${unassignedJobs.length&&roundAssignees.has('unassigned')?`<button type="button" class="rd-need" onclick="navigate('jobs')"><span>${unassignedJobs.length} ${unassignedJobs.length===1?'job needs':'jobs need'} someone assigned</span>${ic('go')}</button>`:''}
     <div class="rd-split"><div class="rd-left">
     <div class="rd-top">
     ${roundAssigneeBar(jobs)}
@@ -5247,7 +5449,7 @@ async function roundCalShift(n){
   const box=document.getElementById('rdCal');if(!box)return;
   try{box.outerHTML=await roundCalPanelHtml();}catch(e){showToast('Could not load month: '+e.message,'error');}
 }
-function changeRoundDate(n){jcOpen=undefined;roundDate=shiftDay(roundDate,n);renderRound();}
+function changeRoundDate(n){jcOpen=null;roundDate=shiftDay(roundDate,n);renderRound();}
 // ── NEARBY-JOB SUGGESTION (v1.0.234) ─────────────────────────────────────────
 // When scheduling a job, look for existing recurring customers within NEARBY_KM and suggest slotting
 // the new job into their round/day. Customer coordinates are cached in wc_customers (latitude,
@@ -5354,7 +5556,7 @@ const roundDoneOpen=new Set();
 function roundGroupBody(jobs,key,reord){
   const todo=jobs.filter(j=>!roundFinished(j)),fin=jobs.filter(roundFinished);
   let h=todo.length
-    ?(reord?todo.map((j,i)=>reorderRow(j,i,todo.length,key)).join(''):todo.map((j,i)=>jobCard(j,i+1,i===0&&roundDate===todayStr())).join(''))
+    ?(reord?todo.map((j,i)=>reorderRow(j,i,todo.length,key)).join(''):todo.map((j,i)=>jobCard(j,i+1)).join(''))
     :`<div style="padding:10px 4px;font-size:13px;color:var(--done)">✓ Nothing left to do</div>`;
   if(fin.length){
     const nd=fin.filter(j=>j.status==='done').length,ns=fin.length-nd;
@@ -5458,7 +5660,7 @@ async function moveRoundJob(uid,id,dir){
 function reorderRow(j,i,n,uid){
   const c=j.wc_customers||{};
   const st=j.status==='done'?'✓ ':(j.status==='skipped'||j.status==='cant-access')?'⤼ ':'';
-  return `<div class="jr rr"><span class="jr-n">${i+1}</span><span class="jr-b"><span class="jr-a">${st}${esc(c.address||c.name||'')}</span><span class="jr-w">${esc(c.name||'')}</span></span><button type="button" class="rr-b" aria-label="Move up" ${i===0?'disabled':''} onclick="moveRoundJob('${uid}','${j.id}',-1)">${ic('up')}</button><button type="button" class="rr-b" aria-label="Move down" ${i===n-1?'disabled':''} onclick="moveRoundJob('${uid}','${j.id}',1)">${ic('down')}</button></div>`;
+  return `<div class="jr rr"><span class="jr-n">${i+1}</span><span class="jr-b"><span class="jr-a">${st}${esc(streetOf(c.address)||c.name||'')}</span><span class="jr-w">${esc(c.name||'')}</span></span><button type="button" class="rr-b" aria-label="Move up" ${i===0?'disabled':''} onclick="moveRoundJob('${uid}','${j.id}',-1)">${ic('up')}</button><button type="button" class="rr-b" aria-label="Move down" ${i===n-1?'disabled':''} onclick="moveRoundJob('${uid}','${j.id}',1)">${ic('down')}</button></div>`;
 }
 
 
@@ -5624,14 +5826,22 @@ function roundNavRow(prevJs,nextJs,longLbl,shortLbl,showToday){
   return `<div class="rn-row">${roundViewBar()}${roundPickers()}<div class="rn-nav"><button type="button" class="date-nav-btn" aria-label="Previous" onclick="${prevJs}">${L}</button><div class="rn-date"><span class="rn-lbl"><span class="rn-long">${longLbl}</span><span class="rn-short">${shortLbl}</span></span>${showToday?'<button type="button" class="date-today-btn rn-today" onclick="roundDate=todayStr();renderRound()">Today</button>':''}</div><button type="button" class="date-nav-btn" aria-label="Next" onclick="${nextJs}">${R}</button></div></div>`;
 }
 // v1.0.315: compact job rows. The closed row shows only what changes the visit (address, who, access, notes, money owed);
-// tapping it opens Done, Navigate and everything else. jcOpen: undefined = the first job still to do in each list is open today.
-let jcOpen;
+// tapping it opens Done, Navigate and everything else. Every row starts closed; jcOpen is the one that is open.
+let jcOpen=null;
 function jcToggle(id){
   const w=document.getElementById('jc-'+id);if(!w)return;
   const open=!w.classList.contains('open');
   document.querySelectorAll('.jr.open').forEach(x=>{x.classList.remove('open');const h=x.querySelector('.jr-h');if(h)h.setAttribute('aria-expanded','false');});
   if(open){w.classList.add('open');w.querySelector('.jr-h').setAttribute('aria-expanded','true');}
   jcOpen=open?id:null;
+}
+// "[21 Dec, via WhatsApp] Access for..." -> the words that matter; the street only, not the town and postcode.
+function jobNoteText(t){return String(t).replace(/\[[^\]]{0,40}\]\s*/g,'').replace(/\s+/g,' ').trim();}
+function streetOf(a){
+  const p=String(a||'').split(',').map(x=>x.trim()).filter(Boolean);if(!p.length)return'';
+  let t=p[0];if(p[1]&&!/[a-z]{3}/i.test(t))t+=' '+p[1]; // "Flat 2" is a street line only with what follows; "12" needs its road
+  else if(p[1]&&/^(flat|apartment|apt|unit)\b/i.test(t))t+=', '+p[1];
+  return t.replace(/\s+(London\s+)?[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i,'').replace(/\s+London$/i,'');
 }
 function jobSvcText(j){
   const items=jobSvcItems(j);
@@ -5645,14 +5855,14 @@ function jobSvcText(j){
   const short=[...new Set(prim.map(i=>svcLabel(i)+(i.quantity>1?' ×'+i.quantity:'')))].join(', ')+(adds.length?' + '+adds.map(svcAddonText).join(', '):'');
   return{short,more};
 }
-function jobCard(j,num,auto){
+function jobCard(j,num){
   const c=j.wc_customers||{};
   const isDone=j.status==='done',isSkip=j.status==='skipped',isCant=j.status==='cant-access',isSched=j.status==='scheduled';
   const isAdmin=currentUser?.view_mode!=='round_only';
-  const open=jcOpen===undefined?!!auto:jcOpen===j.id;
+  const open=jcOpen===j.id;
   const owed=owedBy(c.id),svc=jobSvcText(j),chg=jobChangeBlock(j.id);
   const access=[j.side_rear_access?'Side/rear access':'',j.roof_access_required?'Roof access':''].filter(Boolean);
-  const note=[...access,c.notes,j.notes].filter(Boolean).join(' · ');
+  const note=[...access,c.notes,j.notes].filter(Boolean).map(jobNoteText).join(' · ');
   const more=[...svc.more,j.clean_type?(j.clean_type==='wfp'?'Water-fed pole':j.clean_type==='both'?'Traditional and water-fed pole':'Traditional'):'',j.frequency?freqLabel(j.frequency):'',j.round_name||'',isAdmin&&c.payer_type?'Pays by '+({stripe:'card',cash:'cash',bank_transfer:'bank transfer',invoice:'invoice'}[c.payer_type]||c.payer_type):isAdmin?'Payer not set':''].filter(Boolean);
   const mi=(label,js,cls)=>`<button type="button" class="jr-mi${cls?' '+cls:''}" onclick="${js}">${label}</button>`;
   const menu=[
@@ -5672,15 +5882,14 @@ function jobCard(j,num,auto){
       <button type="button" class="jr-h" aria-expanded="${open}" onclick="jcToggle('${j.id}')">
         <span class="jr-n">${mark}</span>
         <span class="jr-b">
-          <span class="jr-a">${esc(c.address||c.name||'No address')}</span>
+          <span class="jr-a">${esc(streetOf(c.address)||c.name||'No address')}</span>
           <span class="jr-w">${esc(c.name||'Unknown')} · ${esc(svc.short)}</span>
-          ${note?`<span class="jr-note">${esc(note)}</span>`:''}
-          ${j.cant_attend_at&&isSched?`<span class="jr-note">Told we can't make it, needs a new date</span>`:''}
         </span>
         <span class="jr-r">${hidePrices()?'':`<span class="jr-p">£${(parseFloat(j.price)||0).toFixed(2)}</span>`}${owed>0?`<span class="jr-owe">${hidePrices()?'Owes':'Owes £'+owed.toFixed(2).replace(/\.00$/,'')}</span>`:''}${state?`<span class="jr-st">${state}</span>`:''}</span>
+        ${note?`<span class="jr-note">${esc(note)}</span>`:''}${j.cant_attend_at&&isSched?`<span class="jr-note">Told we can't make it, needs a new date</span>`:''}
       </button>
       <div class="jr-x">
-        <div class="jr-more">${esc([c.postcode,...more].filter(Boolean).join(' · '))}</div>
+        <div class="jr-more">${c.address?`<b>${esc(c.address+(c.postcode&&!c.address.toUpperCase().replace(/\s/g,'').includes(c.postcode.toUpperCase().replace(/\s/g,''))?', '+c.postcode:''))}</b>`:''}${esc([...more].filter(Boolean).join(' · '))}</div>
         <div class="jr-acts">
           ${isSched?`<button type="button" class="jr-btn go" onclick="markDone('${j.id}')">Done</button>`:`<button type="button" class="jr-btn" onclick="undoStatus('${j.id}')">Undo</button>`}
           <a class="jr-btn nav" href="${mapsUrl(c.address,c.postcode)}">Navigate</a>
@@ -5817,9 +6026,9 @@ async function markDone(id){
     await sb(`wc_jobs?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({status:'done',last_done:currentPageId==='overdue'?todayStr():roundDate}),prefer:'return=minimal'});
   }catch(e){doneHolds.delete(id);showToast('Not saved as done','error',{sub:e.message,sticky:true,action:'Try again',onAction:()=>markDone(id)});return;}
   const where=j&&j.wc_customers&&(j.wc_customers.address||j.wc_customers.name);
-  showToast((where?String(where).split(',')[0]+' done':'Done'),'success',{sub:doneNote(j),action:'Undo',onAction:()=>undoDone(id),ms:DONE_HOLD_MS});
+  showToast((where?(streetOf(where)||where)+' done':'Done'),'success',{sub:doneNote(j),action:'Undo',onAction:()=>undoDone(id),ms:DONE_HOLD_MS});
   hold.timer=setTimeout(()=>{doneHolds.delete(id);closeJobActions(id);if(!crIsEmployee())autoInvoiceJob(id);},DONE_HOLD_MS+300);
-  jcOpen=undefined;refreshRoundish();
+  jcOpen=null;refreshRoundish();
 }
 async function undoDone(id){
   const hold=doneHolds.get(id);if(!hold)return undoStatus(id);
@@ -6000,6 +6209,7 @@ let custFilter='all',custQuery='',custRounds={},custTab='customer';
 let custSelectedId=null;
 // Desktop (>=1180px): Customers is a split view - list on the left, selected customer on the right
 function custSplit(){return window.matchMedia('(min-width:1180px)').matches&&!hidePrices();}
+let custNext={}; // customer id -> date of the next visit ('' = a job with no date yet)
 async function renderCustomers(){
   document.getElementById('topbarPage').textContent='Customers';
   document.getElementById('topbarAction').innerHTML='';
@@ -6008,16 +6218,18 @@ async function renderCustomers(){
   try{
     const [cs,js]=await Promise.all([
       loadOwing().then(()=>sb(`wc_customers?business_id=eq.${BUSINESS_ID}&active=eq.true&order=name.asc`)),
-      sb(`wc_jobs?business_id=eq.${BUSINESS_ID}&status=in.(scheduled,pending_assignment)&select=customer_id,round_name`).catch(()=>[])
+      sb(`wc_jobs?business_id=eq.${BUSINESS_ID}&status=in.(scheduled,pending_assignment)&select=customer_id,round_name,next_due,scheduled_date`).catch(()=>[])
     ]);
-    customers=cs;custRounds={};
+    customers=cs;custRounds={};custNext={};
+    (js||[]).forEach(j=>{const d=String(j.next_due||j.scheduled_date||'').split('T')[0];if(d&&(!custNext[j.customer_id]||d<custNext[j.customer_id]))custNext[j.customer_id]=d;else if(!d&&!custNext[j.customer_id])custNext[j.customer_id]='';});
     (js||[]).forEach(j=>{if(!j.round_name)return;(custRounds[j.customer_id]=custRounds[j.customer_id]||[]);if(!custRounds[j.customer_id].includes(j.round_name))custRounds[j.customer_id].push(j.round_name);});
   }catch(e){el.innerHTML=`<div class="empty"><div class="empty-title">Could not load</div><div class="empty-sub">${esc(e.message)}</div></div>`;return;}
   const split=custSplit();
+  const nSync=cardSyncCandidates().length;
   const listShell=`
-    <div class="sq-top"><span class="sq-pill" id="custPill"></span>${cardSyncCandidates().length?`<button class="sq-act" id="cardSyncBtn" onclick="syncStripeCards(this)">💳 Sync cards (${cardSyncCandidates().length})</button>`:''}<span class="sq-spacer"></span><button class="sq-ibtn gold" onclick="openAddCustomer()" aria-label="Add customer">${ic('plus')}</button></div>
-    <div class="sq-search">${ic('search')}<input placeholder="Search name, address, postcode…" value="${esc(custQuery)}" oninput="filterCustomers(this.value)"></div>
+    <div class="cl-top"><div class="sq-search">${ic('search')}<input aria-label="Search customers" placeholder="Name, address or postcode" value="${esc(custQuery)}" oninput="filterCustomers(this.value)"></div><button class="cl-add" onclick="openAddCustomer()" aria-label="Add customer">${ic('plus')}</button></div>
     <div class="sq-filters" id="custChips"></div>
+    <div class="cl-sum"><span id="custPill"></span>${nSync?`<button type="button" class="rg-b" id="cardSyncBtn" onclick="syncStripeCards(this)">Check ${nSync} card${nSync===1?'':'s'}</button>`:''}</div>
     <div id="customerList"></div>`;
   el.innerHTML=split
     ?`<div class="cu-split"><div class="cu-list">${listShell}</div><div class="cu-detail" id="custDetailPane"><div class="cu-none">${ic('user')}<div>Select a customer to see their details</div></div></div></div>`
@@ -6041,20 +6253,23 @@ function drawCustomers(){
   const cnt=k=>k==='all'?base.length:k==='owing'?base.filter(c=>owedBy(c.id)>0).length:k==='active'?base.filter(c=>c.has_active_jobs).length:k==='inactive'?base.filter(c=>!c.has_active_jobs).length:k==='unset'?base.filter(c=>!c.payer_type).length:k==='noaccess'?base.filter(accessMissing).length:base.filter(c=>c.payer_type===k).length;
   const list=customers.filter(custMatches);
   const owed=list.reduce((s,c)=>s+owedBy(c.id),0);
-  document.getElementById('custPill').innerHTML=`<b>${list.length}</b><span>customers</span><i class="sq-vr"></i><b style="color:var(--done)">${list.filter(c=>c.has_active_jobs).length}</b><span>active</span>`;
-  document.getElementById('custChips').innerHTML=[['all','All'],['active','Active'],['inactive','No active jobs'],['owing','Owing'],['stripe','Card'],['invoice','Invoice'],['cash','Cash'],['bank_transfer','Bank'],['unset','Not set'],['noaccess','No access info']].map(([k,l])=>`<button class="sq-fchip${custFilter===k?' on':''}${k==='owing'&&cnt('owing')?' danger':''}" onclick="custFilter='${k}';drawCustomers()">${l}<span class="n">${cnt(k)}</span></button>`).join('');
+  document.getElementById('custPill').textContent=`${list.length} customer${list.length===1?'':'s'}, ${list.filter(c=>c.has_active_jobs).length} with jobs`;
+  document.getElementById('custChips').innerHTML=[['all','All'],['active','Active'],['owing','Owing'],['inactive','Nothing booked'],['stripe','Card'],['invoice','Invoice'],['cash','Cash'],['bank_transfer','Bank'],['unset','Not set'],['noaccess','No access info']].map(([k,l])=>`<button class="sq-fchip${custFilter===k?' on':''}${k==='owing'&&cnt('owing')?' danger':''}" onclick="custFilter='${k}';drawCustomers()">${l}<span class="n">${cnt(k)}</span></button>`).join('');
   document.getElementById('customerList').innerHTML=customerCards(list);
 }
 function customerCards(list){
   if(!list.length)return sqEmpty('No customers found');
-  return`<div class="sq-list">${list.map(c=>{
-    const rounds=custRounds[c.id]||[];const bal=owedBy(c.id);
-    return`<div class="sq-block${c.id===custSelectedId&&custSplit()?' cu-sel':''}" data-cid="${c.id}"><div class="sq-row" onclick="showCustomer('${c.id}')" style="--accent:${bal>0?'#d6455d':'transparent'}">
-      ${sqAv(c.name,c.has_active_jobs&&rounds.length?sqColor(rounds[0]):c.has_active_jobs?'#4a6fa5':'#33475f')}
-      <div class="sq-body"><div class="sq-name">${esc(c.name)}</div><div class="sq-sub">${esc(c.address||'')}${c.postcode?', '+esc(c.postcode):''}</div>
-        <div class="sq-chips">${c.has_active_jobs?sqBadge('Active','sent'):sqChip('No active jobs','#52667d','ghost')}${rounds.slice(0,2).map(sqRoundChip).join('')}${payerBadge(c)}${payFailBadge(c)}${bal>0?cardIcon(c):''}${c.customer_reference?sqChip(c.customer_reference,'','mono'):''}</div></div>
-      <div class="sq-right">${sqMoney(bal,bal===0?'zero':'')}<span class="sq-lbl">${bal>0?'Owed':'Balance'}</span></div>
-    </div></div>`;}).join('')}</div>`;
+  const today=todayStr(),tom=shiftDay(today,1);
+  const when=d=>d<today?'Overdue':d===today?'Today':d===tom?'Tomorrow':fmtDayShort(d);
+  return`<div class="cl">${list.map(c=>{
+    const bal=owedBy(c.id),nx=custNext[c.id];
+    const next=nx===undefined?'Nothing booked':nx?when(nx):'Needs a date';
+    const flags=[c.has_active_jobs&&!c.payer_type?'Payer not set':'',nx===''?'Job has no date':''].filter(Boolean);
+    const fail=payFailBadge(c)?'Card payment failed':'';
+    return`<div class="sq-block${c.id===custSelectedId&&custSplit()?' cu-sel':''}" data-cid="${c.id}"><button type="button" class="cl-r" onclick="showCustomer('${c.id}')">
+      <span class="jr-b"><span class="jr-a">${esc(c.name)}</span><span class="jr-w">${esc([streetOf(c.address),c.postcode].filter(Boolean).join(', ')||'No address')}</span>${fail?`<span class="jr-note bad">${fail}</span>`:''}${flags.length?`<span class="jr-note">${flags.join(' · ')}</span>`:''}</span>
+      <span class="jr-r">${bal>0?`<span class="jr-owe">Owes £${bal.toFixed(2).replace(/\.00$/,'')}</span>`:''}<span class="cl-n${nx===undefined?' none':''}">${next}</span></span>
+    </button></div>`;}).join('')}</div>`;
 }
 function filterCustomers(q){custQuery=q;drawCustomers();}
 
@@ -7734,6 +7949,7 @@ const SQI={globe:'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.5 2.5 3.8 5.6 
   send:'M3 11l18-8-8 18-2-7-8-3z',
   pin:'M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zm0-8.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
   list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  arrow:'M12 20V5M5 12l7-7 7 7',cross:'M6 6l12 12M18 6L6 18',
   up:'M6 15l6-6 6 6',down:'M6 9l6 6 6-6',
   repeat:'M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3'
 };

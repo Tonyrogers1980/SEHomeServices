@@ -1,4 +1,4 @@
-const CACHE = 'clearround-v150';
+const CACHE = 'clearround-v151';
 const PRECACHE = ['/SEHomeServices/', '/SEHomeServices/index.html', '/SEHomeServices/badge.png', '/SEHomeServices/icon-192.png'];
 
 self.addEventListener('install', e => {
