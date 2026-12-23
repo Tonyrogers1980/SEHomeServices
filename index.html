@@ -98,7 +98,13 @@ body{font-family:'DM Sans',sans-serif;background:var(--navy-900);color:var(--tex
 /* CARDS */
 .card-list{display:flex;flex-direction:column;gap:8px;}
 .enq-per{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.enq-tw{overflow-x:auto}.enq-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.enq-t th,.enq-t td{padding:10px 12px 10px 0;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}.enq-t th:first-child{text-align:left}.enq-t thead th{font-size:13px;color:var(--text-soft);font-weight:500}.enq-t tbody th{font-weight:600;min-width:150px}.enq-t i{display:block;height:4px;border-radius:2px;background:var(--teal);margin-top:6px}.enq-t small{color:var(--text-soft)}
-.enq-r{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px}.enq-all{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text-soft);min-height:44px}.enq-i{display:flex;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border)}.enq-i.off{opacity:.55}.enq-i>div:first-child{flex:1 1 240px}.enq-i small{display:block;color:var(--text-soft);font-size:13px;margin-top:3px}.enq-i em{font-style:normal;color:var(--done);font-weight:600}.enq-a{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.enq-a select{min-height:38px;max-width:230px;font-size:14px;padding:4px 8px;background:var(--navy-800);color:inherit;border:1px solid var(--border);border-radius:8px}
+.enq-r{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px}.enq-all{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text-soft);min-height:44px}.enq-i{display:flex;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border)}.enq-i.off{opacity:.55}.enq-i>div:first-child{flex:1 1 240px}.enq-i small{display:block;color:var(--text-soft);font-size:13px;margin-top:3px}.enq-i em{font-style:normal;color:var(--done);font-weight:600}.enq-a{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ev-k{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--text-soft);margin:0 0 10px}.ev-k i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:#3f7fbf}.ev-k i.w,.ev-b i.w,.ev-c i.w{background:#22a871}
+.ev-s{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;gap:4px 14px;align-items:center;width:calc(100% + 16px);min-height:44px;padding:6px 8px;margin:0 -8px;border:0;border-radius:8px;background:none;color:var(--text);font-size:14px;text-align:left;cursor:pointer}.ev-s:hover{background:var(--navy-800)}.ev-s.on{background:var(--navy-700)}.ev-s.dim{opacity:.5}.ev-s:focus-visible,.ev-c:focus-visible{outline:2px solid var(--gold);outline-offset:1px}.ev-s>span:first-child{font-weight:600}.ev-s>span:last-child{font-variant-numeric:tabular-nums;color:var(--text-soft);min-width:120px;text-align:right}.ev-s b{color:var(--text)}
+.ev-b{display:flex;gap:2px;height:18px}.ev-b i{display:block;background:#3f7fbf;min-width:3px}.ev-b i:last-child{border-radius:0 4px 4px 0}
+.ev-t{display:flex;align-items:flex-end;gap:2px;height:140px;border-bottom:1px solid var(--border);position:relative}.ev-c{flex:1 1 0;min-width:0;height:100%;padding:0;border:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;cursor:pointer}.ev-c:hover,.ev-c.on{background:var(--navy-800)}.ev-c i{display:block;width:100%;max-width:24px;background:#3f7fbf}.ev-c i:first-child{border-radius:4px 4px 0 0}.ev-x{display:flex;justify-content:space-between;font-size:13px;color:var(--text-soft);margin-top:6px}.ev-m{position:absolute;left:0;top:0;font-size:13px;color:var(--text-soft);pointer-events:none}.ev-r{font-size:14px;min-height:22px;margin:8px 0 0}
+.ev-n>summary{cursor:pointer;font-size:14px;color:var(--gold);min-height:44px;display:flex;align-items:center}.ib-chip.src,.cp-src{color:var(--gold)}.cp-src{font-size:13px;font-weight:600}
+@media(max-width:600px){.ev-s{grid-template-columns:1fr auto}.ev-s .ev-b{grid-column:1/-1;grid-row:2;height:14px}}
+.enq-a select{min-height:38px;max-width:230px;font-size:14px;padding:4px 8px;background:var(--navy-800);color:inherit;border:1px solid var(--border);border-radius:8px}
 .card{background:var(--navy-800);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color .15s;box-shadow:0 3px 10px rgba(0,0,0,.4);}
 .card:active{background:var(--navy-700);}
 .card-avatar{width:42px;height:42px;border-radius:10px;background:var(--navy-600);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:var(--gold);flex-shrink:0;}
@@ -2040,8 +2046,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='332';
-const BUILD_DATE='23 Dec 2026 14:40';
+const BUILD_VERSION='333';
+const BUILD_DATE='23 Dec 2026 15:25';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -3789,7 +3795,8 @@ function ibRow(c,msgs,bucket,col){
   const snip=last?((last.direction==='outbound'?'You: ':'')+String(last.message_text||(last.media_urls&&last.media_urls.length?'Photo':'')).replace(/\s+/g,' ')):'';
   const e=openEscalationByConv[c.id];
   const initial=esc((c.customer_name||'?').trim().charAt(0).toUpperCase()||'?');
-  const chips=[`<span class="ib-chip">${esc(KIND_LABEL[convKind(c)])}</span>`];
+  const chips=[`<span class="ib-chip">${esc(KIND_LABEL[convKind(c)])}</span>`],from=enqOf(c.id,c.customer_phone);
+  if(from)chips.push(`<span class="ib-chip src">From: ${esc(from)}</span>`);
   if(e)chips.push(`<span class="ib-chip hot">${esc(escalationReasonLabel(e.reason_code))}</span>`);
   if(convPriceGivenOnly(c))chips.push('<span class="ib-chip warn">Price given · no quote sent</span>');
   if(bucket==='archive'||(c.status&&c.waiting_on==='you'))chips.push(`<span class="ib-chip">${esc(convStageLabel(c))}</span>`);
@@ -3841,7 +3848,7 @@ function convDetailHtml(c,msgs,e){
   return `<div class="ib-in" id="conv-card-${c.id}">
     <div class="ib-dh">
       <div class="card-avatar${cid?' card-avatar-customer':''}" style="width:44px;height:44px;font-size:17px;flex-shrink:0;${cid?'cursor:pointer':''}" ${cid?`title="Open customer record" onclick="showCustomer('${cid}')"`:''}>${initial}</div>
-      <div class="ib-dn"><div class="ib-dname">${esc(c.customer_name||'Unknown customer')}</div><div class="ib-dsub">${esc(c.customer_phone||'')} · ${esc(KIND_LABEL[convKind(c)])} · ${esc(convStageLabel(c))}</div></div>
+      <div class="ib-dn"><div class="ib-dname">${esc(c.customer_name||'Unknown customer')}</div><div class="ib-dsub">${esc(c.customer_phone||'')} · ${esc(KIND_LABEL[convKind(c)])} · ${esc(convStageLabel(c))}${enqOf(c.id,c.customer_phone)?' · From: '+esc(enqOf(c.id,c.customer_phone)):''}</div></div>
       <details class="ib-more"><summary>More ▾</summary><div class="ib-menu">${more}
         <button class="btn btn-outline-danger btn-sm" onclick="convBlock('${c.id}')">Block sender</button>
         <button class="btn btn-outline-danger btn-sm" onclick="convDelete('${c.id}')">Delete</button></div></details>
@@ -3949,8 +3956,8 @@ function cpReason(c,bucket){
 function cpRow(c,msgs,bucket){
   const last=(msgs||[]).slice(-1)[0];
   const snip=last?((last.direction==='outbound'?'You: ':'')+(String(last.message_text||'').replace(/\s+/g,' ').trim()||(last.media_urls&&last.media_urls.length?'Photo':''))):'';
-  const why=cpReason(c,bucket);
-  return`<button type="button" class="cp-r${bucket==='action'?' new':''}" onclick="openConvPhone('${c.id}')">${sqAv(c.customer_name||'?',sqColor(c.customer_name||c.customer_phone),/[a-z]/i.test(c.customer_name||'')?'':ic('user'))}<span class="cp-rb"><span class="cp-r1"><b>${esc(c.customer_name||c.customer_phone||'Unknown')}</b><i>${escTimeAgo(c.last_message_at).replace(' ago','')}</i></span><span class="cp-sn">${esc(snip)}</span>${why&&why.t?`<span class="cp-why${why.bad?' bad':why.quiet?' quiet':''}">${esc(why.t)}</span>`:''}</span></button>`;
+  const why=cpReason(c,bucket),from=enqOf(c.id,c.customer_phone);
+  return`<button type="button" class="cp-r${bucket==='action'?' new':''}" onclick="openConvPhone('${c.id}')">${sqAv(c.customer_name||'?',sqColor(c.customer_name||c.customer_phone),/[a-z]/i.test(c.customer_name||'')?'':ic('user'))}<span class="cp-rb"><span class="cp-r1"><b>${esc(c.customer_name||c.customer_phone||'Unknown')}</b><i>${escTimeAgo(c.last_message_at).replace(' ago','')}</i></span><span class="cp-sn">${esc(snip)}</span>${why&&why.t?`<span class="cp-why${why.bad?' bad':why.quiet?' quiet':''}">${esc(why.t)}</span>`:''}${from?`<span class="cp-src">From: ${esc(from)}</span>`:''}</span></button>`;
 }
 function cpDrawList(){
   const d=convInboxData(),live=d.convs.filter(c=>!isTerminalConv(c));
@@ -4036,10 +4043,12 @@ async function renderMessaging(){
   try{
     // Two queries drive every tab: all non-deleted conversations (live and finished) and all open escalations.
     // Each tab is derived from these in convGroups() — see convNeedsReply() and convKind() for the rules.
+    const srcP=enqMapLoad();
     [convs,escalations]=await Promise.all([
       sb(`conversations?business_id=eq.${BUSINESS_ID}&deleted_at=is.null&order=last_message_at.desc`),
       sb(`escalations?business_id=eq.${BUSINESS_ID}&status=eq.OPEN&select=*,conversations!inner(customer_name,customer_phone,last_message_at,stage,controlled_by)&conversations.deleted_at=is.null&order=created_at.desc`),
     ]);
+    await srcP;
   }catch(e){el.innerHTML=`<div class="empty"><div class="empty-title">Could not load</div></div>`;return;}
   messagingConvById={};
   convs.forEach(c=>{messagingConvById[c.id]=c;});
@@ -6675,7 +6684,7 @@ async function showCustomer(id,tab){
   if(custTab==='customer')renderCustomerTab(c);
   else if(custTab==='finance')renderFinanceTab(c);
   else renderMessagesTab(c);
-  emailHeroChip(id);
+  emailHeroChip(id);enqHeroChip(c);
 }
 function renderCustomerTab(c){
   const body=document.getElementById('custTabBody');
@@ -9894,13 +9903,13 @@ async function renderDataTab(){
 // ── ENQUIRIES (where they come from) ──
 // v1.0.329: every enquiry with its source. Filled by database triggers on bookings, website forms and first WhatsApp messages; the website sends visits through the web-track function.
 // Phone calls can't be seen by the website (only the tap on the number), so they are added here by hand.
-let enqDays=30,enqData=null,enqAll=false;
+let enqDays=30,enqData=null,enqAll=false,enqPick=null,enqCol=null;
 const ENQ_ROUTE={booking:'Booked online',request:'Asked for a price online',form:'Website form',whatsapp:'WhatsApp',phone:'Phone call',other:'Other'};
 const ENQ_HOW={tracked:'Tracked from the website',likely:'Likely: they pressed WhatsApp on the website minutes before',wrote:'They said so in their message',said:'They told us when they booked',set:'Set by you',unknown:'Not known yet'};
 const enqLabel=(c,d)=>{const l=enqData?.labels?.[c]||c;return d&&(c==='W'||c==='X'||c==='C'||c==='B')?`${l}: ${d}`:l;};
 async function renderEnquiries(keep){
   document.getElementById('topbarPage').textContent='Enquiries';
-  document.getElementById('topbarAction').innerHTML='<button class="btn btn-primary btn-sm" onclick="enqAddOpen()">Add a phone call</button>';
+  document.getElementById('topbarAction').innerHTML='<button class="btn btn-primary btn-sm" onclick="enqAddOpen()">Add call</button>';
   const el=document.getElementById('mainContent');
   if(!keep)el.innerHTML='<div class="loading"><div class="spinner"></div> Loading…</div>';
   try{enqData=await sb('rpc/cr_enquiry_report',{method:'POST',body:JSON.stringify({p_days:enqDays})});}
@@ -9909,11 +9918,12 @@ async function renderEnquiries(keep){
 }
 function enqDraw(){
   const d=enqData,el=document.getElementById('mainContent'),S=d.sources||[],sum=k=>S.reduce((t,x)=>t+Number(x[k]||0),0);
-  const n=sum('enquiries'),known=n-(S.find(x=>x.code==='U')?.enquiries||0)-(S.find(x=>x.code==='D')?.enquiries||0),max=Math.max(1,...S.map(x=>x.enquiries));
-  const list=(d.list||[]).filter(x=>enqAll||(!x.ignored&&!x.repeat&&!x.test));
+  const n=sum('enquiries'),known=n-(S.find(x=>x.code==='U')?.enquiries||0)-(S.find(x=>x.code==='D')?.enquiries||0);
+  if(enqPick&&!S.some(x=>x.code===enqPick&&x.enquiries))enqPick=null;
+  const list=(d.list||[]).filter(x=>(enqAll||(!x.ignored&&!x.repeat&&!x.test))&&(!enqPick||x.source===enqPick));
   const pages=(d.pages||[]).filter(x=>x.enquiries>0||x.visits>2);
   el.innerHTML=`
-    <div class="enq-per" role="group" aria-label="Period">${[[7,'7 days'],[30,'30 days'],[90,'90 days'],[365,'Year']].map(([v,l])=>`<button type="button" class="btn btn-sm ${v===enqDays?'btn-primary':'btn-ghost'}" aria-pressed="${v===enqDays}" onclick="enqDays=${v};renderEnquiries()">${l}</button>`).join('')}</div>
+    <div class="enq-per" role="group" aria-label="Period">${[[7,'7 days'],[30,'30 days'],[90,'90 days'],[365,'Year']].map(([v,l])=>`<button type="button" class="btn btn-sm ${v===enqDays?'btn-primary':'btn-ghost'}" aria-pressed="${v===enqDays}" onclick="enqDays=${v};enqCol=null;renderEnquiries()">${l}</button>`).join('')}</div>
     <div class="sq-grid2">
       ${dTile('Enquiries',n,'one per person',{})}
       ${dTile('Source known',n?Math.round(known/n*100)+'%':'–',`${known} of ${n}`,{color:'var(--done)'})}
@@ -9921,16 +9931,61 @@ function enqDraw(){
       ${dTile('Website visits',sum('visits'),'people who said yes to cookies',{})}
     </div>
     ${dSec('Where they came from')}
-    ${S.length?`<div class="enq-tw"><table class="enq-t"><thead><tr><th>Source</th><th>Enquiries</th><th>Jobs won</th><th>Visits</th><th>Opened booking</th><th>Saw a price</th></tr></thead><tbody>${S.map(x=>`<tr><th scope="row">${esc(enqLabel(x.code))}<i style="width:${Math.round(x.enquiries/max*100)}%"></i></th><td><b>${x.enquiries||'–'}</b></td><td>${x.won||'–'}${Number(x.value)?` <small>£${Math.round(x.value)}</small>`:''}</td><td>${x.visits||'–'}</td><td>${x.opened||'–'}</td><td>${x.priced||'–'}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><div class="empty-title">Nothing yet</div><div class="empty-sub">Enquiries appear here as they come in.</div></div>`}
+    ${enqBars(S,n)}
+    ${n?enqWhen(d):''}
+    ${sum('visits')?enqSteps(sum):''}
+    ${S.length?`<details class="ev-n"><summary>See the numbers in a table</summary>${`<div class="enq-tw"><table class="enq-t"><thead><tr><th>Source</th><th>Enquiries</th><th>Jobs won</th><th>Visits</th><th>Opened booking</th><th>Saw a price</th></tr></thead><tbody>${S.map(x=>`<tr><th scope="row">${esc(enqLabel(x.code))}</th><td><b>${x.enquiries||'–'}</b></td><td>${x.won||'–'}${Number(x.value)?` <small>£${Math.round(x.value)}</small>`:''}</td><td>${x.visits||'–'}</td><td>${x.opened||'–'}</td><td>${x.priced||'–'}</td></tr>`).join('')}</tbody></table></div>`}</details>`:''}
     ${(d.routes||[]).length?dSec('How they got in touch')+`<div class="enq-r">${d.routes.map(x=>`<span><b>${x.n}</b> ${esc(ENQ_ROUTE[x.route]||x.route)}${x.won?`, ${x.won} won`:''}</span>`).join('')}</div>`:''}
     ${pages.length?dSec('First page they landed on')+`<div class="enq-r">${pages.map(x=>`<span><b>${x.enquiries}</b> from ${x.visits} visits, ${esc(x.page==='/'?'home page':x.page.slice(1).replace(/-/g,' '))}</span>`).join('')}</div>`:''}
-    ${dSec('Each enquiry')}
+    ${dSec('Each enquiry'+(enqPick?': '+esc(enqLabel(enqPick)):''),enqPick?'<button type="button" class="btn btn-ghost btn-sm" onclick="enqPickSet(null)">Show all</button>':'')}
     <label class="enq-all"><input type="checkbox" ${enqAll?'checked':''} onchange="enqAll=this.checked;enqDraw()"> Show repeats, tests and ones marked as not an enquiry</label>
     ${list.map(x=>`<div class="enq-i${x.ignored?' off':''}"><div><b>${esc(x.name||x.phone||'No name')}</b><small>${new Date(x.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(ENQ_ROUTE[x.route]||x.route)}${x.service?', '+esc(x.service):''}${x.existing?' · existing customer':''}${x.won?' · <em>won</em>':''}${x.repeat?' · repeat':''}${x.test?' · test':''}</small><small>${esc(ENQ_HOW[x.how]||'')}${x.landing?', landed on '+esc(x.landing==='/'?'the home page':x.landing):''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div>
       <div class="enq-a"><select aria-label="Where ${esc(x.name||'they')} came from" onchange="enqSet('${x.id}',this.value)">${d.order.map(c=>`<option value="${c}"${c===x.source?' selected':''}>${esc(c===x.source?enqLabel(c,x.detail):enqLabel(c))}</option>`).join('')}</select>${x.conv?`<button type="button" class="btn btn-ghost btn-sm" onclick="openConversationFromCustomer('${x.conv}')">Open chat</button>`:''}<button type="button" class="btn btn-ghost btn-sm" onclick="enqIgnore('${x.id}',${!x.ignored})">${x.ignored?'Count it':'Not an enquiry'}</button></div></div>`).join('')||'<div class="sq-note">None in this period.</div>'}
     <div class="sq-note" style="margin-top:14px">Counting started ${d.since?new Date(d.since).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'when the website tracking went live'}. A repeat is the same phone number within 14 days, and counts once. “Jobs won” is new customers with a job in the diary after they enquired. Visits, “Opened booking”, “Saw a price” and landing pages only cover people who said yes to cookies. The source of a booking, form or website WhatsApp message is recorded for everyone. Phone calls can’t be tracked, so add them with the button at the top.</div>`;
 }
-async function enqPatch(id,p,msg){try{await sb(`enquiries?id=eq.${id}`,{method:'PATCH',body:JSON.stringify(p),prefer:'return=minimal'});showToast(msg,'success');}catch(e){showToast(e.message,'error');}renderEnquiries(true);}
+// v1.0.333: the picture. Bars by source, a timeline and website steps. Green is a new customer with a job, blue is an enquiry not won yet.
+const enqN=(n,w)=>`${n} ${w}${n===1?'':w==='enquiry'?'':'s'}`.replace(/^(\d+) enquiry$/,(m,k)=>k==='1'?m:k+' enquiries');
+const EV_KEY='<div class="ev-k"><span><i class="w"></i>Won a job</span><span><i></i>Not won yet</span></div>';
+function enqPickSet(c){enqPick=enqPick===c?null:c;enqCol=null;enqDraw();}
+function enqBars(S,n){
+  const R=S.filter(x=>x.enquiries>0),max=Math.max(1,...R.map(x=>x.enquiries));
+  if(!n)return'<div class="empty"><div class="empty-title">No enquiries in this period yet</div><div class="empty-sub">Each new one appears here as a bar, by where it came from.</div></div>';
+  return EV_KEY+R.map(x=>{const lost=x.enquiries-x.won,l=enqLabel(x.code);return`<button type="button" class="ev-s${enqPick===x.code?' on':enqPick?' dim':''}" aria-pressed="${enqPick===x.code}" title="Show only ${esc(l)}" onclick="enqPickSet('${x.code}')"><span>${esc(l)}</span><span class="ev-b" aria-hidden="true">${x.won?`<i class="w" style="width:${x.won/max*100}%"></i>`:''}${lost?`<i style="width:${lost/max*100}%"></i>`:''}</span><span><b>${x.enquiries}</b>${x.won?`, ${x.won} won`:''}${Number(x.value)?`, £${Math.round(x.value)}`:''}</span></button>`;}).join('');
+}
+function enqBuckets(d){
+  const by=enqDays<=30?'day':enqDays<=90?'week':'month',today=todayStr(),out=[],ix={};
+  const key=k=>{if(by==='day')return k;if(by==='month')return k.slice(0,7);const w=(new Date(k+'T12:00:00').getDay()+6)%7;return addDays(k,-w);};
+  for(let i=enqDays;i>=0;i--){const k=key(addDays(today,-i));if(!ix[k]){ix[k]={k,n:0,won:0,src:{}};out.push(ix[k]);}}
+  (d.days||[]).forEach(x=>{const b=ix[key(x.day)];if(!b||(enqPick&&x.source!==enqPick))return;b.n+=x.n;b.won+=x.won;b.src[x.source]=(b.src[x.source]||0)+x.n;});
+  const f=(k,o)=>new Date((k.length===7?k+'-01':k)+'T12:00:00').toLocaleDateString('en-GB',o);
+  out.forEach(b=>{b.s=by==='month'?f(b.k,{month:'short',year:'2-digit'}):f(b.k,{day:'numeric',month:'short'});b.l=by==='day'?f(b.k,{weekday:'long',day:'numeric',month:'long'}):by==='week'?'Week from '+f(b.k,{day:'numeric',month:'long'}):f(b.k,{month:'long',year:'numeric'});});
+  return{by,out};
+}
+function enqColText(b){return b?`<b>${esc(b.l)}:</b> ${enqN(b.n,'enquiry')}${b.won?`, ${b.won} won`:''}${b.n?'. '+Object.entries(b.src).sort((x,y)=>y[1]-x[1]).map(([c,k])=>`${esc(enqLabel(c))} ${k}`).join(', '):''}`:'<span style="color:var(--text-soft)">Tap a column for the details.</span>';}
+function enqColShow(i,keep){const B=enqBuckets(enqData).out,r=document.getElementById('ev-r');if(keep)enqCol=enqCol===i?null:i;if(r)r.innerHTML=enqColText(B[i==null||(keep&&enqCol==null)?enqCol:i]);if(keep)document.querySelectorAll('.ev-c').forEach((e,j)=>e.classList.toggle('on',j===enqCol));}
+function enqWhen(d){
+  const {by,out}=enqBuckets(d),max=Math.max(1,...out.map(b=>b.n)),px=v=>Math.max(3,Math.round(v/max*112));
+  return dSec('When they came in'+(enqPick?': '+esc(enqLabel(enqPick)):''))+`<div class="ev-t"><span class="ev-m">Most in a ${by}: ${max}</span>${out.map((b,i)=>`<button type="button" class="ev-c${enqCol===i?' on':''}" aria-label="${esc(b.l)}, ${enqN(b.n,'enquiry')}, ${b.won} won" onmouseenter="enqColShow(${i})" onmouseleave="enqColShow(null)" onfocus="enqColShow(${i})" onclick="enqColShow(${i},1)">${b.n-b.won?`<i style="height:${px(b.n-b.won)}px"></i>`:''}${b.won?`<i class="w" style="height:${px(b.won)}px"></i>`:''}</button>`).join('')}</div><div class="ev-x"><span>${esc(out[0].s)}</span><span>${esc(out[Math.floor(out.length/2)].s)}</span><span>${by==='day'?'Today':esc(out[out.length-1].s)}</span></div><p class="ev-r" id="ev-r" aria-live="polite">${enqColText(out[enqCol])}</p>`;
+}
+function enqSteps(sum){
+  const v=sum('visits'),row=(l,k)=>`<div class="ev-s" style="cursor:default;background:none"><span>${l}</span><span class="ev-b" aria-hidden="true">${k?`<i style="width:${k/v*100}%"></i>`:''}</span><span><b>${k}</b>${k===v?'':`, ${Math.round(k/v*100)}%`}</span></div>`;
+  return dSec('What website visitors did')+row('Visited',v)+row('Opened booking',sum('opened'))+row('Saw a price',sum('priced'))+'<div class="sq-note">Only people who said yes to cookies.</div>';
+}
+// Source labels in the Inbox and on customer records (owner only; the database refuses anyone else)
+let enqMap=null,enqMapAt=0;
+async function enqMapLoad(){
+  if(hidePrices()||(enqMap&&Date.now()-enqMapAt<60000))return;
+  try{const [src,rows]=await Promise.all([sb('enquiry_sources?select=code,label'),sb('enquiries?ignored=eq.false&source=neq.U&order=at.asc&limit=3000&select=source,phone,conversation_id')]);
+    const L=Object.fromEntries((src||[]).map(x=>[x.code,x.label])),m={c:{},p:{}};
+    (rows||[]).forEach(x=>{const l=L[x.source];if(!l)return;if(x.conversation_id&&!m.c[x.conversation_id])m.c[x.conversation_id]=l;const k=x.phone&&phoneKey(x.phone);if(k&&!m.p[k])m.p[k]=l;});
+    enqMap=m;enqMapAt=Date.now();}catch(e){}
+}
+function enqOf(id,phone){if(!enqMap)return'';const k=phone&&phoneKey(phone);return enqMap.c[id]||(k&&enqMap.p[k])||'';}
+async function enqHeroChip(c){
+  await enqMapLoad();const l=enqOf(null,c.whatsapp_number||c.phone)||enqOf(null,c.phone),box=document.querySelector('.sq-hero .sq-chips'),h=document.getElementById('custHeroId');
+  if(l&&box&&h&&h.dataset.id===c.id&&!box.querySelector('.enq-chip'))box.insertAdjacentHTML('beforeend',`<span class="enq-chip">${sqChip('From: '+l,'#5cb3ff','ghost')}</span>`);
+}
+async function enqPatch(id,p,msg){try{await sb(`enquiries?id=eq.${id}`,{method:'PATCH',body:JSON.stringify(p),prefer:'return=minimal'});enqMap=null;showToast(msg,'success');}catch(e){showToast(e.message,'error');}renderEnquiries(true);}
 function enqSet(id,v){enqPatch(id,{source:v,how:v==='U'?'unknown':'set',detail:null},'Source saved');}
 function enqIgnore(id,v){enqPatch(id,{ignored:v},v?'Not counted':'Counted');}
 function enqAddOpen(){
@@ -9946,7 +10001,7 @@ async function enqAdd(){
   if(!v('enq-name')&&!raw){showToast('Add a name or number','error');return;}
   const phone=raw?normalizePhoneUK(raw):null,b=document.getElementById('enq-save');b.disabled=true;
   const at=Date.now()-14*864e5,last=phone&&(enqData?.list||[]).some(x=>!x.ignored&&x.phone&&x.phone.replace(/\D/g,'').slice(-10)===phone.replace(/\D/g,'').slice(-10)&&new Date(x.at)>at);
-  try{await sb('enquiries',{method:'POST',body:JSON.stringify({route:'phone',source:src,how:src==='U'?'unknown':'set',name:v('enq-name')||null,phone,note:v('enq-note')||null,repeat:!!last}),prefer:'return=minimal'});closeModal('enqModal');showToast('Added','success');renderEnquiries(true);}
+  try{await sb('enquiries',{method:'POST',body:JSON.stringify({route:'phone',source:src,how:src==='U'?'unknown':'set',name:v('enq-name')||null,phone,note:v('enq-note')||null,repeat:!!last}),prefer:'return=minimal'});enqMap=null;closeModal('enqModal');showToast('Added','success');renderEnquiries(true);}
   catch(e){b.disabled=false;showToast(e.message,'error');}
 }
 
