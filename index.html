@@ -2040,8 +2040,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='329';
-const BUILD_DATE='23 Dec 2026 13:30';
+const BUILD_VERSION='330';
+const BUILD_DATE='23 Dec 2026 13:35';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -9918,7 +9918,7 @@ function enqDraw(){
       ${dTile('Enquiries',n,'one per person',{})}
       ${dTile('Source known',n?Math.round(known/n*100)+'%':'–',`${known} of ${n}`,{color:'var(--done)'})}
       ${dTile('New jobs won',sum('won'),sum('value')?'first jobs worth £'+Math.round(sum('value')):'from new customers',{color:'var(--teal)'})}
-      ${dTile('Website visits',sum('visits'),`${sum('calls')} tapped the phone number`,{})}
+      ${dTile('Website visits',sum('visits'),'people who said yes to cookies',{})}
     </div>
     ${dSec('Where they came from')}
     ${S.length?`<div class="enq-tw"><table class="enq-t"><thead><tr><th>Source</th><th>Enquiries</th><th>Jobs won</th><th>Visits</th><th>Opened booking</th><th>Saw a price</th></tr></thead><tbody>${S.map(x=>`<tr><th scope="row">${esc(enqLabel(x.code))}<i style="width:${Math.round(x.enquiries/max*100)}%"></i></th><td><b>${x.enquiries||'–'}</b></td><td>${x.won||'–'}${Number(x.value)?` <small>£${Math.round(x.value)}</small>`:''}</td><td>${x.visits||'–'}</td><td>${x.opened||'–'}</td><td>${x.priced||'–'}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><div class="empty-title">Nothing yet</div><div class="empty-sub">Enquiries appear here as they come in.</div></div>`}
@@ -9928,7 +9928,7 @@ function enqDraw(){
     <label class="enq-all"><input type="checkbox" ${enqAll?'checked':''} onchange="enqAll=this.checked;enqDraw()"> Show repeats, tests and ones marked as not an enquiry</label>
     ${list.map(x=>`<div class="enq-i${x.ignored?' off':''}"><div><b>${esc(x.name||x.phone||'No name')}</b><small>${new Date(x.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(ENQ_ROUTE[x.route]||x.route)}${x.service?', '+esc(x.service):''}${x.existing?' · existing customer':''}${x.won?' · <em>won</em>':''}${x.repeat?' · repeat':''}${x.test?' · test':''}</small><small>${esc(ENQ_HOW[x.how]||'')}${x.landing?', landed on '+esc(x.landing==='/'?'the home page':x.landing):''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div>
       <div class="enq-a"><select aria-label="Where ${esc(x.name||'they')} came from" onchange="enqSet('${x.id}',this.value)">${d.order.map(c=>`<option value="${c}"${c===x.source?' selected':''}>${esc(c===x.source?enqLabel(c,x.detail):enqLabel(c))}</option>`).join('')}</select>${x.conv?`<button type="button" class="btn btn-ghost btn-sm" onclick="openConversationFromCustomer('${x.conv}')">Open chat</button>`:''}<button type="button" class="btn btn-ghost btn-sm" onclick="enqIgnore('${x.id}',${!x.ignored})">${x.ignored?'Count it':'Not an enquiry'}</button></div></div>`).join('')||'<div class="sq-note">None in this period.</div>'}
-    <div class="sq-note" style="margin-top:14px">Counting started ${d.since?new Date(d.since).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'when the website tracking went live'}. A repeat is the same phone number within 14 days, and counts once. “Jobs won” is new customers with a job in the diary after they enquired. The website can see a tap on the phone number but not the call, so add calls with the button at the top.</div>`;
+    <div class="sq-note" style="margin-top:14px">Counting started ${d.since?new Date(d.since).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'when the website tracking went live'}. A repeat is the same phone number within 14 days, and counts once. “Jobs won” is new customers with a job in the diary after they enquired. Visits, “Opened booking”, “Saw a price” and landing pages only cover people who said yes to cookies. The source of a booking, form or website WhatsApp message is recorded for everyone. Phone calls can’t be tracked, so add them with the button at the top.</div>`;
 }
 async function enqPatch(id,p,msg){try{await sb(`enquiries?id=eq.${id}`,{method:'PATCH',body:JSON.stringify(p),prefer:'return=minimal'});showToast(msg,'success');}catch(e){showToast(e.message,'error');}renderEnquiries(true);}
 function enqSet(id,v){enqPatch(id,{source:v,how:v==='U'?'unknown':'set',detail:null},'Source saved');}

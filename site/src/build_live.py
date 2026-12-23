@@ -19,7 +19,7 @@ addEventListener('pageshow',e=>{if(e.persisted){const v=store.get();if(v?.t){S.t
 }
 '''""")
 # --- page
-src=r(src,'<title>Homepage preview</title>','<title>Window, gutter and driveway cleaning in South East London | SE Home Services</title><meta name="robots" content="noindex, nofollow"><meta name="description" content="See your price and book window cleaning, gutter cleaning or pressure washing online with SE Home Services."><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><meta name="theme-color" content="#1b294b"><script src="/track.js?v=2"></script>')
+src=r(src,'<title>Homepage preview</title>','<title>Window, gutter and driveway cleaning in South East London | SE Home Services</title><meta name="robots" content="noindex, nofollow"><meta name="description" content="See your price and book window cleaning, gutter cleaning or pressure washing online with SE Home Services."><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><meta name="theme-color" content="#1b294b"><script src="/track.js?v=3"></script>')
 src=re.sub(r'<meta name="claude:search"[^>]*>\n','',src)
 src=re.sub(r'<div class="h-note">.*?</div>\n','',src)
 src=r(src,"{open('home.css').read()}</style>","{open('home.css').read()}{LIVECSS}</style>")
@@ -54,11 +54,11 @@ window.addEventListener('seprices',()=>{const T=window.seT;price();$('#ptb').inn
 if(window.seReturn){bk.classList.add('up');bk.showModal();document.documentElement.style.overflow='hidden';window.seReturn()}else if(window.seStart)open(window.seStart);""")
 bh=open('/home/claude/sehomeservices/book.html').read();gs=bh[bh.index("// Google's live"):];gs=gs[:gs.index('</script>')]
 a="(async()=>{try{if(document.querySelector('#hd').hidden)return;";assert a in gs
-gs=gs.replace(a,"const showRating=async()=>{try{").rstrip();assert gs.endswith("}catch{}})();");gs=gs[:-len("}catch{}})();")]+"}catch{}};\\n// only fetched when the reviews are about to come into view\\nnew IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();showRating()}},{rootMargin:'300px'}).observe(document.querySelector('#grate'));"
+gs=gs.replace(a,"const showRating=async()=>{try{").rstrip();assert gs.endswith("}catch{}})();");gs=gs[:-len("}catch{}})();")]+"}catch{}};\\n// only fetched when the reviews are about to come into view, and only after a yes to cookies\\nnew IntersectionObserver((e,o)=>{if(e[0].isIntersecting&&window.seConsent===true){o.disconnect();showRating()}},{rootMargin:'300px'}).observe(document.querySelector('#grate'));"
 RATE='<script>\\n'+gs+'\\n</script>'
 GA="""<script>
-// Google Analytics, same as the rest of the site. Not loaded on test links.
-if(!/[?&]k=/.test(location.search)){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','G-2D315D39SJ');addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-2D315D39SJ';document.head.append(s)},1200));
+// Google Analytics, same as the rest of the site: only after a yes to cookies. Not loaded on test links.
+if(window.seConsent===true&&!/[?&]k=/.test(location.search)){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','G-2D315D39SJ');addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-2D315D39SJ';document.head.append(s)},1200));
 const t=window.seTrack;if(t)window.seTrack=(k,d,n)=>{const m={booked:'online_booking',sent:'booking_request'}[k];if(m)gtag('event','generate_lead',{method:m,service:d});t(k,d,n)};
 document.addEventListener('click',e=>{const h=e.target.closest?.('a[href]')?.getAttribute('href')||'',m=/^tel:/.test(h)?'phone':/^mailto:/.test(h)?'email':/wa\\\\.me/.test(h)?'whatsapp':'';if(m)gtag('event','generate_lead',{method:m,page_location:location.href,transport_type:'beacon'})},true)}
 </script>"""
