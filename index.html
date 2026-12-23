@@ -2037,8 +2037,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='324';
-const BUILD_DATE='22 Dec 2026 22:00';
+const BUILD_VERSION='325';
+const BUILD_DATE='23 Dec 2026 10:30';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -4788,7 +4788,7 @@ function dtsMeta(d){
   const ws=(d.warnings||[]).filter(w=>w.code!=='handed_over');
   const ho=(d.warnings||[]).find(w=>w.code==='handed_over');
   return (ho?'<div class="fb-gate-w" style="color:#ff9d5c">'+esc(ho.detail)+'</div>':'')
-    +((d.blocked||[]).length?'<div class="fb-gate-w" style="color:#ef4444">Edit before sending: '+esc(d.blocked.map(b=>b.detail).join('; '))+'</div>':'')
+    +((d.blocked||[]).length?'<div class="fb-gate-w" style="color:#ef4444">Check before sending: '+esc(d.blocked.map(b=>b.detail).join('; '))+'</div>':'')
     +(ws.length?'<div class="fb-gate-w">'+esc(ws.map(w=>w.detail).join('; '))+'</div>':'')
     +(d.holding_sent_at?'<div class="cr-need-s">Holding reply sent '+esc(crRel(d.holding_sent_at))+'. The customer still needs this answer.</div>':'');
 }
@@ -4811,12 +4811,13 @@ function dtsBody(){
   return head+sw+ds.map(d=>'<div class="fb-card dts-card" id="dts-'+d.id+'">'
     +'<div class="dts-who">'+dtsWho(d)+'</div>'
     +(d.inbound?'<div class="dts-in">'+esc(d.inbound)+'</div>':'')
-    +'<textarea class="dts-ta" id="dts-ta-'+d.id+'" rows="5" readonly>'+esc(dtpText[d.id]!==undefined?dtpText[d.id]:d.reply||'')+'</textarea>'
-    +dtsMeta(d)
-    +'<div class="fb-acts"><button class="btn btn-primary btn-sm" '+(on?'':'disabled ')+'onclick="dtsSend('+d.id+')">Send</button>'
+    +'<textarea class="dts-ta" id="dts-ta-'+d.id+'" rows="5" readonly oninput="dtsAskSync('+d.id+',this.value,\'dts-go-'+d.id+'\',\'dts-ask-'+d.id+'\')">'+esc(dtsTextOf(d))+'</textarea>'
+    +(dtsAsked(d.id,dtsTextOf(d))?'<div class="fb-gate-w" id="dts-ask-'+d.id+'" style="color:#ef4444">'+esc(dtsAskLine(d.id))+'</div>':dtsMeta(d))
+    +'<div class="fb-acts"><button class="btn btn-primary btn-sm" id="dts-go-'+d.id+'" '+(on?'':'disabled ')+'onclick="dtsSend('+d.id+')">'+(dtsAsked(d.id,dtsTextOf(d))?'Send anyway':'Send')+'</button>'
     +'<button class="btn btn-ghost btn-sm" onclick="dtsEdit('+d.id+')">Edit</button>'
     +'<button class="btn btn-ghost btn-sm" onclick="dtsSkip('+d.id+')">Skip</button></div></div>').join('')+hid;
 }
+function dtsTextOf(d){return dtpText[d.id]!==undefined?dtpText[d.id]:d.reply||'';}
 function dtsRerender(){const el=document.getElementById('cr-dts');if(el)el.innerHTML=dtsBody();}
 async function dtsReload(){
   try{dtsState=await sb('rpc/cr_drafts_to_send',{method:'POST',body:JSON.stringify({p_token:crToken()})});}catch(e){console.warn('dts',e);}
@@ -4833,7 +4834,7 @@ async function dtsSwitch(on){
   await dtsReload();goLiveRefresh();
 }
 async function dtsSkip(id){
-  delete dtpText[id];
+  delete dtpText[id];delete dtsAsk[id];
   try{await sb('rpc/cr_skip_draft',{method:'POST',body:JSON.stringify({p_token:crToken(),p_id:id})});}catch(e){showToast(e.message,'error');return;}
   await dtsReload();
 }
@@ -4841,20 +4842,23 @@ async function dtsSend(id,taId){
   const ta=document.getElementById(taId||('dts-ta-'+id));if(!ta)return;
   const text=ta.value.trim();if(!text){showToast('The message is empty','error');return;}
   
-  const d=((dtsState&&dtsState.drafts)||[]).find(x=>x.id===id)||{},tok=crToken();
+  const d=((dtsState&&dtsState.drafts)||[]).find(x=>x.id===id)||{},tok=crToken(),confirm=dtsAsked(id,text);
   dtpText[id]=text;
   sendHold('d'+id,{conv:d.conversation_id||null,to:d.who||'the customer',text,
     run:async()=>{
       let r=null;
       try{
-        const res=await fetch(SUPABASE_URL+'/functions/v1/agent-send',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({token:tok,proposal_id:id,text:text})});
+        const res=await fetch(SUPABASE_URL+'/functions/v1/agent-send',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({token:tok,proposal_id:id,text:text,confirm})});
         r=await res.json().catch(()=>null);
       }catch(e){throw new Error('No answer from the server. Check the chat before you try again.');}
       if(r&&r.ok&&r.sent)return r.warning||'';
-      throw new Error(r&&r.gate&&r.gate.reasons&&r.gate.reasons.length?r.gate.reasons.map(x=>x.detail).join('; '):(r&&r.error)||'Could not send');
+      const why=r&&r.gate&&r.gate.reasons&&r.gate.reasons.length?r.gate.reasons.map(x=>x.detail).join('; '):'';
+      if(why&&r.can_confirm){dtsAsk[id]={text,why};throw new Error('Check the wording, then tap Send anyway');}
+      delete dtsAsk[id];
+      throw new Error(why||(r&&r.error)||'Could not send');
     },
     back:()=>{dtpSel=id;dtsRerender();popAsk('dtp');},
-    after:()=>{delete dtpText[id];dtsReload();goLiveRefresh();}});
+    after:()=>{delete dtpText[id];delete dtsAsk[id];dtsReload();goLiveRefresh();}});
   dtsRerender();
   if(popIsOpen('dtp')){if(dtsLive().length)dtpRender();else popHide('dtp');}
 }
@@ -4863,6 +4867,11 @@ async function dtsSend(id,taId){
 // until every draft is sent or skipped, so a waiting customer cannot be lost. Only active while the agents switch is on.
 let dtpSeen=new Set(),dtpSnoozeUntil=0,dtpTimer=null,dtpBusy=false;
 let dtpSel=null,dtpText={}; // the draft on show, and words changed but not sent yet
+// v1.0.325: a wording check (discount, refund, sorry for the delay…) asks once instead of refusing. Changing the words asks again.
+let dtsAsk={}; // draft id -> {text,why}
+function dtsAsked(id,text){const a=dtsAsk[id];return !!(a&&a.text===String(text||'').trim());}
+function dtsAskLine(id){return'Check the wording: '+dtsAsk[id].why+'. If you are happy with it, tap Send anyway.';}
+function dtsAskSync(id,text,btnId,lineId){const on=dtsAsked(id,text),b=document.getElementById(btnId),l=document.getElementById(lineId);if(b)b.textContent=on?'Send anyway':'Send';if(l)l.hidden=!on;}
 function dtsLive(){return((dtsState&&dtsState.drafts)||[]).filter(d=>!sendHolds.has('d'+d.id));}
 function dtpEditing(){
   if(!popIsOpen('dtp'))return false;
@@ -4877,15 +4886,16 @@ function dtpRender(){
   const ds=dtsState&&dtsState.ok&&dtsState.sending_enabled?dtsLive():[];
   if(!ds.length){if(popIsOpen('dtp'))popHide('dtp');return;}
   let i=ds.findIndex(d=>d.id===dtpSel);if(i<0)i=0;
-  const d=ds[i],id=d.id;dtpSel=id;
+  const d=ds[i],id=d.id,asked=dtsAsked(id,dtsTextOf(d));dtpSel=id;
   const m=sheetEl('dtpModal',220),ws=(d.warnings||[]),ho=ws.find(w=>w.code==='handed_over'),chk=ws.filter(w=>w.code!=='handed_over');
   const line=(t,bad)=>`<div class="sh-w${bad?' bad':''}">${esc(t)}</div>`;
   m.innerHTML=`<div class="modal sh" role="dialog" aria-label="Reply ready" id="dtp-${id}">
     <div class="sh-h"><div><h2>${esc(d.who||'New enquiry')}</h2><i>Reply ready from ${esc(dtsAgentName(d.agent))} · ${ds.length>1?(i+1)+' of '+ds.length+' waiting':esc(crRel(d.created_at))}</i></div>${ds.length>1?'<button type="button" class="rg-b" onclick="dtpNext()">Next</button>':''}</div>
     ${d.inbound?`<div class="cp-b sh-q"><span>${esc(d.inbound)}</span></div>`:''}
-    <textarea class="sh-ta" id="dtp-ta-${id}" rows="4" aria-label="Reply" oninput="dtpText[${id}]=this.value">${esc(dtpText[id]!==undefined?dtpText[id]:d.reply||'')}</textarea>
-    ${ho?line(ho.detail):''}${(d.blocked||[]).length?line('Change before sending: '+d.blocked.map(b=>b.detail).join('; '),true):''}${chk.length?line('Check first: '+chk.map(w=>w.detail).join('; ')):''}${d.holding_sent_at?`<i class="sh-n">A holding reply went ${esc(crRel(d.holding_sent_at))}. They still need this answer.</i>`:''}
-    <div class="sh-two"><button type="button" class="jr-btn pri" onclick="dtsSend(${id},'dtp-ta-${id}')">Send</button><button type="button" class="jr-btn" onclick="dtsSkip(${id})">Skip</button></div>
+    <textarea class="sh-ta" id="dtp-ta-${id}" rows="4" aria-label="Reply" oninput="dtpText[${id}]=this.value;dtsAskSync(${id},this.value,'dtp-go-${id}','dtp-ask-${id}')">${esc(dtsTextOf(d))}</textarea>
+    ${asked?`<div class="sh-w bad" id="dtp-ask-${id}">${esc(dtsAskLine(id))}</div>`:''}
+    ${ho?line(ho.detail):''}${!asked&&(d.blocked||[]).length?line('Check before sending: '+d.blocked.map(b=>b.detail).join('; '),true):''}${chk.length?line('Check first: '+chk.map(w=>w.detail).join('; ')):''}${d.holding_sent_at?`<i class="sh-n">A holding reply went ${esc(crRel(d.holding_sent_at))}. They still need this answer.</i>`:''}
+    <div class="sh-two"><button type="button" class="jr-btn pri" id="dtp-go-${id}" onclick="dtsSend(${id},'dtp-ta-${id}')">${asked?'Send anyway':'Send'}</button><button type="button" class="jr-btn" onclick="dtsSkip(${id})">Skip</button></div>
     <button type="button" class="sh-later" onclick="dtpLater()">Remind me in 5 minutes</button></div>`;
   m.classList.add('open');
   ds.forEach(x=>dtpSeen.add(x.id));
