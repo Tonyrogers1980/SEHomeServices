@@ -1,13 +1,14 @@
 import json,re,sys
 from playwright.sync_api import sync_playwright
 R='/home/claude/sehomeservices/site'
-T=json.loads(re.search(r'window\.seT=(\{.*?\});window',open(R+'/book-online/index.html').read()).group(1))
-sent=[];books=[];closed=[False]
+T0=json.loads(re.search(r'window\.seT=(\{.*?\});window',open(R+'/book-online/index.html').read()).group(1))
+T={**T0,'on':['window','gutter','pressure']};sent=[];books=[];closed=[False]
 def route(rt):
     u=rt.request.url;m=re.match(r'https://www\.sehomeservices\.co\.uk(/[^?#]*)',u)
     H={'access-control-allow-origin':'*','access-control-allow-headers':'*'}
     if m:
         p=m.group(1)
+        if p=='/':p='/home/index.html'
         if p.strip('/') in('book-online','privacy'):p='/'+p.strip('/')+'/index.html'
         try:return rt.fulfill(path=R+p)
         except Exception:return rt.fulfill(status=200,content_type='text/html',body='<script src="/consent.js"></script><script src="/track.js"></script>other page')
@@ -17,7 +18,7 @@ def route(rt):
     if 'web-book' in u:
         b=json.loads(rt.request.post_data);books.append(b);a=b['action'];j=lambda o:rt.fulfill(json=o,headers=H)
         if closed[0]:return j({'ok':False,'error':'closed'})
-        if a=='prices':return j({'ok':True,'table':T})
+        if a=='prices':return j({'ok':True,'table':T,'test':bool(b['k'])})
         if a=='options':
             if 'answers' not in b:return j({'ok':True,'edge':False,'table':T,'near':'2026-12-30','postcode':b['postcode'],'test':bool(b['k'])})
             return j({'ok':True,'edge':False,'manual':'gutter','limit':250,'tomorrow':None,'days':[],'prices':{'one':120},'first':{'one':120},'gutter':None,'minutes':60})
@@ -70,3 +71,14 @@ with sync_playwright() as p:
         g.locator('#grate').scroll_into_view_if_needed();g.wait_for_timeout(500);ok(n+' panel asked for after yes',any('web-config' in x for x in ga))
         g.goto('https://www.sehomeservices.co.uk/privacy');g.wait_for_timeout(500);g.screenshot(path=f'/tmp/pv_{n}.png',full_page=True);ok(n+' privacy no bar, no overflow',not g.query_selector('#ckbar') and g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
         g.evaluate("localStorage.setItem('se-cookies',JSON.stringify({a:'yes',t:Date.now()-190*864e5}))");g.reload();g.wait_for_timeout(500);ok(n+' asks again after 6 months',g.is_visible('#ckbar'));ok(n+' errors '+str(e),not e)
+
+    # windows only: gutters and pressure washing are sent as requests, no card
+    T['on']=['window']
+    for w,h,n in((1360,860,'d'),(390,844,'m')):
+        c=br.new_context(viewport={'width':w,'height':h});c.route('**/*',route);c.add_init_script("localStorage.setItem('se-cookies',JSON.stringify({a:'no',t:Date.now()}))");g=c.new_page();e=[];g.on('pageerror',lambda x:e.append(str(x)));books.clear();sent.clear()
+        g.goto('https://www.sehomeservices.co.uk/',referer='https://www.google.com/');g.wait_for_timeout(2500);ok(n+' tile wording',(n=='m' or 'Price my gutters' in g.inner_text('.gal')) and 'Book my windows' in g.inner_text('.gal') and 'Tap your size to get started' in g.inner_text('#pressure'));g.screenshot(path=f'/tmp/hm_{n}.png')
+        P=lambda k,x:(g.click(f'#bk [data-k={k}][data-v="{x}"]'),g.wait_for_timeout(350))
+        g.click('.gal [data-b=gutter]');g.wait_for_timeout(600);g.fill('#pc','se91nr');g.click('#pf .go');g.wait_for_timeout(400);P('home','semi');P('floors',2);g.click('#bk [data-go]');g.wait_for_timeout(300);g.click('#bk [data-m=over]');g.click('#bk [data-go]');g.wait_for_timeout(300);P('power','out');P('gacc','gate');g.wait_for_timeout(500)
+        ok(n+' says no card','no card to add' in g.inner_text('#in'));g.screenshot(path=f'/tmp/rq_{n}.png');g.click('#bk [data-go]');g.wait_for_timeout(300);g.click('#bk [data-m=dSaturday]');P('soon','asap');g.wait_for_selector('#yf');g.select_option('#pick','0');g.fill('#f-name','Sam Lee');g.fill('#f-mob','07700900123');g.fill('#f-email','s@e.com');ok(n+' button says Send',g.inner_text('#yf .go')=='Send');g.click('#yf .go');g.wait_for_timeout(700)
+        rq=[b for b in books if b['action']=='request'];ok(n+' sent as request, no card',len(rq)==1 and not [b for b in books if b['action']=='start']);print(' ',rq[0]['message']);ok(n+' source sent with it',rq[0]['visit'] and len(sent)==1 and sent[0]['source']=='G' and sent[0]['v']==rq[0]['visit']);ok(n+' next step','confirm the price and a day' in g.inner_text('#in'));ok(n+' errors '+str(e),not e)
+        g.goto('https://www.sehomeservices.co.uk/book-online?k=t');g.wait_for_timeout(1200)

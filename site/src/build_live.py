@@ -15,7 +15,7 @@ src=r(src,"pickS('');draw();\n}\n'''","""pickS('');draw();
 const B=Q.get('b');window.seReturn=B?()=>{S.tok=B;if(Q.get('cancelled')){S.step='retry';draw(1)}else check(B)}:null;window.seStart=CODE[Q.get('s')]?Q.get('s'):'';
 addEventListener('pageshow',e=>{if(e.persisted){const v=store.get();if(v?.t){S.tok=v.t;S.step='retry';draw(1)}}});
 // Prices on the page come from ClearRound once online booking is on. Until then, and if it can't be reached, the figures typed below are shown.
-(window.requestIdleCallback||setTimeout)(async()=>{const o=await api({action:'prices'});if(o.ok){P=window.seT=o.table;window.dispatchEvent(new Event('seprices'))}});
+(window.requestIdleCallback||setTimeout)(async()=>{const o=await api({action:'prices'});if(o.ok){TEST=!!o.test;P=window.seT=TEST?{...o.table,on:['window','gutter','pressure']}:o.table;window.dispatchEvent(new Event('seprices'))}},{timeout:1500});
 }
 '''""")
 P='<p class="fine">How we use your details: <a href="/privacy" target="_blank" style="color:inherit">privacy notice</a></p>'
@@ -52,7 +52,7 @@ def h(a,b):
 h("T=window.seT,AREA","AREA");h("T[H.side][H.beds]","window.seT[H.side][H.beds]")
 h("$('#sb').onclick=()=>open('');$('#hb').onclick=()=>open('');","""$('#sb').onclick=()=>open('');$('#hb').onclick=()=>open('');
 // live prices, once online booking is on
-window.addEventListener('seprices',()=>{const T=window.seT;price();$('#ptb').innerHTML=`<tr><th scope="row">Flat</th><td colspan="2">${g(+T.flat)}</td></tr>`+[1,2,3,4,5].map(b=>`<tr><th scope="row">${b} bedroom${b>1?'s':''}</th><td>${g(+T.front[b])}</td><td>${g(+T.both[b])}</td></tr>`).join('');const F={window:g(Math.min(...Object.values(T.front)))+' a visit',gutter:g(+T.gut.terraced),pressure:g(+T.pw.s),repair:g(+T.repair.call)};for(const k in F)$(`.gal [data-b=${k}] small`).textContent='From '+F[k];$$('.cz button').forEach(b=>b.querySelector('b').textContent=g(+T.pw[b.dataset.size]))});
+window.addEventListener('seprices',e=>{const T=window.seT;price();$('#ptb').innerHTML=`<tr><th scope="row">Flat</th><td colspan="2">${g(+T.flat)}</td></tr>`+[1,2,3,4,5].map(b=>`<tr><th scope="row">${b} bedroom${b>1?'s':''}</th><td>${g(+T.front[b])}</td><td>${g(+T.both[b])}</td></tr>`).join('');const F={window:g(Math.min(...Object.values(T.front)))+' a visit',gutter:g(+T.gut.terraced),pressure:g(+T.pw.s),repair:g(+T.repair.call)};for(const k in F)$(`.gal [data-b=${k}] small`).textContent='From '+F[k];const on=T.on||[],W={gutter:['Book my gutters','Price my gutters'],pressure:['Book my driveway','Price my driveway']};for(const k in W)$(`.gal [data-b=${k}] em`).textContent=W[k][on.includes(k)?0:1];$('#pressure .tx2>p:last-of-type').textContent=(on.includes('pressure')?'Tap your size to book.':'Tap your size to get started.')+' Patios, paths and decking too.';$$('.cz button').forEach(b=>b.querySelector('b').textContent=g(+T.pw[b.dataset.size]))});
 if(window.seReturn){bk.classList.add('up');bk.showModal();document.documentElement.style.overflow='hidden';window.seReturn()}else if(window.seStart)open(window.seStart);""")
 bh=open('/home/claude/sehomeservices/book.html').read();gs=bh[bh.index("// Google's live"):];gs=gs[:gs.index('</script>')]
 a="(async()=>{try{if(document.querySelector('#hd').hidden)return;";assert a in gs
@@ -74,3 +74,18 @@ for x in 'window gutter after before repair roof gutterjob van'.split():
     if os.path.getsize(x+'.jpg')>110000: im.thumbnail((1100,1100));im.save(f'{out}/{x}.jpg',quality=76,progressive=True)
     else: shutil.copy(x+'.jpg',out)
 shutil.copy('logo.png',out);shutil.copy('/home/claude/site/consent.js','/home/claude/sehomeservices/site/consent.js');shutil.copy('/home/claude/site/track.js','/home/claude/sehomeservices/site/track.js')
+
+# --- the same page as the real homepage: listed by Google, with the search title, description and structured data
+import json as J
+h=open(out+'/index.html').read()
+def w(a,c):
+    global h
+    assert h.count(a)==1,(h.count(a),a);h=h.replace(a,c)
+TI='Window Cleaning South East London | From £16.50';D="Window cleaning across South East London from £16.50. Gutter cleaning and pressure washing too. See your price and book online. Fully insured, pure water system, 30+ years' experience."
+U='https://www.sehomeservices.co.uk/'
+w('<title>Window, gutter and driveway cleaning in South East London | SE Home Services</title><meta name="robots" content="noindex, nofollow"><meta name="description" content="See your price and book window cleaning, gutter cleaning or pressure washing online with SE Home Services.">',
+ f'<title>{TI}</title><meta name="robots" content="index, follow"><meta name="description" content="{D}"><link rel="canonical" href="{U}"><link rel="apple-touch-icon" href="/apple-touch-icon.png">'
+ +''.join(f'<meta property="og:{k}" content="{v}">' for k,v in (('type','website'),('site_name','SE Home Services'),('title',TI),('description',D),('url',U),('image',U+'opengraph.jpg'),('locale','en_GB')))
+ +''.join(f'<meta name="twitter:{k}" content="{v}">' for k,v in (('card','summary_large_image'),('title',TI),('description',D),('image',U+'opengraph.jpg')))
+ +'<!--BUSINESS_SCHEMA--><script type="application/ld+json">'+J.dumps({'@context':'https://schema.org','@type':'FAQPage','mainEntity':[{'@type':'Question','name':q_,'acceptedAnswer':{'@type':'Answer','text':a_}} for q_,a_ in FAQ]},ensure_ascii=False)+'</script>')
+d='/home/claude/sehomeservices/site/home';os.makedirs(d,exist_ok=True);open(d+'/index.html','w').write(h)
