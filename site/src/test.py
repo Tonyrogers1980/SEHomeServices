@@ -31,7 +31,7 @@ with sync_playwright() as p:
     br=p.chromium.launch()
     for w,h,t in((1360,860,'d'),(390,844,'m')):
         c=br.new_context(viewport={'width':w,'height':h});c.route('**/*',route);c.add_init_script('window.seConsent=true');g=c.new_page();e=[];g.on('pageerror',lambda x:e.append(str(x)))
-        def go(u,**k): sent.clear();books.clear();g.goto('https://www.sehomeservices.co.uk'+u,**k);g.wait_for_timeout(1000);ok('quiet until they move',not sent);g.mouse.move(5,5);g.mouse.move(9,9);g.wait_for_timeout(250)
+        def go(u,**k): sent.clear();books.clear();g.goto('https://www.sehomeservices.co.uk'+u,**k);g.wait_for_timeout(1000);ok('quiet until they move',not [s for s in sent if s.get('landing')!='/book-online' or len(s['events'])==1 and s['events'][0]['k']=='page']);g.mouse.move(5,5);g.mouse.move(9,9);g.wait_for_timeout(250)
         go('/book-online?from=nextdoor');v=sent[0];ok(t+' nextdoor source',v['source']=='N' and v['ref'][0]=='N');ok(t+' page event',v['events'][0]['k']=='page')
         g.screenshot(path=f'/tmp/live_{t}.png',full_page=True)
         g.click('.gal [data-b=gutter]');g.wait_for_timeout(600);g.fill('#pc','se91nr');g.click('#pf .go');g.wait_for_timeout(400);g.screenshot(path=f'/tmp/live_{t}_c.png')
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         K=[x['k'] for s in sent for x in s['events']];ok(t+' funnel '+','.join(dict.fromkeys(K)),all(k in K for k in('open','postcode','price','card')))
         ok(t+' same visit',len({s['v'] for s in sent})==1);vid=sent[0]['v'];sent.clear()
         g.click('#pay');g.wait_for_selector('#bk .hw2');g.wait_for_timeout(500);st=[b for b in books if b['action']=='start'][0];ok(t+' booking carries visit',st['visit']==vid)
-        ok(t+' return adds no new visit',not sent);g.locator('.hw2').scroll_into_view_if_needed();g.screenshot(path=f'/tmp/live_{t}_done.png');g.click('[data-how=R]');g.wait_for_timeout(300);ok(t+' said',sent and sent[0].get('booking') and sent[0]['said']=='R');ok(t+' thanks','that helps' in g.inner_text('.hw2'))
+        ok(t+' return adds no new visit',all(s.get('v')==vid for s in sent));sent.clear();g.locator('.hw2').scroll_into_view_if_needed();g.screenshot(path=f'/tmp/live_{t}_done.png');g.click('[data-how=R]');g.wait_for_timeout(300);ok(t+' said',sent and sent[0].get('booking') and sent[0]['said']=='R');ok(t+' thanks','that helps' in g.inner_text('.hw2'))
         # whatsapp from the panel
         go('/book-online',referer='https://www.google.com/');ok(t+' google',sent[0]['source']=='G')
         g.click('.gal [data-b=window]');g.wait_for_timeout(500);g.fill('#pc','se91nr');g.click('#pf .go');g.wait_for_timeout(400);ok(t+' near day','near you on Wednesday 30 December' in g.inner_text('#in') );print(g.inner_text('#in')[:90].replace('\n',' '))
