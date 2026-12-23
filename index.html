@@ -97,6 +97,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--navy-900);color:var(--tex
 
 /* CARDS */
 .card-list{display:flex;flex-direction:column;gap:8px;}
+.enq-per{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.enq-tw{overflow-x:auto}.enq-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.enq-t th,.enq-t td{padding:10px 12px 10px 0;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}.enq-t th:first-child{text-align:left}.enq-t thead th{font-size:13px;color:var(--text-soft);font-weight:500}.enq-t tbody th{font-weight:600;min-width:150px}.enq-t i{display:block;height:4px;border-radius:2px;background:var(--teal);margin-top:6px}.enq-t small{color:var(--text-soft)}
+.enq-r{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px}.enq-all{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text-soft);min-height:44px}.enq-i{display:flex;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border)}.enq-i.off{opacity:.55}.enq-i>div:first-child{flex:1 1 240px}.enq-i small{display:block;color:var(--text-soft);font-size:13px;margin-top:3px}.enq-i em{font-style:normal;color:var(--done);font-weight:600}.enq-a{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.enq-a select{min-height:38px;max-width:230px;font-size:14px;padding:4px 8px;background:var(--navy-800);color:inherit;border:1px solid var(--border);border-radius:8px}
 .card{background:var(--navy-800);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color .15s;box-shadow:0 3px 10px rgba(0,0,0,.4);}
 .card:active{background:var(--navy-700);}
 .card-avatar{width:42px;height:42px;border-radius:10px;background:var(--navy-600);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:var(--gold);flex-shrink:0;}
@@ -1680,6 +1682,7 @@ input[type=date],input[type=time]{color-scheme:dark;}
   </div>
 </div>
 
+<div class="modal-overlay" id="enqModal"><div class="modal"><div class="modal-header"><div class="modal-title">Add a phone call</div><button class="modal-close" onclick="closeModal('enqModal')" aria-label="Close"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button></div><div id="enqForm"></div></div></div>
 <div class="modal-overlay" id="tipChargeModal">
   <div class="modal" style="max-width:380px">
     <div class="modal-header">
@@ -2037,8 +2040,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='328';
-const BUILD_DATE='23 Dec 2026 11:50';
+const BUILD_VERSION='329';
+const BUILD_DATE='23 Dec 2026 13:30';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -2872,6 +2875,7 @@ const NAV_SECTIONS=[
   ]},
   {section:'Customers',items:[
     {id:'customers',label:'Customers',icon:'<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>'},
+    {id:'enquiries',label:'Enquiries',icon:'<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18l-7 9v6l-4 2v-8L3 4z"/></svg>'},
     {id:'quotes',label:'Quotes',icon:'<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>'},
     {id:'skippers',label:'Skippers',icon:'<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zm5 9l4 4m0-4l-4 4"/></svg>'}
   ]},
@@ -2977,7 +2981,7 @@ function openMoreMenu(){
 
 let currentPageId='dashboard';
 // Pages that have a full-width desktop layout (others stay in a centred column on desktop)
-const DESKTOP_WIDE_PAGES=['dashboard','control-room','round','messaging','email','customers','revenue','profitability','payroll','service-types-config','pricing-config','owing','invoices','quotes','jobs','overdue','skippers','data','optimizer','rounds-config','availability-config','team-config','settings'];
+const DESKTOP_WIDE_PAGES=['dashboard','control-room','round','messaging','email','customers','enquiries','revenue','profitability','payroll','service-types-config','pricing-config','owing','invoices','quotes','jobs','overdue','skippers','data','optimizer','rounds-config','availability-config','team-config','settings'];
 function navigate(page){
   if(typeof stReleaseEditor==='function')stReleaseEditor();
   const pages=getPages();
@@ -3007,6 +3011,7 @@ function navigate(page){
   else if(page==='email')renderEmail();
   else if(page==='jobs')renderJobs();
   else if(page==='customers')renderCustomers();
+  else if(page==='enquiries')renderEnquiries();
   else if(page==='quotes')renderQuotes();
   else if(page==='invoices')renderInvoices();
   else if(page==='owing')renderOwing();
@@ -9884,6 +9889,65 @@ async function renderDataTab(){
     </div></div>
     <div class="sq-note" style="margin-top:14px">A customer counts in a month if a job was completed for them that month. Regular customers (jobs completed no more than 13 weeks apart, or with a recurring job still booked) also count in the months in between, so a customer on a 12-weekly cycle shows every month. A one-off, like a single gutter clean, counts only in the month it was done. “New” is the month of a customer’s first completed job, not when they were added. Test accounts are excluded.</div>`;
   document.querySelectorAll('.sq-chart').forEach(c=>{c.scrollLeft=c.scrollWidth;});
+}
+
+// ── ENQUIRIES (where they come from) ──
+// v1.0.329: every enquiry with its source. Filled by database triggers on bookings, website forms and first WhatsApp messages; the website sends visits through the web-track function.
+// Phone calls can't be seen by the website (only the tap on the number), so they are added here by hand.
+let enqDays=30,enqData=null,enqAll=false;
+const ENQ_ROUTE={booking:'Booked online',request:'Asked for a price online',form:'Website form',whatsapp:'WhatsApp',phone:'Phone call',other:'Other'};
+const ENQ_HOW={tracked:'Tracked from the website',likely:'Likely: they pressed WhatsApp on the website minutes before',wrote:'They said so in their message',said:'They told us when they booked',set:'Set by you',unknown:'Not known yet'};
+const enqLabel=(c,d)=>{const l=enqData?.labels?.[c]||c;return d&&(c==='W'||c==='X'||c==='C'||c==='B')?`${l}: ${d}`:l;};
+async function renderEnquiries(keep){
+  document.getElementById('topbarPage').textContent='Enquiries';
+  document.getElementById('topbarAction').innerHTML='<button class="btn btn-primary btn-sm" onclick="enqAddOpen()">Add a phone call</button>';
+  const el=document.getElementById('mainContent');
+  if(!keep)el.innerHTML='<div class="loading"><div class="spinner"></div> Loading…</div>';
+  try{enqData=await sb('rpc/cr_enquiry_report',{method:'POST',body:JSON.stringify({p_days:enqDays})});}
+  catch(e){el.innerHTML=`<div class="empty"><div class="empty-title">Could not load</div><div class="empty-sub">${esc(e.message)}</div></div>`;return;}
+  if(currentPageId==='enquiries')enqDraw();
+}
+function enqDraw(){
+  const d=enqData,el=document.getElementById('mainContent'),S=d.sources||[],sum=k=>S.reduce((t,x)=>t+Number(x[k]||0),0);
+  const n=sum('enquiries'),known=n-(S.find(x=>x.code==='U')?.enquiries||0)-(S.find(x=>x.code==='D')?.enquiries||0),max=Math.max(1,...S.map(x=>x.enquiries));
+  const list=(d.list||[]).filter(x=>enqAll||(!x.ignored&&!x.repeat&&!x.test));
+  const pages=(d.pages||[]).filter(x=>x.enquiries>0||x.visits>2);
+  el.innerHTML=`
+    <div class="enq-per" role="group" aria-label="Period">${[[7,'7 days'],[30,'30 days'],[90,'90 days'],[365,'Year']].map(([v,l])=>`<button type="button" class="btn btn-sm ${v===enqDays?'btn-primary':'btn-ghost'}" aria-pressed="${v===enqDays}" onclick="enqDays=${v};renderEnquiries()">${l}</button>`).join('')}</div>
+    <div class="sq-grid2">
+      ${dTile('Enquiries',n,'one per person',{})}
+      ${dTile('Source known',n?Math.round(known/n*100)+'%':'–',`${known} of ${n}`,{color:'var(--done)'})}
+      ${dTile('New jobs won',sum('won'),sum('value')?'first jobs worth £'+Math.round(sum('value')):'from new customers',{color:'var(--teal)'})}
+      ${dTile('Website visits',sum('visits'),`${sum('calls')} tapped the phone number`,{})}
+    </div>
+    ${dSec('Where they came from')}
+    ${S.length?`<div class="enq-tw"><table class="enq-t"><thead><tr><th>Source</th><th>Enquiries</th><th>Jobs won</th><th>Visits</th><th>Opened booking</th><th>Saw a price</th></tr></thead><tbody>${S.map(x=>`<tr><th scope="row">${esc(enqLabel(x.code))}<i style="width:${Math.round(x.enquiries/max*100)}%"></i></th><td><b>${x.enquiries||'–'}</b></td><td>${x.won||'–'}${Number(x.value)?` <small>£${Math.round(x.value)}</small>`:''}</td><td>${x.visits||'–'}</td><td>${x.opened||'–'}</td><td>${x.priced||'–'}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><div class="empty-title">Nothing yet</div><div class="empty-sub">Enquiries appear here as they come in.</div></div>`}
+    ${(d.routes||[]).length?dSec('How they got in touch')+`<div class="enq-r">${d.routes.map(x=>`<span><b>${x.n}</b> ${esc(ENQ_ROUTE[x.route]||x.route)}${x.won?`, ${x.won} won`:''}</span>`).join('')}</div>`:''}
+    ${pages.length?dSec('First page they landed on')+`<div class="enq-r">${pages.map(x=>`<span><b>${x.enquiries}</b> from ${x.visits} visits, ${esc(x.page==='/'?'home page':x.page.slice(1).replace(/-/g,' '))}</span>`).join('')}</div>`:''}
+    ${dSec('Each enquiry')}
+    <label class="enq-all"><input type="checkbox" ${enqAll?'checked':''} onchange="enqAll=this.checked;enqDraw()"> Show repeats, tests and ones marked as not an enquiry</label>
+    ${list.map(x=>`<div class="enq-i${x.ignored?' off':''}"><div><b>${esc(x.name||x.phone||'No name')}</b><small>${new Date(x.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(ENQ_ROUTE[x.route]||x.route)}${x.service?', '+esc(x.service):''}${x.existing?' · existing customer':''}${x.won?' · <em>won</em>':''}${x.repeat?' · repeat':''}${x.test?' · test':''}</small><small>${esc(ENQ_HOW[x.how]||'')}${x.landing?', landed on '+esc(x.landing==='/'?'the home page':x.landing):''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div>
+      <div class="enq-a"><select aria-label="Where ${esc(x.name||'they')} came from" onchange="enqSet('${x.id}',this.value)">${d.order.map(c=>`<option value="${c}"${c===x.source?' selected':''}>${esc(c===x.source?enqLabel(c,x.detail):enqLabel(c))}</option>`).join('')}</select>${x.conv?`<button type="button" class="btn btn-ghost btn-sm" onclick="openConversationFromCustomer('${x.conv}')">Open chat</button>`:''}<button type="button" class="btn btn-ghost btn-sm" onclick="enqIgnore('${x.id}',${!x.ignored})">${x.ignored?'Count it':'Not an enquiry'}</button></div></div>`).join('')||'<div class="sq-note">None in this period.</div>'}
+    <div class="sq-note" style="margin-top:14px">Counting started ${d.since?new Date(d.since).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'when the website tracking went live'}. A repeat is the same phone number within 14 days, and counts once. “Jobs won” is new customers with a job in the diary after they enquired. The website can see a tap on the phone number but not the call, so add calls with the button at the top.</div>`;
+}
+async function enqPatch(id,p,msg){try{await sb(`enquiries?id=eq.${id}`,{method:'PATCH',body:JSON.stringify(p),prefer:'return=minimal'});showToast(msg,'success');}catch(e){showToast(e.message,'error');}renderEnquiries(true);}
+function enqSet(id,v){enqPatch(id,{source:v,how:v==='U'?'unknown':'set',detail:null},'Source saved');}
+function enqIgnore(id,v){enqPatch(id,{ignored:v},v?'Not counted':'Counted');}
+function enqAddOpen(){
+  document.getElementById('enqForm').innerHTML=`<div class="field" style="margin-bottom:12px"><label for="enq-name">Name</label><input id="enq-name" autocomplete="off"></div>
+    <div class="field" style="margin-bottom:12px"><label for="enq-phone">Phone number</label><input id="enq-phone" type="tel" autocomplete="off"></div>
+    <div class="field" style="margin-bottom:12px"><label for="enq-src">How did they find you?</label><select id="enq-src">${(enqData?.order||[]).filter(c=>c!=='D').map(c=>`<option value="${c}"${c==='U'?' selected':''}>${esc(enqLabel(c))}</option>`).join('')}</select></div>
+    <div class="field" style="margin-bottom:12px"><label for="enq-note">What they wanted</label><input id="enq-note" autocomplete="off"></div>
+    <button type="button" class="btn btn-primary" style="width:100%" id="enq-save" onclick="enqAdd()">Save</button>`;
+  document.getElementById('enqModal').classList.add('open');
+}
+async function enqAdd(){
+  const v=i=>document.getElementById(i).value.trim(),raw=v('enq-phone'),src=v('enq-src');
+  if(!v('enq-name')&&!raw){showToast('Add a name or number','error');return;}
+  const phone=raw?normalizePhoneUK(raw):null,b=document.getElementById('enq-save');b.disabled=true;
+  const at=Date.now()-14*864e5,last=phone&&(enqData?.list||[]).some(x=>!x.ignored&&x.phone&&x.phone.replace(/\D/g,'').slice(-10)===phone.replace(/\D/g,'').slice(-10)&&new Date(x.at)>at);
+  try{await sb('enquiries',{method:'POST',body:JSON.stringify({route:'phone',source:src,how:src==='U'?'unknown':'set',name:v('enq-name')||null,phone,note:v('enq-note')||null,repeat:!!last}),prefer:'return=minimal'});closeModal('enqModal');showToast('Added','success');renderEnquiries(true);}
+  catch(e){b.disabled=false;showToast(e.message,'error');}
 }
 
 // ── OPTIMIZER ─────────────────────────────────────────────────────────────────
