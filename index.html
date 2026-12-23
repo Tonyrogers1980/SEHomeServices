@@ -2046,8 +2046,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='333';
-const BUILD_DATE='23 Dec 2026 15:25';
+const BUILD_VERSION='334';
+const BUILD_DATE='23 Dec 2026 15:40';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -2891,6 +2891,7 @@ const NAV_SECTIONS=[
     {id:'revenue',label:'Revenue',icon:'<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M18.7 8l-5.1 5.2-3-3L7 14"/></svg>'},
     {id:'profitability',label:'Profit',icon:'<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3v-6m-3 6v-1m6-9a2 2 0 012 2v10a2 2 0 01-2 2H8a2 2 0 01-2-2V9a2 2 0 012-2h8z"/></svg>'},
     {id:'payroll',label:'Payroll',icon:'<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8zm9 6a2 2 0 100-4 2 2 0 000 4z"/></svg>'},
+    {id:'tips',label:'Tips',icon:'<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.4-9-9a4.6 4.6 0 018-4.2L12 8l1-1.200A4.600 4.600 0 0121 11c-2 4.600-9 9-9 9z"/></svg>'},
     {id:'data',label:'Data',icon:'<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6m7 13V10m-14 9v-5M3 19h18"/></svg>'}
   ]},
   {section:'Settings',items:[
@@ -2987,7 +2988,7 @@ function openMoreMenu(){
 
 let currentPageId='dashboard';
 // Pages that have a full-width desktop layout (others stay in a centred column on desktop)
-const DESKTOP_WIDE_PAGES=['dashboard','control-room','round','messaging','email','customers','enquiries','revenue','profitability','payroll','service-types-config','pricing-config','owing','invoices','quotes','jobs','overdue','skippers','data','optimizer','rounds-config','availability-config','team-config','settings'];
+const DESKTOP_WIDE_PAGES=['dashboard','control-room','round','messaging','email','customers','enquiries','revenue','profitability','payroll','tips','service-types-config','pricing-config','owing','invoices','quotes','jobs','overdue','skippers','data','optimizer','rounds-config','availability-config','team-config','settings'];
 function navigate(page){
   if(typeof stReleaseEditor==='function')stReleaseEditor();
   const pages=getPages();
@@ -3024,6 +3025,7 @@ function navigate(page){
   else if(page==='skippers')renderSkippers();
   else if(page==='revenue')renderRevenue();
   else if(page==='payroll')renderPayroll();
+  else if(page==='tips')renderTips();
   else if(page==='profitability')renderProfitability();
   else if(page==='data')renderDataTab();
   else if(page==='overdue')renderOverdue();
@@ -6864,7 +6866,7 @@ async function confirmTipCharge(){
       closeModal('tipChargeModal');
       showToast(`Tip of £${ctx.amt.toFixed(2)} charged ✓`,'success');
       const c=(customers||[]).find(x=>x.id===ctx.c.id);
-      if(custTab==='finance'&&c)renderFinanceTab(c);else refreshCurrentPage();
+      if(custTab==='finance'&&c&&document.getElementById('custTabBody'))renderFinanceTab(c);else refreshCurrentPage();
     }else if(data.state==='unknown'){
       // may have gone through: the next try for this tip checks Stripe for this one first (card_charges remembers it)
       await recordChargeFailure(inv?.id,data.error);
@@ -9077,6 +9079,55 @@ function pyPlanText(p){
 }
 function payrollShift(d){payrollMonth=pyShiftMonth(payrollMonth,d);renderPayroll();}
 
+// v1.0.334: Tips, everything in one place. Same numbers as Payroll (cr_payroll_tips and pay records of kind 'tips').
+function payRedraw(){if(currentPageId==='tips')renderTips(true);else renderPayroll();}
+async function renderTips(keep){
+  document.getElementById('topbarPage').textContent='Tips';
+  const el=document.getElementById('mainContent');
+  if(!keep)el.innerHTML='<div class="loading"><div class="spinner"></div> Loading…</div>';
+  let tips,months,recs,jobs=[];
+  try{
+    await loadUsers();
+    [tips,months,recs]=await Promise.all([
+      sb(`wc_tips?business_id=eq.${BUSINESS_ID}&status=in.(pending,charged)&order=created_at.desc&limit=1000&select=id,amount,status,created_at,charged_at,worker_id,recipient_id,for_team,customer_id,wc_customers(id,name,is_test,stripe_customer_id)`),
+      sb('rpc/cr_payroll_tips',{method:'POST',body:'{}'}),
+      sb(`wc_pay_records?business_id=eq.${BUSINESS_ID}&kind=eq.tips&order=paid_on.desc.nullslast,created_at.desc`)
+    ]);
+    tips=(tips||[]).filter(t=>!(t.wc_customers&&t.wc_customers.is_test));recs=recs||[];
+    const ids=[...new Set(tips.filter(t=>t.status==='pending').map(t=>t.customer_id))];
+    if(ids.length)jobs=await sb(`wc_jobs?customer_id=in.(${ids.join(',')})&status=eq.scheduled&scheduled_date=not.is.null&order=scheduled_date.asc&select=customer_id,scheduled_date`)||[];
+  }catch(e){el.innerHTML=`<div class="empty"><div class="empty-title">Could not load tips</div><div class="empty-sub">${esc(e.message)}</div></div>`;return;}
+  if(currentPageId!=='tips')return;
+  const m=pyMonthStart(new Date()),rows=pyMergeTips([],months||[]),amt=l=>l.reduce((t,x)=>t+parseFloat(x.amount||0),0);
+  window._py={rows,plans:[],recs:[],tipRecs:recs,m,costs:[]}; // the tip payment form reads this
+  const got=tips.filter(t=>t.status==='charged').sort((a,b)=>String(b.charged_at).localeCompare(String(a.charged_at))),wait=tips.filter(t=>t.status==='pending');
+  const mon=got.filter(t=>t.charged_at&&localDateStr(new Date(t.charged_at)).slice(0,7)===m.slice(0,7));
+  const nm=id=>String((wcUsers.find(u=>u.id===id)||{}).name||'').split(' ')[0];
+  const who=t=>t.for_team?'the whole team':nm(t.status==='charged'?t.worker_id:t.recipient_id)||(t.status==='charged'?'nobody recorded':'whoever does their next clean');
+  const people=[...new Set([...rows.map(r=>r.user_id),...recs.map(r=>r.user_id)])].map(id=>{const u=wcUsers.find(x=>x.id===id)||{id,name:'Former team member'};return{u,own:u.role==='owner',got:rows.filter(r=>r.user_id===id).reduce((t,r)=>t+r.tips,0),paid:amt(recs.filter(r=>r.user_id===id)),left:pyTipsFor(rows,recs,id,m).toPay};}).sort((a,b)=>b.got-a.got);
+  const owed=people.filter(p=>!p.own).reduce((t,p)=>t+Math.max(0,p.left),0),lost=got.filter(t=>!t.for_team&&!t.worker_id);
+  const n=(l,w)=>`${l.length} ${w}${l.length===1?'':'s'}`,today=todayStr();
+  const when=t=>{const d=(jobs.find(j=>j.customer_id===t.customer_id&&j.scheduled_date>=today)||{}).scheduled_date,late=(jobs.find(j=>j.customer_id===t.customer_id&&j.scheduled_date<today)||{}).scheduled_date;
+    if(!(t.wc_customers&&t.wc_customers.stripe_customer_id))return'<span class="warn">No saved card, so it can’t be charged</span>';
+    if(late)return`<span class="warn">Their clean on ${esc(sqDayLabel(late))} isn’t marked done, so it hasn’t been charged</span>`;
+    return d?`Goes on the card charge for their clean on ${esc(sqDayLabel(d))}`:'<span class="warn">No clean booked, so it won’t be charged by itself</span>';};
+  const row=(a,b,c,d)=>`<div class="sq-block"><div class="sq-item" style="cursor:default"><div class="sq-item-body"><div class="sq-item-t">${a}</div><div class="sq-item-v">${b}</div>${d?`<div class="sq-acts" style="padding:10px 0 0">${d}</div>`:''}</div>${sqMoney(c)}</div></div>`;
+  const cust=t=>esc((t.wc_customers&&t.wc_customers.name)||'Customer'),day=x=>x?esc(sqDayLabel(localDateStr(new Date(x)))):'';
+  el.innerHTML=`
+    <div class="sq-grid2">
+      <div class="sq-tile"><div class="t">This month</div><div class="v">${pyMoney(amt(mon))}</div><div class="s">${n(mon,'tip')} received</div></div>
+      <div class="sq-tile"><div class="t">All time</div><div class="v">${pyMoney(amt(got))}</div><div class="s">${n(got,'tip')}${got.length?', average '+pyMoney(amt(got)/got.length):''}</div></div>
+      <div class="sq-tile"><div class="t">Waiting to be charged</div><div class="v">${pyMoney(amt(wait))}</div><div class="s">${n(wait,'tip')} promised</div></div>
+      <div class="sq-tile"><div class="t">To pay out</div><div class="v"${owed>0.004?' style="color:var(--warn)"':''}>${pyMoney(owed)}</div><div class="s">${owed>0.004?'owed to your team':'all paid out'}</div></div>
+    </div>
+    ${people.length?dSec('Who it’s for')+`<div class="sq-list">${people.map(p=>row(esc(p.u.name),p.own?`${pyMoney(p.got)} received. Yours, so nothing to pay out.`:`${pyMoney(p.got)} received, ${pyMoney(p.paid)} paid out${p.left<-0.004?`, ${pyMoney(-p.left)} overpaid`:''}`,p.own?p.got:Math.max(0,p.left),!p.own&&p.left>0.004?`<button type="button" class="sq-act green" onclick="openPayRecordModal('${p.u.id}','tips')">Record tip payment</button>`:'')).join('')}</div>${people.some(p=>!p.own)?'<div class="sq-note">For your team, the amount on the right is what is still to pay out. It matches the tips on Payroll.</div>':''}`:''}
+    ${lost.length?`<div class="sq-note" style="color:var(--warn)">${n(lost,'tip')} (${pyMoney(amt(lost))}) with nobody recorded, so not in anyone’s total.</div>`:''}
+    ${dSec('Waiting to be charged')}
+    ${wait.length?`<div class="sq-list">${wait.map(t=>row(cust(t),`For ${esc(who(t))}, left ${day(t.created_at)}<br>${when(t)}`,t.amount,`${t.wc_customers&&t.wc_customers.stripe_customer_id?`<button type="button" class="sq-act" onclick="openTipCharge('${t.id}','${t.customer_id}')">Charge now</button>`:''}<button type="button" class="sq-act" onclick="showCustomer('${t.customer_id}','finance')">Open customer</button>`)).join('')}</div>`:'<div class="sq-note">None waiting.</div>'}
+    ${dSec('Received')}
+    ${got.length?`<div class="sq-list">${got.map(t=>row(cust(t),`For ${esc(who(t))}, ${day(t.charged_at)}`,t.amount)).join('')}</div>`:'<div class="sq-note">No tips received yet.</div>'}
+    ${recs.length?dSec('Paid out')+`<div class="sq-list">${recs.map(r=>row(esc((wcUsers.find(u=>u.id===r.user_id)||{}).name||'Former team member'),`${esc(pyDateLabel(r.paid_on))}${r.method?', '+esc(r.method):''}${r.note?', '+esc(r.note):''}`,r.amount,`<button type="button" class="sq-act" onclick="deletePayRecord('${r.id}')">Remove</button>`)).join('')}</div>`:''}`;
+}
 async function renderPayroll(){
   document.getElementById('topbarPage').textContent='Payroll';
   const el=document.getElementById('mainContent');
@@ -9387,12 +9438,12 @@ async function savePayRecord(uid,kind){
       paid_on:document.getElementById('py-date').value||null,
       method:document.getElementById('py-method').value,
       note:document.getElementById('py-note').value.trim()||null})});
-    closeModal('payrollModal');showToast(kind==='tips'?'Tip payment recorded':'Payment recorded');renderPayroll();
+    closeModal('payrollModal');showToast(kind==='tips'?'Tip payment recorded':'Payment recorded');payRedraw();
   }catch(e){btn.disabled=false;showToast('Could not save: '+e.message,'error');}
 }
 async function deletePayRecord(id){
   if(!(await askOk('Remove this payment record? The amount will show as unpaid again.','Remove',{danger:true})))return;
-  try{await sb(`wc_pay_records?id=eq.${id}`,{method:'DELETE'});showToast('Payment removed');renderPayroll();}
+  try{await sb(`wc_pay_records?id=eq.${id}`,{method:'DELETE'});showToast('Payment removed');payRedraw();}
   catch(e){showToast('Could not remove: '+e.message,'error');}
 }
 
