@@ -1,6 +1,7 @@
-// SE Home Services visit tracking (v1, 23 Dec 2026). Tells ClearRound which source each enquiry came from.
-// Nothing is stored on the visitor's device: no cookies, no local storage. A visit lasts as long as the page is open,
-// and is handed to the next page in the link (#v=...) when a full page load happens.
+// SE Home Services visit tracking (v2, 23 Dec 2026). Tells ClearRound which source each enquiry came from.
+// Nothing is stored on the visitor's device: no cookies, no local storage. A visit lasts as long as the page is open.
+// Nothing is sent until the person moves, taps, scrolls or types, so robots that only load the page aren't counted. A visit
+// is handed to the next page in the link (#v=...) when a full page load happens.
 (function () {
   if (window.seTrack) return;
   var URL_ = 'https://uetdrzzgydintdscvckn.supabase.co/functions/v1/web-track', WA = '447587997284';
@@ -38,11 +39,11 @@
   var tags = {}; ['from', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) { if (get(k)) tags[k] = get(k); });
   if (q.get('gclid') || q.get('gbraid') || q.get('wbraid')) tags.click = 'google ad';
   var base = { v: V.v, ref: V.ref, source: V.source, detail: on ? null : src[1], landing: location.pathname, referrer: host, tags: tags, device: innerWidth < 760 ? 'phone' : 'computer', test: !!q.get('k') };
-  var list = [], timer = 0, seen = {};
+  var list = [], timer = 0, seen = {}, person = false;
   function post(b) { try { fetch(URL_, { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify(b) }).catch(function () { }); } catch (e) { } }
-  function flush() { clearTimeout(timer); timer = 0; if (!list.length || back) { list = []; return; } var b = Object.assign({}, base, { events: list.splice(0, 30) }); post(b); if (list.length) flush(); }
+  function flush() { clearTimeout(timer); timer = 0; if (!person) return; if (!list.length || back) { list = []; return; } var b = Object.assign({}, base, { events: list.splice(0, 30) }); post(b); if (list.length) flush(); }
   window.seVisit = back ? null : V.v; window.seSource = V.source;
-  window.seTrack = function (k, d, now) { var p = location.pathname, id = k + p + (d || ''); if (seen[id]) return; seen[id] = 1; list.push({ k: k, p: p, d: d ? String(d).slice(0, 40) : null }); if (now) flush(); else if (!timer) timer = setTimeout(flush, 600); };
+  window.seTrack = function (k, d, now) { var p = location.pathname, id = k + p + (d || ''); if (seen[id]) return; seen[id] = 1; list.push({ k: k, p: p, d: d ? String(d).slice(0, 40) : null }); if (now) { person = true; flush(); } else if (!timer) timer = setTimeout(flush, 600); };
   window.seSaid = function (code, booking) { post(booking ? { booking: booking, said: code } : Object.assign({}, base, { said: code, events: [] })); };
   // The WhatsApp message starts with what they were looking at, and ends with a short reference that ties it to this visit
   function hello() { var p = location.pathname, a = window.seAbout || (/gutter/.test(p) ? 'gutter cleaning' : /pressure/.test(p) ? 'pressure washing' : /commercial/.test(p) ? 'commercial window cleaning' : /^\/window/.test(p) ? 'window cleaning' : ''); return a ? 'Hi, I’d like to ask about ' + a + '.' : 'Hi, I have a question.'; }
@@ -54,6 +55,7 @@
     if (h.indexOf(WA) > -1) { if (!back) a.setAttribute('href', 'https://wa.me/' + WA + '?text=' + encodeURIComponent(hello() + ' Ref: ' + V.ref)); return window.seTrack('whatsapp', null, 1); }
     if (window.seStatic && !back && /^\/(?!\/)/.test(h) && h.indexOf('#') < 0) a.setAttribute('href', h + '#v=' + V.v + '.' + V.ref);
   }, true);
+  ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (n) { addEventListener(n, function () { if (!person) { person = true; flush(); } }, { capture: true, passive: true, once: true }); });
   addEventListener('pagehide', flush); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
   ['pushState', 'replaceState'].forEach(function (n) { var o = history[n]; history[n] = function () { var r = o.apply(this, arguments); window.seTrack('page'); return r; }; });
   addEventListener('popstate', function () { window.seTrack('page'); });
