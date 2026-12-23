@@ -1,4 +1,4 @@
-// SE Home Services visit tracking (v3, 23 Dec 2026). Tells ClearRound which source each enquiry came from.
+// SE Home Services visit tracking (v4, 23 Dec 2026). Tells ClearRound which source each enquiry came from.
 // Nothing is stored on the visitor's device: no cookies, no local storage. A visit lasts as long as the page is open.
 // Visits and steps are only sent when window.seConsent is true (they said yes to cookies). Without a yes, nothing is sent until the
 // person books or sends a form, and then only where they came from. WhatsApp messages carry it in the reference. A visit
@@ -56,7 +56,7 @@
     if (/^tel:/i.test(h)) return window.seTrack('phone', null, 1);
     if (/^mailto:/i.test(h)) return window.seTrack('email', null, 1);
     if (h.indexOf(WA) > -1) { if (!back) a.setAttribute('href', 'https://wa.me/' + WA + '?text=' + encodeURIComponent(hello() + ' Ref: ' + V.ref)); return window.seTrack('whatsapp', null, 1); }
-    if (window.seStatic && !back && /^\/(?!\/)/.test(h) && h.indexOf('#') < 0) a.setAttribute('href', h + '#v=' + V.v + '.' + V.ref);
+    if ((window.seStatic || /^\/(privacy|book-online)/.test(h)) && !back && /^\/(?!\/)/.test(h) && h.indexOf('#') < 0) a.setAttribute('href', h + '#v=' + V.v + '.' + V.ref);
   }, true);
   ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (n) { addEventListener(n, function () { if (!person) { person = true; flush(); } }, { capture: true, passive: true, once: true }); });
   addEventListener('pagehide', flush); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });

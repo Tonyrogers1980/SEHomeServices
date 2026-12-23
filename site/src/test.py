@@ -8,9 +8,9 @@ def route(rt):
     H={'access-control-allow-origin':'*','access-control-allow-headers':'*'}
     if m:
         p=m.group(1)
-        if p in('/book-online','/book-online/'):p='/book-online/index.html'
+        if p.strip('/') in('book-online','privacy'):p='/'+p.strip('/')+'/index.html'
         try:return rt.fulfill(path=R+p)
-        except Exception:return rt.fulfill(status=200,content_type='text/html',body='<script src="/track.js"></script>other page')
+        except Exception:return rt.fulfill(status=200,content_type='text/html',body='<script src="/consent.js"></script><script src="/track.js"></script>other page')
     if rt.request.method=='OPTIONS':return rt.fulfill(status=204,headers=H)
     if 'web-track' in u:
         sent.append(json.loads(rt.request.post_data));return rt.fulfill(status=204,headers=H)
@@ -30,7 +30,7 @@ ok=lambda n,c:print('PASS' if c else 'FAIL',n)
 with sync_playwright() as p:
     br=p.chromium.launch()
     for w,h,t in((1360,860,'d'),(390,844,'m')):
-        c=br.new_context(viewport={'width':w,'height':h});c.route('**/*',route);c.add_init_script('window.seConsent=true');g=c.new_page();e=[];g.on('pageerror',lambda x:e.append(str(x)))
+        c=br.new_context(viewport={'width':w,'height':h});c.route('**/*',route);c.add_init_script("localStorage.setItem('se-cookies',JSON.stringify({a:'yes',t:Date.now()}))");g=c.new_page();e=[];g.on('pageerror',lambda x:e.append(str(x)))
         def go(u,**k): sent.clear();books.clear();g.goto('https://www.sehomeservices.co.uk'+u,**k);g.wait_for_timeout(1000);ok('quiet until they move',not [s for s in sent if s.get('landing')!='/book-online' or len(s['events'])==1 and s['events'][0]['k']=='page']);g.mouse.move(5,5);g.mouse.move(9,9);g.wait_for_timeout(250)
         go('/book-online?from=nextdoor');v=sent[0];ok(t+' nextdoor source',v['source']=='N' and v['ref'][0]=='N');ok(t+' page event',v['events'][0]['k']=='page')
         g.screenshot(path=f'/tmp/live_{t}.png',full_page=True)
@@ -50,10 +50,23 @@ with sync_playwright() as p:
         if t=='d':g.click('.ph');g.wait_for_timeout(300);ok('phone tap',any(x['k']=='phone' for s in sent for x in s['events']))
         a=sent[0]['v'];sent.clear();g.locator('#areas a[href="/window-cleaning-se2"]').click();g.wait_for_timeout(900);g.mouse.move(3,3);g.mouse.move(30,30);g.wait_for_timeout(200);ok(t+' next page same visit',sent and sent[0]['v']==a and sent[0]['source']=='G' and '#' not in g.url)
         closed[0]=True;go('/book-online?gclid=x');ok(t+' ads',sent[0]['source']=='A');g.click('.gal [data-b=window]');g.wait_for_timeout(500);g.fill('#pc','se91nr');g.click('#pf .go');g.wait_for_timeout(400);ok(t+' closed shows whatsapp','isn’t open' in g.inner_text('#in'));closed[0]=False
-        go('/book-online?k=abc');ok(t+' test link marked',sent[0]['test'] is True);ok(t+' no overflow',g.evaluate('document.documentElement.scrollWidth<=innerWidth'));ok(t+' stored nothing',g.evaluate('localStorage.length')==0 and not c.cookies());ok(t+' no errors '+str(e),not e)
+        go('/book-online?k=abc');ok(t+' test link marked',sent[0]['test'] is True);ok(t+' no overflow',g.evaluate('document.documentElement.scrollWidth<=innerWidth'));ok(t+' stored nothing',g.evaluate('localStorage.length')==1 and not c.cookies());ok(t+' no errors '+str(e),not e)
 
-    c=br.new_context();c.route('**/*',route);g=c.new_page();e=[];g.on('pageerror',lambda x:e.append(str(x)));sent.clear();ext=[];g.on('request',lambda r:ext.append(r.url) if re.search('google(tagmanager|apis.com/maps|.com/maps)|web-config',r.url) else None)
+    c=br.new_context();c.route('**/*',route);c.add_init_script("localStorage.setItem('se-cookies',JSON.stringify({a:'no',t:Date.now()}))");g=c.new_page();e=[];g.on('pageerror',lambda x:e.append(str(x)));sent.clear();ext=[];g.on('request',lambda r:ext.append(r.url) if re.search('google(tagmanager|apis.com/maps|.com/maps)|web-config',r.url) else None)
     g.goto('https://www.sehomeservices.co.uk/book-online',referer='https://www.google.com/');g.mouse.move(5,5);g.mouse.move(50,50);g.click('.gal [data-b=repair]');g.wait_for_timeout(1500);g.click('#shut');g.wait_for_timeout(500);g.locator('#grate').scroll_into_view_if_needed();g.wait_for_timeout(1500)
     ok('no yes: nothing sent',not sent);ok('no yes: no Google analytics or map '+str(ext),not ext)
     g.evaluate("document.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&/wa.me/.test(a.href)){window.lk=a.href;e.preventDefault()}})");g.click('.fin a');g.wait_for_timeout(300);ok('no yes: WhatsApp still has the source',re.search('Ref%3A%20G',g.evaluate('window.lk')) and not sent)
     v=g.evaluate('window.seVisit');g.evaluate('window.seVisit');g.wait_for_timeout(300);ok('no yes: source goes once, when they send',len(sent)==1 and sent[0]['v']==v and sent[0]['source']=='G' and sent[0]['events']==[]);ok('no errors',not e)
+
+    # the bar itself
+    for w,h,n in((1360,860,'d'),(390,844,'m'),(320,568,'s')):
+        c=br.new_context(viewport={'width':w,'height':h});c.route('**/*',route);g=c.new_page();e=[];ga=[];g.on('pageerror',lambda x:e.append(str(x)));g.on('request',lambda r:ga.append(r.url) if 'googletagmanager' in r.url or 'web-config' in r.url else None);sent.clear()
+        c.add_cookies([{'name':'_ga','value':'x','domain':'.sehomeservices.co.uk','path':'/'},{'name':'_ga_2D315D39SJ','value':'x','domain':'.sehomeservices.co.uk','path':'/'}])
+        g.goto('https://www.sehomeservices.co.uk/book-online',referer='https://www.google.com/');g.wait_for_timeout(600);ok(n+' bar shows',g.is_visible('#ckbar'));ok(n+' old analytics cookies cleared',not c.cookies());g.screenshot(path=f'/tmp/ck_{n}.png')
+        b=g.evaluate("[...document.querySelectorAll('.gal button')].map(x=>x.getBoundingClientRect().bottom)");print(n,'bar top',g.evaluate("document.querySelector('#ckbar').getBoundingClientRect().top"),'tiles bottom',max(b))
+        g.mouse.move(20,20);g.mouse.move(60,60);g.wait_for_timeout(300);ok(n+' nothing before an answer',not ga and not sent)
+        g.click('text=No thanks');g.wait_for_timeout(200);ok(n+' no closes',not g.query_selector('#ckbar'));g.reload();g.wait_for_timeout(500);ok(n+' no remembered',not g.query_selector('#ckbar') and not ga)
+        g.locator('footer [data-cookies]').click();g.wait_for_timeout(200);ok(n+' can reopen',g.is_visible('#ckbar'));g.screenshot(path=f'/tmp/ck_{n}_f.png');g.click('text=Yes, that');g.mouse.move(9,9);g.mouse.move(80,80);g.wait_for_timeout(900);ok(n+' yes starts analytics and visits',any('googletag' in x for x in ga) and sent and sent[0]['events'][0]['k']=='page')
+        g.locator('#grate').scroll_into_view_if_needed();g.wait_for_timeout(500);ok(n+' panel asked for after yes',any('web-config' in x for x in ga))
+        g.goto('https://www.sehomeservices.co.uk/privacy');g.wait_for_timeout(500);g.screenshot(path=f'/tmp/pv_{n}.png',full_page=True);ok(n+' privacy no bar, no overflow',not g.query_selector('#ckbar') and g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+        g.evaluate("localStorage.setItem('se-cookies',JSON.stringify({a:'yes',t:Date.now()-190*864e5}))");g.reload();g.wait_for_timeout(500);ok(n+' asks again after 6 months',g.is_visible('#ckbar'));ok(n+' errors '+str(e),not e)

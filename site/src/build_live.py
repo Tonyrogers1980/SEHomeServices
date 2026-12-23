@@ -18,8 +18,10 @@ addEventListener('pageshow',e=>{if(e.persisted){const v=store.get();if(v?.t){S.t
 (window.requestIdleCallback||setTimeout)(async()=>{const o=await api({action:'prices'});if(o.ok){P=window.seT=o.table;window.dispatchEvent(new Event('seprices'))}});
 }
 '''""")
+P='<p class="fine">How we use your details: <a href="/privacy" target="_blank" style="color:inherit">privacy notice</a></p>'
+src=r(src,"i=js.rindex('// Back from Stripe:')","r(\"'Check my booking'}</button></form>\",\"'Check my booking'}</button>"+P.replace('"','\\"')+"</form>\")\nr(\"<li>Public liability insured</li></ul>`\",\"<li>Public liability insured</li></ul>"+P.replace('"','\\"')+"`\")\ni=js.rindex('// Back from Stripe:')")
 # --- page
-src=r(src,'<title>Homepage preview</title>','<title>Window, gutter and driveway cleaning in South East London | SE Home Services</title><meta name="robots" content="noindex, nofollow"><meta name="description" content="See your price and book window cleaning, gutter cleaning or pressure washing online with SE Home Services."><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><meta name="theme-color" content="#1b294b"><script src="/track.js?v=3"></script>')
+src=r(src,'<title>Homepage preview</title>','<title>Window, gutter and driveway cleaning in South East London | SE Home Services</title><meta name="robots" content="noindex, nofollow"><meta name="description" content="See your price and book window cleaning, gutter cleaning or pressure washing online with SE Home Services."><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><meta name="theme-color" content="#1b294b"><script src="/consent.js?v=1"></script><script src="/track.js?v=4"></script>')
 src=re.sub(r'<meta name="claude:search"[^>]*>\n','',src)
 src=re.sub(r'<div class="h-note">.*?</div>\n','',src)
 src=r(src,"{open('home.css').read()}</style>","{open('home.css').read()}{LIVECSS}</style>")
@@ -30,7 +32,7 @@ src=r(src,'src="{im}.jpg" alt="" loading="lazy"','src="/book-online/{im}.jpg" al
 for x in ('before','after','gutterjob','van'): src=r(src,f'src="{x}.jpg"',f'src="/book-online/{x}.jpg"')
 src=r(src,"""{''.join(f'<a href="#areas">{n} {c}</a>' for c,n in A)}<a href="#areas">Parts of Bromley BR1 to BR7</a></div>""","""{''.join(f'<a href="/window-cleaning-{WL[c]}">{n} {c}</a>' for c,n in A)}<a href="/window-cleaning-bromley-br">Bromley BR1 to BR7</a></div><details class="more"><summary>Gutter cleaning near you</summary><div class="ar">{''.join(f'<a href="/gutter-cleaning-{u}">{n}</a>' for u,n in GL)}</div></details>""")
 src=r(src,'<a class="k wh" href="#commercial">','<a class="k wh" href="/commercial-window-cleaning">')
-src=r(src,'<a href="#commercial">Commercial</a><a href="#ft">My Account</a>','<a href="/commercial-window-cleaning">Commercial</a><a href="/areas">Areas we cover</a><a href="/blog">Blog and advice</a><a href="/about">About us</a><a href="/contact">Contact</a><a href="/my-account">My Account</a>')
+src=r(src,'<a href="#commercial">Commercial</a><a href="#ft">My Account</a>','<a href="/commercial-window-cleaning">Commercial</a><a href="/areas">Areas we cover</a><a href="/blog">Blog and advice</a><a href="/about">About us</a><a href="/contact">Contact</a><a href="/my-account">My Account</a><a href="/privacy">Privacy notice</a><a href="#cookies" data-cookies>Cookie choice</a>')
 for a,b in (('prices','window-cleaning'),('gutters','gutter-cleaning'),('pressure','pressure-washing')): src=r(src,f'<div><b>Services</b>' if 0 else f'<a href="#{a}">',f'<a href="/{b}">')
 src=r(src,"6 bedrooms or more, or extra glass like a conservatory? We’ll price those as you book.</p></div></div></div>","6 bedrooms or more, or extra glass like a conservatory? We’ll price those as you book.</p></div></div><details class=\"more\"><summary>See every window price</summary><table class=\"pt\"><caption>Price per visit, every 4 weeks</caption><thead><tr><th scope=\"col\">Home</th><th scope=\"col\">Front only</th><th scope=\"col\">Whole house</th></tr></thead><tbody id=\"ptb\">{ROWS}</tbody></table><p class=\"s2\">Every 8 weeks is 1.25 times the 4-weekly price, every 12 weeks 1.5 times, and a one-off clean twice. A first clean can cost more if it’s been over a year or you’ve had building work. You’ll see your exact price before you book.</p></details></div>")
 src=r(src,'<div id="test" hidden></div>','<div id="test" hidden>Test link. Bookings here are marked as a test, but they go in the diary and the card is really saved.</div>')
@@ -54,11 +56,11 @@ window.addEventListener('seprices',()=>{const T=window.seT;price();$('#ptb').inn
 if(window.seReturn){bk.classList.add('up');bk.showModal();document.documentElement.style.overflow='hidden';window.seReturn()}else if(window.seStart)open(window.seStart);""")
 bh=open('/home/claude/sehomeservices/book.html').read();gs=bh[bh.index("// Google's live"):];gs=gs[:gs.index('</script>')]
 a="(async()=>{try{if(document.querySelector('#hd').hidden)return;";assert a in gs
-gs=gs.replace(a,"const showRating=async()=>{try{").rstrip();assert gs.endswith("}catch{}})();");gs=gs[:-len("}catch{}})();")]+"}catch{}};\\n// only fetched when the reviews are about to come into view, and only after a yes to cookies\\nnew IntersectionObserver((e,o)=>{if(e[0].isIntersecting&&window.seConsent===true){o.disconnect();showRating()}},{rootMargin:'300px'}).observe(document.querySelector('#grate'));"
+gs=gs.replace(a,"const showRating=async()=>{try{").rstrip();assert gs.endswith("}catch{}})();");gs=gs[:-len("}catch{}})();")]+"}catch{}};\\n// only fetched when the reviews are about to come into view, and only after a yes to cookies\\nlet seen=0,ran=0;const tryR=()=>{if(seen&&!ran&&window.seConsent===true){ran=1;showRating()}};window.addEventListener('seconsent',tryR);\\nnew IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();seen=1;tryR()}},{rootMargin:'300px'}).observe(document.querySelector('#grate'));"
 RATE='<script>\\n'+gs+'\\n</script>'
 GA="""<script>
 // Google Analytics, same as the rest of the site: only after a yes to cookies. Not loaded on test links.
-if(window.seConsent===true&&!/[?&]k=/.test(location.search)){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','G-2D315D39SJ');addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-2D315D39SJ';document.head.append(s)},1200));
+if(!/[?&]k=/.test(location.search)){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','G-2D315D39SJ');let on=0;window.loadAnalytics=()=>{if(on)return;on=1;const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-2D315D39SJ';document.head.append(s)};if(window.seConsent===true)addEventListener('load',()=>setTimeout(window.loadAnalytics,1200));
 const t=window.seTrack;if(t)window.seTrack=(k,d,n)=>{const m={booked:'online_booking',sent:'booking_request'}[k];if(m)gtag('event','generate_lead',{method:m,service:d});t(k,d,n)};
 document.addEventListener('click',e=>{const h=e.target.closest?.('a[href]')?.getAttribute('href')||'',m=/^tel:/.test(h)?'phone':/^mailto:/.test(h)?'email':/wa\\\\.me/.test(h)?'whatsapp':'';if(m)gtag('event','generate_lead',{method:m,page_location:location.href,transport_type:'beacon'})},true)}
 </script>"""
@@ -71,4 +73,4 @@ for x in 'window gutter after before repair roof gutterjob van'.split():
     im=Image.open(x+'.jpg').convert('RGB')
     if os.path.getsize(x+'.jpg')>110000: im.thumbnail((1100,1100));im.save(f'{out}/{x}.jpg',quality=76,progressive=True)
     else: shutil.copy(x+'.jpg',out)
-shutil.copy('logo.png',out);shutil.copy('/home/claude/site/track.js','/home/claude/sehomeservices/site/track.js')
+shutil.copy('logo.png',out);shutil.copy('/home/claude/site/consent.js','/home/claude/sehomeservices/site/consent.js');shutil.copy('/home/claude/site/track.js','/home/claude/sehomeservices/site/track.js')

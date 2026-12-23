@@ -2040,8 +2040,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='330';
-const BUILD_DATE='23 Dec 2026 13:35';
+const BUILD_VERSION='331';
+const BUILD_DATE='23 Dec 2026 14:20';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -11179,6 +11179,10 @@ async function renderSettings(){
       <div id="webBooking"><div class="loading" style="padding:20px"><div class="spinner"></div></div></div>
     </div>
     <div class="detail-section" style="margin-bottom:14px">
+      <div class="detail-section-header">Old records</div>
+      <div id="oldRecords"><div class="loading" style="padding:20px"><div class="spinner"></div></div></div>
+    </div>
+    <div class="detail-section" style="margin-bottom:14px">
       <div class="detail-section-header">Notifications</div>
       <div id="notifSettings"><div class="loading" style="padding:20px"><div class="spinner"></div></div></div>
     </div>
@@ -11199,6 +11203,34 @@ async function renderSettings(){
   loadMessagingKillSwitch();
   loadAutoBilling();
   loadWebBooking();
+  loadOldRecords();
+}
+
+// v1.0.331: records older than the times promised in the privacy notice. Counting and deleting live in the database (data_cleanup); nothing is ever deleted without this button.
+async function loadOldRecords(){
+  const el=document.getElementById('oldRecords');if(!el)return;
+  const row=(t,x)=>`<div class="detail-row" style="padding:${x||'10px'} 16px"><div style="font-size:13px;color:var(--text-muted)">${t}</div></div>`;
+  try{
+    const c=await sb('rpc/cr_data_cleanup_count',{method:'POST',body:'{}'}),P=(n,one,many)=>n?`${n} ${n===1?one:many}`:'';
+    const parts=[P(c.enquirers,'person who never booked','people who never booked'),P(c.customers,'past customer’s contact details','past customers’ contact details'),P(c.conversations,'conversation','conversations'),P(c.forms,'website form','website forms'),P(c.bookings,'unfinished online booking','unfinished online bookings'),P(c.photos,'photo','photos'),P(c.emails,'email record','email records')].filter(Boolean);
+    const n=['enquirers','customers','conversations','forms','bookings','photos','emails'].reduce((t,k)=>t+Number(c[k]||0),0);
+    el.innerHTML=`<div class="detail-row" style="padding:16px"><div>
+        <div style="font-size:14px;font-weight:600;color:var(--white)">${n?`${n} old record${n===1?'':'s'} ready to delete`:'Nothing is old enough to delete'}</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:4px">${n?parts.join(', ')+'.':'You’ll get a Slack message on the 1st of the month when there is.'}</div></div></div>
+      ${row('Enquiries that never booked: 12 months. Past customers: 2 years after their last job, then their phone, email, notes, messages and photos go. Names and addresses stay with jobs and invoices for tax.')}
+      ${c.cards?row(`<span style="color:var(--gold)">${P(c.cards,'saved card has','saved cards have')} not been used for a year. Remove ${c.cards===1?'it':'them'} in Stripe.</span>`):''}
+      ${n?`<div class="detail-row" style="padding:12px 16px 16px"><button class="btn btn-outline-danger btn-full" id="oldGo" onclick="deleteOldRecords(${n})">Delete ${n} old record${n===1?'':'s'}</button></div>`:''}`;
+  }catch(e){el.innerHTML=row('Could not load old records','16px');}
+}
+async function deleteOldRecords(n){
+  if(!(await askOk(`Delete ${n} old record${n===1?'':'s'}? This can’t be undone. Jobs and invoices are not touched.`,'Delete')))return;
+  const b=document.getElementById('oldGo');if(b){b.disabled=true;b.textContent='Deleting…';}
+  try{
+    const res=await fetch(SUPABASE_URL+'/functions/v1/data-cleanup',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({token:crToken(),expect:n})}),j=await res.json().catch(()=>({}));
+    if(!j.ok)throw new Error(j.error==='changed'?'The list has changed. Please check it again.':j.error==='too_many'?'Too many to delete in one go. Ask Claude to check the list first.':j.error==='not authorised'?'Please log out and back in':'That didn’t work. Nothing more will be deleted.');
+    showToast(j.photos_left?`Records deleted, but ${j.photos_left} photos could not be removed`:'Old records deleted',j.photos_left?'error':'success');
+  }catch(e){showToast(e.message,'error');}
+  loadOldRecords();
 }
 
 // v1.0.319: online booking box (book.html). Prices, days and booking live in the database (web_book_*); this is the off switch and the recent list.
