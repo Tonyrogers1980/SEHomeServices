@@ -4,7 +4,7 @@ let pc='',from=null;const bk=$('#bk'),box=$('#box'),calm=matchMedia('(prefers-re
 // A photo tile grows into the booking panel and shrinks back when it closes. Anything else rises gently.
 const morph=(a,b,run)=>{if(!a||!document.startViewTransition||calm.matches)return run();const lb=[...document.querySelectorAll('.gal span')];lb.forEach(x=>x.style.opacity=0);a.style.viewTransitionName='pop';const t=document.startViewTransition(()=>{a.style.viewTransitionName='';b.style.viewTransitionName='pop';run()});t.finished.finally(()=>{a.style.viewTransitionName=b.style.viewTransitionName='';lb.forEach(x=>x.style.opacity='')})};
 const open=(s,o={},el)=>{from=el&&el.closest('.gal')?el:null;const run=()=>{window.seBook(s,{pc,...o},!!s);bk.classList.toggle('up',!from);bk.showModal();document.documentElement.style.overflow='hidden';$('#box h2:not(#hd[hidden] h2)')?.focus({preventScroll:true})};morph(from,box,run)};
-const shut=()=>{const run=()=>{bk.close();document.documentElement.style.overflow=''};const r=from?.getBoundingClientRect();morph(from&&r.bottom>0&&r.top<innerHeight?box:null,from,run)};
+const shut=()=>{if(window.seLeave?.())return;const run=()=>{bk.close();document.documentElement.style.overflow=''};const r=from?.getBoundingClientRect();morph(from&&r.bottom>0&&r.top<innerHeight?box:null,from,run)};
 window.seShut=shut;bk.addEventListener('cancel',e=>{e.preventDefault();shut()});bk.addEventListener('mousedown',e=>{if(e.target===bk)shut()});$('#shut').onclick=shut;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)open(b.dataset.b,b.dataset.size?{size:b.dataset.size}:{},b);});
 // house price picker

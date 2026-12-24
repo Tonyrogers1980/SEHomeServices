@@ -103,6 +103,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--navy-900);color:var(--tex
 .ev-b{display:flex;gap:2px;height:18px}.ev-b i{display:block;background:#3f7fbf;min-width:3px}.ev-b i:last-child{border-radius:0 4px 4px 0}
 .ev-t{display:flex;align-items:flex-end;gap:2px;height:140px;border-bottom:1px solid var(--border);position:relative}.ev-c{flex:1 1 0;min-width:0;height:100%;padding:0;border:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;cursor:pointer}.ev-c:hover,.ev-c.on{background:var(--navy-800)}.ev-c i{display:block;width:100%;max-width:24px;background:#3f7fbf}.ev-c i:first-child{border-radius:4px 4px 0 0}.ev-x{display:flex;justify-content:space-between;font-size:13px;color:var(--text-soft);margin-top:6px}.ev-m{position:absolute;left:0;top:0;font-size:13px;color:var(--text-soft);pointer-events:none}.ev-r{font-size:14px;min-height:22px;margin:8px 0 0}
 .ev-n>summary{cursor:pointer;font-size:14px;color:var(--gold);min-height:44px;display:flex;align-items:center}.ib-chip.src,.cp-src{color:var(--gold)}.cp-src{font-size:13px;font-weight:600}
+/* v336 booking drop-off */
+.ev-b i.x,.ev-k i.x{background:#d9793f}.ev-s.fs{cursor:default}.ev-s.fs:hover{background:none}.ev-s.fs small{display:block;font-weight:400;font-size:13px;color:#f0a070}.fs-end{font-size:14px;margin:8px 0 16px}.fs-l{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px 32px}.fs-l h4{font-size:14px;margin:0 0 6px}.fs-l p{display:flex;justify-content:space-between;gap:14px;margin:0;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}.fs-l b{font-variant-numeric:tabular-nums}
 @media(max-width:600px){.ev-s{grid-template-columns:1fr auto}.ev-s .ev-b{grid-column:1/-1;grid-row:2;height:14px}}
 .enq-a select{min-height:38px;max-width:230px;font-size:14px;padding:4px 8px;background:var(--navy-800);color:inherit;border:1px solid var(--border);border-radius:8px}
 .card{background:var(--navy-800);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color .15s;box-shadow:0 3px 10px rgba(0,0,0,.4);}
@@ -2046,8 +2048,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='335';
-const BUILD_DATE='24 Dec 2026 15:44';
+const BUILD_VERSION='336';
+const BUILD_DATE='24 Dec 2026 18:50';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -9966,7 +9968,7 @@ async function renderEnquiries(keep){
   document.getElementById('topbarAction').innerHTML='<button class="btn btn-primary btn-sm" onclick="enqAddOpen()">Add call</button>';
   const el=document.getElementById('mainContent');
   if(!keep)el.innerHTML='<div class="loading"><div class="spinner"></div> Loading…</div>';
-  try{enqData=await sb('rpc/cr_enquiry_report',{method:'POST',body:JSON.stringify({p_days:enqDays})});}
+  try{let F;const b={method:'POST',body:JSON.stringify({p_days:enqDays})};[enqData,F]=await Promise.all([sb('rpc/cr_enquiry_report',b),sb('rpc/cr_booking_funnel',b).catch(()=>null)]);enqFold(enqData,F);}
   catch(e){el.innerHTML=`<div class="empty"><div class="empty-title">Could not load</div><div class="empty-sub">${esc(e.message)}</div></div>`;return;}
   if(currentPageId==='enquiries')enqDraw();
 }
@@ -9982,12 +9984,13 @@ function enqDraw(){
       ${dTile('Enquiries',n,'one per person',{})}
       ${dTile('Source known',n?Math.round(known/n*100)+'%':'–',`${known} of ${n}`,{color:'var(--done)'})}
       ${dTile('New jobs won',sum('won'),sum('value')?'first jobs worth £'+Math.round(sum('value')):'from new customers',{color:'var(--teal)'})}
-      ${dTile('Website visits',sum('visits'),'people who said yes to cookies',{})}
+      ${dTile('Website visits',sum('visits'),d.fun?'counted anonymously':'could not be loaded',{})}
     </div>
     ${dSec('Where they came from')}
     ${enqBars(S,n)}
     ${n?enqWhen(d):''}
-    ${sum('visits')?enqSteps(sum):''}
+    ${sum('visits')?enqSteps(sum,d):''}
+    ${enqStops(d)}
     ${S.length?`<details class="ev-n"><summary>See the numbers in a table</summary>${`<div class="enq-tw"><table class="enq-t"><thead><tr><th>Source</th><th>Enquiries</th><th>Jobs won</th><th>Visits</th><th>Opened booking</th><th>Saw a price</th></tr></thead><tbody>${S.map(x=>`<tr><th scope="row">${esc(enqLabel(x.code))}</th><td><b>${x.enquiries||'–'}</b></td><td>${x.won||'–'}${Number(x.value)?` <small>£${Math.round(x.value)}</small>`:''}</td><td>${x.visits||'–'}</td><td>${x.opened||'–'}</td><td>${x.priced||'–'}</td></tr>`).join('')}</tbody></table></div>`}</details>`:''}
     ${(d.routes||[]).length?dSec('How they got in touch')+`<div class="enq-r">${d.routes.map(x=>`<span><b>${x.n}</b> ${esc(ENQ_ROUTE[x.route]||x.route)}${x.won?`, ${x.won} won`:''}</span>`).join('')}</div>`:''}
     ${pages.length?dSec('First page they landed on')+`<div class="enq-r">${pages.map(x=>`<span><b>${x.enquiries}</b> from ${x.visits} visits, ${esc(x.page==='/'?'home page':x.page.slice(1).replace(/-/g,' '))}</span>`).join('')}</div>`:''}
@@ -9995,7 +9998,7 @@ function enqDraw(){
     <label class="enq-all"><input type="checkbox" ${enqAll?'checked':''} onchange="enqAll=this.checked;enqDraw()"> Show repeats, tests and ones marked as not an enquiry</label>
     ${list.map(x=>`<div class="enq-i${x.ignored?' off':''}"><div><b>${esc(x.name||x.phone||'No name')}</b><small>${new Date(x.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(ENQ_ROUTE[x.route]||x.route)}${x.service?', '+esc(x.service):''}${x.existing?' · existing customer':''}${x.won?' · <em>won</em>':''}${x.repeat?' · repeat':''}${x.test?' · test':''}</small><small>${esc(ENQ_HOW[x.how]||'')}${x.landing?', landed on '+esc(x.landing==='/'?'the home page':x.landing):''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div>
       <div class="enq-a"><select aria-label="Where ${esc(x.name||'they')} came from" onchange="enqSet('${x.id}',this.value)">${d.order.map(c=>`<option value="${c}"${c===x.source?' selected':''}>${esc(c===x.source?enqLabel(c,x.detail):enqLabel(c))}</option>`).join('')}</select>${x.conv?`<button type="button" class="btn btn-ghost btn-sm" onclick="openConversationFromCustomer('${x.conv}')">Open chat</button>`:''}<button type="button" class="btn btn-ghost btn-sm" onclick="enqIgnore('${x.id}',${!x.ignored})">${x.ignored?'Count it':'Not an enquiry'}</button></div></div>`).join('')||'<div class="sq-note">None in this period.</div>'}
-    <div class="sq-note" style="margin-top:14px">Counting started ${d.since?new Date(d.since).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'when the website tracking went live'}. A repeat is the same phone number within 14 days, and counts once. “Jobs won” is new customers with a job in the diary after they enquired. Visits, “Opened booking”, “Saw a price” and landing pages only cover people who said yes to cookies. The source of a booking, form or website WhatsApp message is recorded for everyone. Phone calls can’t be tracked, so add them with the button at the top.</div>`;
+    <div class="sq-note" style="margin-top:14px">Counting started ${d.since?new Date(d.since).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'when the website tracking went live'}. A repeat is the same phone number within 14 days, and counts once. “Jobs won” is new customers with a job in the diary after they enquired. Visits, booking steps and prices seen are daily totals for everyone except people who asked not to be counted, since ${d.fun?.since?new Date(d.fun.since+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'24 December 2026'}. One person coming back later counts as another visit. Landing pages only cover people who said yes to cookies. The source of a booking, form or website WhatsApp message is recorded for everyone. Phone calls can’t be tracked, so add them with the button at the top.</div>`;
 }
 // v1.0.333: the picture. Bars by source, a timeline and website steps. Green is a new customer with a job, blue is an enquiry not won yet.
 const enqN=(n,w)=>`${n} ${w}${n===1?'':w==='enquiry'?'':'s'}`.replace(/^(\d+) enquiry$/,(m,k)=>k==='1'?m:k+' enquiries');
@@ -10021,9 +10024,50 @@ function enqWhen(d){
   const {by,out}=enqBuckets(d),max=Math.max(1,...out.map(b=>b.n)),px=v=>Math.max(3,Math.round(v/max*112));
   return dSec('When they came in'+(enqPick?': '+esc(enqLabel(enqPick)):''))+`<div class="ev-t"><span class="ev-m">Most in a ${by}: ${max}</span>${out.map((b,i)=>`<button type="button" class="ev-c${enqCol===i?' on':''}" aria-label="${esc(b.l)}, ${enqN(b.n,'enquiry')}, ${b.won} won" onmouseenter="enqColShow(${i})" onmouseleave="enqColShow(null)" onfocus="enqColShow(${i})" onclick="enqColShow(${i},1)">${b.n-b.won?`<i style="height:${px(b.n-b.won)}px"></i>`:''}${b.won?`<i class="w" style="height:${px(b.won)}px"></i>`:''}</button>`).join('')}</div><div class="ev-x"><span>${esc(out[0].s)}</span><span>${esc(out[Math.floor(out.length/2)].s)}</span><span>${by==='day'?'Today':esc(out[out.length-1].s)}</span></div><p class="ev-r" id="ev-r" aria-live="polite">${enqColText(out[enqCol])}</p>`;
 }
-function enqSteps(sum){
-  const v=sum('visits'),row=(l,k)=>`<div class="ev-s" style="cursor:default;background:none"><span>${l}</span><span class="ev-b" aria-hidden="true">${k?`<i style="width:${k/v*100}%"></i>`:''}</span><span><b>${k}</b>${k===v?'':`, ${Math.round(k/v*100)}%`}</span></div>`;
-  return dSec('What website visitors did')+row('Visited',v)+row('Opened booking',sum('opened'))+row('Saw a price',sum('priced'))+'<div class="sq-note">Only people who said yes to cookies.</div>';
+function enqSteps(sum,d){
+  const v=sum('visits'),row=(l,k)=>`<div class="ev-s" style="cursor:default;background:none"><span>${l}</span><span class="ev-b" aria-hidden="true">${k?`<i style="width:${Math.min(100,k/v*100)}%"></i>`:''}</span><span><b>${k}</b>${k===v?'':`, ${Math.round(k/v*100)}%`}</span></div>`;
+  return dSec('What website visitors did')+row('Visited',v)+row('Opened booking',sum('opened'))+row('Saw a price',sum('priced'))+row('Booked or sent a request',(d.fun?.rows||[]).reduce((t,r)=>t+(r.k==='done'?r.n:0),0))+row('Tapped WhatsApp',sum('wa'))+row('Tapped to call',sum('tel'));
+}
+// v1.0.336: where people stop in the online booking. Anonymous daily totals from web_counts: "step" is reached, "pass" is moved on, so the difference stopped there.
+let enqSvc='';
+const FUN_SVC={window:'Windows',gutter:'Gutters',pressure:'Pressure washing',repair:'Gutter repairs',roof:'Roof',other:'Something else'};
+const FUN_END=[['photos','Photos or message'],['you','Address and contact details'],['card','Booking summary'],['sent','']];
+const FUN_STEP={window:[['cover','Postcode'],['whome','Type of home'],['wside','Which windows'],['wextra','Extra glass'],['wknow','Access and condition'],['wprice','Price'],['wday','Choosing a day']],
+  gutter:[['cover','Postcode'],['ghome','Type of home'],['gextra','Extensions'],['gsigns','What they’ve noticed'],['gready','Power and access'],['gprice','Price'],['when','Days that suit']],
+  pressure:[['cover','Postcode'],['parea','What needs washing'],['psurf','Surface'],['psize','Size'],['psand','Re-sanding'],['pready','Condition and tap'],['photos','Photos'],['pprice','Price'],['when','Days that suit']],
+  repair:[['cover','Postcode'],['rwhat','What’s wrong'],['rwhere','Where it is'],['photos','Photos'],['rprice','Guide price']],roof:[['cover','Postcode'],['oroof','Type of roof'],['omoss','How much moss'],['photos','Photos']],other:[['cover','Postcode'],['photos','What they need']]};
+const FUN_WHY={price:'The price',days:'The days on offer',card:'Saving a card',looking:'Just looking for now',question:'Had a question, went to WhatsApp'};
+const FUN_SNAG={area:'Outside our area',noday:'No day near them to offer, so we said we’d message a date',address:'Address missing or not picked',name:'Name missing',mobile:'Mobile number not accepted',email:'Email not accepted',postcode:'Postcode not accepted',load:'Prices or days didn’t load',limited:'Told to message us instead (too many tries, or not allowed online)',card:'Card page didn’t open',cardback:'Came back from the card page without saving',daygone:'Their day filled up first',photo:'Photo didn’t send',offline:'Lost their connection',closed:'Online booking was off',other:'Something else went wrong'};
+function enqFold(d,F){
+  d.fun=F;const S=d.sources||(d.sources=[]),by={};
+  (F?.rows||[]).filter(r=>r.k==='src').forEach(r=>{(by[r.s]=by[r.s]||{})[r.d]=r.n;});
+  S.forEach(x=>{x.visits=x.opened=x.priced=0;});
+  for(const c in by){let x=S.find(y=>y.code===c);if(!x)S.push(x={code:c,enquiries:0,won:0,value:0});const b=by[c];Object.assign(x,{visits:b.visit||0,opened:b.open||0,priced:b.price||0,wa:b.whatsapp||0,tel:b.phone||0});}
+  d.sources=S.filter(x=>x.visits||x.enquiries||x.opened||x.wa||x.tel);
+}
+function enqFunnel(rows,v){
+  const g=(k,d)=>rows.reduce((t,r)=>t+(r.k===k&&r.s===v&&(d==null||r.d===d)?r.n:0),0),own=FUN_STEP[v];
+  const L=[...own,...FUN_END.filter(([k])=>k!=='sent'&&!own.some(o=>o[0]===k))].map(([k,l])=>({l,n:g('step',k),lost:Math.max(0,g('step',k)-g('pass',k))})).filter(x=>x.n);
+  const cp=g('pass','card'),booked=g('done','booked');if(cp)L.push({l:'Card page',n:cp,lost:Math.max(0,cp-booked)});
+  const worst=L.filter(x=>x.n>=10&&x.lost>=3).sort((a,b)=>b.lost-a.lost)[0];if(worst)worst.worst=1;
+  return{L,done:booked+g('done','request'),booked,start:g('step','cover')||(L[0]?.n||0),why:Object.keys(FUN_WHY).map(k=>[FUN_WHY[k],g('why',k)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),
+    snag:Object.keys(FUN_SNAG).map(k=>[FUN_SNAG[k],g('snag',k)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),area:rows.filter(r=>r.k==='area'&&r.s===v).sort((a,b)=>b.n-a.n)};
+}
+function enqSvcSet(v){enqSvc=v;enqDraw();document.querySelector(`[data-fs="${v}"]`)?.focus();}
+function enqStops(d){
+  const head=dSec('Where people stop when booking online');
+  if(!d.fun)return head+'<div class="sq-note">This part could not be loaded. The rest of the page is unaffected.</div>';
+  // The card page is outside our site, so someone coming back from it can't be tied to a service
+  const R=d.fun.rows||[],starts=k=>R.reduce((t,r)=>t+(r.k==='step'&&r.s===k&&r.d==='cover'?r.n:0),0),any=Object.keys(FUN_SVC).filter(k=>R.some(r=>r.s===k&&(r.k==='step'||r.k==='done')));
+  if(!any.length)return head+'<div class="empty"><div class="empty-title">Nobody has started a booking in this period yet</div><div class="empty-sub">Each screen people reach will show here, with how many stopped there.</div></div>';
+  if(!any.includes(enqSvc))enqSvc=any.slice().sort((a,b)=>starts(b)-starts(a))[0];
+  const f=enqFunnel(R,enqSvc),max=Math.max(1,...f.L.map(x=>x.n)),pl=(n,w)=>`${n} ${w}`,list=(t,a)=>a.length?`<div><h4>${t}</h4>${a.map(([l,n])=>`<p><span>${esc(l)}</span><b>${n}</b></p>`).join('')}</div>`:'';
+  const back=R.reduce((t,r)=>t+(r.k==='snag'&&r.d==='cardback'&&!r.s?r.n:0),0),whyAny=R.reduce((t,r)=>t+(r.k==='why'&&!r.s?r.n:0),0);
+  return head+`<div class="enq-per" role="group" aria-label="Service">${any.map(k=>`<button type="button" data-fs="${k}" class="btn btn-sm ${k===enqSvc?'btn-primary':'btn-ghost'}" aria-pressed="${k===enqSvc}" onclick="enqSvcSet('${k}')">${FUN_SVC[k]} ${starts(k)}</button>`).join('')}</div>
+    <div class="ev-k"><span><i></i>Carried on</span><span><i class="x"></i>Stopped here</span></div>
+    ${f.L.map(x=>`<div class="ev-s fs${x.worst?' worst':''}"><span>${x.l}${x.worst?'<small>Biggest drop-off</small>':''}</span><span class="ev-b" aria-hidden="true">${x.n-x.lost?`<i style="width:${(x.n-x.lost)/max*100}%"></i>`:''}${x.lost?`<i class="x" style="width:${x.lost/max*100}%"></i>`:''}</span><span><b>${x.n}</b> reached${x.lost?`, <b>${x.lost}</b> stopped`:''}</span></div>`).join('')}
+    <p class="fs-end"><b>${f.done}</b> finished${f.start?` of ${f.start} who started`:''}${f.done?`: ${[f.booked&&pl(f.booked,'booked'),f.done-f.booked&&pl(f.done-f.booked,'sent a request')].filter(Boolean).join(', ')}`:''}.${f.start<20?' That’s too few to judge a pattern yet.':''}</p>
+    <div class="fs-l">${list('What they said stopped them',f.why)}${list('What got in the way',f.snag)}${list('Postcodes we turned away',f.area.map(r=>[r.d,r.n]))}${list('All services: the card page',[['Came back without saving a card',back],['Then told us why',whyAny]].filter(x=>x[1]))}</div>`;
 }
 // Source labels in the Inbox and on customer records (owner only; the database refuses anyone else)
 let enqMap=null,enqMapAt=0;

@@ -25,6 +25,7 @@ Most of this comes from you. If you choose your address from a list, the list co
 | Send offers about our other services | Your consent, or because you are a customer and have not opted out |
 | Ask you for a review | Our legitimate interest in getting feedback |
 | See how people use our website with Google Analytics | Your consent |
+| Count how often each page and booking step is used, without knowing who used it | Our legitimate interest in improving our website |
 
 We need your name, address and contact details to quote and do the job. Without them we can’t book you in.
 
@@ -56,6 +57,7 @@ Some of these companies handle information outside the UK, including in the Unit
 | Customer details, messages and photos | 2 years after your last job, unless they are part of the records above |
 | Enquiries that don’t become a booking | 12 months |
 | Website visit records | 14 months |
+| Website counts | We keep the totals. They don’t identify anyone |
 | Your card with Stripe | Until you ask us to remove it, or 12 months after your last job |
 
 If you ask us to stop sending offers, we keep a short note so we don’t contact you by mistake.
@@ -64,6 +66,8 @@ If you ask us to stop sending offers, we keep a short note so we don’t contact
 Google Analytics only runs if you say yes. It sets cookies that show us which pages people use. Say no and it doesn’t load. Your answer is remembered on your device for 6 months.
 
 If you contact us or book, we record how you reached our website, such as a Google search. Our WhatsApp button adds a short reference to your message so we can do this. It doesn’t store anything on your device, and you can delete the reference before you send.
+
+We count how many people reach each page and booking step, how they found our website, which postcode areas we get asked about, and which steps cause problems. If you close the booking box, we may ask what stopped you, and we count the answers. We do this only to improve our website. We keep daily totals, not a record of you or your visit, and Supabase stores them for us. If you’d rather not be counted, press “Cookie choice” below, then “Don’t count me”.
 
 If you say yes to analytics, we also record the steps people take on our site, such as opening the booking box. Our Google rating is fetched by our own server, so showing it tells Google nothing about you. The map on our homepage only loads if you tap it.
 
