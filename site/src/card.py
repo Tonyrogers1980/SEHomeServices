@@ -28,4 +28,5 @@ if __name__=='__main__':
     h=re.sub(r'(href|src)="/(?!/)',lambda m:m.group(1)+'="'+S+'/',h);h=h.replace("'/book-online/","'"+S+"/book-online/")
     h=h.replace('<title>','<title>PREVIEW ',1)
     h=re.sub(r'(<body[^>]*>)',r'\1<p style="background:#ffe08a;color:#3a2a00;padding:9px 16px;font-size:14px;text-align:center">Private preview of the review card. Please don’t book from this page.</p>',h,1)
+    h=h.replace('<head>','<head><script>window.gcPlain=/[?&]plain/.test(location.search)</script>',1)
     os.makedirs(R+'review-preview',exist_ok=True);open(R+'review-preview/index.html','w').write(h);print(len(h))
