@@ -22,7 +22,7 @@ def put(h):
       f'<div class="sw" role="group" aria-label="How would you like to get in touch?"><button type="button" aria-pressed="true">Book online</button><button type="button" aria-pressed="false">{IC}WhatsApp us</button></div>'
       '<div class="ask" id="ask" hidden><h2>What can we help with?</h2><p>Pick one and it opens WhatsApp with your message started.</p>'+''.join(f'<a {wa(m)}>{IC}<span>{t}<small>{s}</small></span></a>' for t,s,m in ASK)+'</div>')
     m=re.search(r'(<div class="und">.*?</div>)<p>Something else, or a question\?.*?</p>',h);assert m;h=h.replace(m.group(0),m.group(1))
-    w('/track.js?v=4','/track.js?v=6')
+    w('/track.js?v=4','/track.js?v=7')
     i=h.index('</style>');h=h[:i]+CSS+h[i:]
     i=h.rindex('</body>');return h[:i]+JS+h[i:]
 if __name__=='__main__':

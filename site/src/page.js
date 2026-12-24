@@ -123,11 +123,14 @@ let sk='';function side(){const e=$('#side'),cov=S.step==='cover',ba=cov&&S.svc=
 // Tell the website's visit tracking how far they got (does nothing where track.js isn't loaded)
 const tk=(k,d)=>window.seTrack?.(k,d);
 // Anonymous totals, one per screen and per page load: no visit id, nothing typed. "pass" means they moved forward from a screen, so reached minus passed is where people stop.
-const cn=(k,d,now)=>window.seCount?.(k,/retry|checking/.test(S.step)?'':S.svc,d,now);
+// The card page is on Stripe, so this tab keeps which service it was and how they arrived until they are back (never when they asked not to be counted).
+const keep=(t,s)=>store.set({t,k:K,s:s||S.svc,...(window.seCounting?{c:window.seFrom||window.seSource}:{})}),kept=store.get()||{};if(Q.get('b')&&kept.c)window.seFrom=kept.c;
+const cn=(k,d,now)=>window.seCount?.(k,S.svc||(S.step==='retry'||S.was==='retry'?kept.s:'')||'',d,now);
 let prev='',sawPrice=false,sawDay=false;
 const tally=()=>{const s=S.step,[ps,pv]=prev.split(' ');if(S.wait||/^(start|closed|checking|unsure|why)$/.test(s))return;if(s==='retry')return Q.get('cancelled')&&cn('snag','cardback',1);if(ps&&ps===S.svc&&pv!==s&&(H.at(-1)===pv||s==='sent'))cn('pass',pv);if(s==='done')return cn('done','booked',1);if(s==='sent'){prev='';return cn('done','request',1)}
  cn('step',s);prev=S.svc+' '+s;if(PS[S.svc]===s||s==='rprice')sawPrice=true;if(s==='wday'){sawDay=true;if(S.o&&toUs())cn('snag','noday')}if(s==='when')sawDay=true};
 // Closing the box after a price: one question, once, and never on a second press of the cross
+const at0=()=>(S.was==='retry'?'cardpage':S.was)+':';
 let asked=false;window.seLeave=()=>{if(S.step==='why'){S.step=S.was;return false}if(asked||!window.seCounting||S.wait||!(S.step==='retry'||sawPrice&&!/^(start|cover|closed|checking|unsure|done|sent)$/.test(S.step)))return false;asked=true;S.was=S.step;S.why='';S.msg='';S.step='why';draw(1);return true};
 const WHY=()=>[['price','The price'],...(sawDay&&S.was!=='retry'?[['days','The days on offer']]:[]),...(S.was==='retry'||!isReq()?[['card','Saving a card']]:[]),['looking','Just looking for now']];
 const note=()=>{tally();const s=S.step;if(s==='why')return;window.seAbout=S.svc&&S.svc!=='other'?SV[S.svc].n.toLowerCase():'';if(s==='start'||s==='closed')return;if(/^(done|sent)$/.test(s))return tk(s==='done'?'booked':'sent',S.svc);tk('step',S.svc+' '+s);if(/^(wprice|gprice|pprice)$/.test(s)&&!S.wait)tk('price',S.svc);if(s==='card')tk('card',S.svc)};
@@ -141,8 +144,8 @@ function go(){const f=flow();S.msg='';H.push(S.step);S.step=f[f.indexOf(S.step)+
 // a screen moves on by itself once its last question is answered
 const full={whome:()=>S.floors&&(S.home==='flat'||S.beds)||S.beds==6&&S.home!=='flat',wside:()=>1,wknow:()=>S.last&&S.trad&&(!both()||S.access),wday:()=>1,ghome:()=>S.home==='flat'||S.floors,gready:()=>S.gacc&&S.power,when:()=>S.soon&&prefs().length,psurf:()=>1,psize:()=>1,psand:()=>1,pready:()=>S.dirt&&S.clear&&S.supply,oroof:()=>S.home&&S.tile,omoss:()=>1};
 $('#back').onclick=()=>{if(S.wait)return;S.msg='';const to=H.pop()||'start';if(to==='start')pickS('');else S.step=to;if(S.force&&to!=='photos'&&to!=='you')S.force=false;draw(1)};
-$('#in').addEventListener('click',e=>{if(e.target.closest('a[data-why]'))cn('why','question',1);const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset,at=S.step;
- if(d.why){cn('why',d.why,1);S.why=d.why;draw(1);return}
+$('#in').addEventListener('click',e=>{if(e.target.closest('a[data-why]'))cn('why',at0()+'question',1);const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset,at=S.step;
+ if(d.why){cn('why',at0()+d.why,1);S.why=d.why;draw(1);return}
  if(t.id==='stay'){S.step=S.was;draw(1);return}
  if(d.how){S.said=1;window.seSaid(d.how,S.step==='done'?S.tok:null);draw();return}
  if(d.s){pickS(d.s);tk('open',d.s);draw(1)}
@@ -190,7 +193,7 @@ async function send(t){if(t.disabled)return;const X=m=>{$('#e').textContent=m;t.
  cn('snag',SN(r.error));X(r.error==='invalid'?'Please check your '+(FIELD[r.field]||'details')+'.':SAY[r.error]||'That didn’t send. Please try again.')}
 async function pay(t){if(t.disabled)return;const X=m=>{$('#e').textContent=m;t.disabled=false;t.textContent='Save card and book'};t.disabled=true;$('#e').textContent='';const u=await upload(t);if(u)return X(u);t.textContent='Opening the card page…';
  const f=S.f,w=slot(),r=await api({action:'start',postcode:S.pc,answers:{...answers(),days:prefs(),soon:S.soon},name:f.name,address:f.addr,uprn:chosen()?.u||'',address_listed:!!chosen(),phone:f.mob,email:f.email,freq:S.freq,price:total(),first_price:first(),gutter:S.gut,day_kind:!w?'any':S.day===S.o.tomorrow?'tomorrow':'slot',day:w?S.day:null,photos:S.pics.map(p=>p.id),submission_id:S.sub,visit:window.seVisit,utm:utms(['utm_source','utm_medium','utm_campaign','gclid'])});
- if(r.ok){store.set({t:r.token,k:K});if(r.state!=='awaiting_card')return check(r.token);if(r.url){cn('pass','card',1);location.href=r.url;return}cn('snag','card');S.tok=r.token;S.step='retry';S.msg=SAY.card;return draw(1)}
+ if(r.ok){keep(r.token);if(r.state!=='awaiting_card')return check(r.token);if(r.url){cn('pass','card',1);location.href=r.url;return}cn('snag','card');S.tok=r.token;S.step='retry';S.msg=SAY.card;return draw(1)}
  if(r.error==='day_gone'||r.error==='price_changed'){if(r.error==='day_gone')cn('snag','daygone');S.o=null;const ps=PS[S.svc];H=H.slice(0,H.indexOf(ps));S.step=ps;await load();if(S.o&&S.step===ps&&r.error==='day_gone'){S.day='';H.push(ps);S.step='wday';S.msg='That day has just filled up. Please pick another.';draw(1)}return}
  if(r.error==='invalid'){S.step='you';H.pop();S.msg='Please check your '+(FIELD[r.field]||'details')+'.';return draw(1)}
  if(r.error==='closed'){S.step='closed';return draw(1)}if(r.error==='photo')S.pics.forEach(p=>delete p.id);

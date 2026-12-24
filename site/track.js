@@ -1,10 +1,10 @@
-// SE Home Services visit tracking (v6, 24 Dec 2026). Tells ClearRound which source each enquiry came from.
+// SE Home Services visit tracking (v7, 24 Dec 2026). Tells ClearRound which source each enquiry came from.
 // Nothing is stored on the visitor's device: no cookies, no local storage. A visit lasts as long as the page is open.
 // Visits and steps are only sent when window.seConsent is true (they said yes to cookies). Without a yes, nothing is sent until the
 // person books or sends a form, and then only where they came from. WhatsApp messages carry it in the reference. A visit
 // is handed to the next page in the link (#v=...) when a full page load happens.
 // Separately, seCount adds 1 to anonymous daily totals (which screens get used, how people arrived). Those carry no visit id, reference or
-// device, are never joined to a visit, and stop when somebody presses "Don't count me" (window.seCounting, set in consent.js).
+// device (only the source letter), are never joined to a visit, and stop when somebody presses "Don't count me" (window.seCounting, set in consent.js).
 (function () {
   if (window.seTrack) return;
   var URL_ = 'https://uetdrzzgydintdscvckn.supabase.co/functions/v1/web-track', WA = '447587997284';
@@ -49,9 +49,9 @@
   Object.defineProperty(window, 'seVisit', { get: function () { if (back) return null; if (!told) { told = true; post(Object.assign({}, base, { events: [] })); } return V.v; } });
   window.seSource = V.source;
   var tot = [], cs = {}, SRCK = { page: 'visit', open: 'open', price: 'price', whatsapp: 'whatsapp', phone: 'phone', email: 'email', form_sent: 'form' };
-  function tflush() { if (!person || !tot.length) return; var n = tot.splice(0, 40); if (window.seCounting) post({ n: n, test: base.test }); }
+  function tflush() { if (!person || !tot.length) return; var n = tot.splice(0, 40); if (window.seCounting) post({ n: n, c: window.seFrom || V.source, test: base.test }); }
   window.seCount = function (k, s, d, now) { var id = k + '|' + s + '|' + d; if (!window.seCounting || cs[id]) return; cs[id] = 1; tot.push({ k: k, s: s || '', d: d }); if (now) { person = true; tflush(); } else if (person) setTimeout(tflush, 600); };
-  window.seTrack = function (k, d, now) { if (SRCK[k] && !back && !(k === 'page' && on)) window.seCount('src', V.source, SRCK[k], now); var p = location.pathname, id = k + p + (d || ''); if (seen[id] || !yes()) return; seen[id] = 1; list.push({ k: k, p: p, d: d ? String(d).slice(0, 40) : null }); if (now) { person = true; flush(); } else if (!timer) timer = setTimeout(flush, 600); };
+  window.seTrack = function (k, d, now) { if (SRCK[k] && !back && !(k === 'page' && on)) window.seCount('src', '', SRCK[k], now); var p = location.pathname, id = k + p + (d || ''); if (seen[id] || !yes()) return; seen[id] = 1; list.push({ k: k, p: p, d: d ? String(d).slice(0, 40) : null }); if (now) { person = true; flush(); } else if (!timer) timer = setTimeout(flush, 600); };
   window.seSaid = function (code, booking) { post(booking ? { booking: booking, said: code } : Object.assign({}, base, { said: code, events: [] })); };
   // The WhatsApp message starts with what they were looking at, and ends with a short reference that ties it to this visit
   function hello() { var p = location.pathname, a = window.seAbout || (/gutter/.test(p) ? 'gutter cleaning' : /pressure/.test(p) ? 'pressure washing' : /commercial/.test(p) ? 'commercial window cleaning' : /^\/window/.test(p) ? 'window cleaning' : ''); return a ? 'Hi, I’d like to ask about ' + a + '.' : 'Hi, I have a question.'; }

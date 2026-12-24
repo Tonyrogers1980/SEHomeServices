@@ -105,6 +105,11 @@ body{font-family:'DM Sans',sans-serif;background:var(--navy-900);color:var(--tex
 .ev-n>summary{cursor:pointer;font-size:14px;color:var(--gold);min-height:44px;display:flex;align-items:center}.ib-chip.src,.cp-src{color:var(--gold)}.cp-src{font-size:13px;font-weight:600}
 /* v336 booking drop-off */
 .ev-b i.x,.ev-k i.x{background:#d9793f}.ev-s.fs{cursor:default}.ev-s.fs:hover{background:none}.ev-s.fs small{display:block;font-weight:400;font-size:13px;color:#f0a070}.fs-end{font-size:14px;margin:8px 0 16px}.fs-l{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px 32px}.fs-l h4{font-size:14px;margin:0 0 6px}.fs-l p{display:flex;justify-content:space-between;gap:14px;margin:0;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}.fs-l b{font-variant-numeric:tabular-nums}
+/* v337 filters */
+.enq-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto}.enq-tabs button{flex:none;min-height:46px;padding:8px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--text-soft);font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer}.enq-tabs button[aria-pressed=true]{color:var(--text);border-color:var(--gold)}.enq-tabs button:focus-visible,.enq-f select:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.enq-f{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px}.enq-f label{flex:1 1 150px;max-width:240px;font-size:13px;color:var(--text-soft)}.enq-f select{display:block;width:100%;margin-top:4px;min-height:44px;font-size:16px;padding:6px 8px;background:var(--navy-800);color:var(--text);border:1px solid var(--border);border-radius:8px}.enq-f select.on{border-color:var(--gold)}.enq-f .btn{min-height:44px}
+.enq-tip{font-size:14px;color:var(--text-soft);margin:14px 0 8px}button.ev-s small{display:block;font-weight:400;font-size:13px;color:#f0a070}.fs-d{border-left:3px solid var(--gold);padding:4px 0 4px 16px;margin:6px 0 18px}.fs-d .enq-t{font-size:14px}.fs-d .enq-t tbody th{min-width:0;white-space:normal}
+@media(max-width:600px){.enq-tabs{margin-inline:-4px}.enq-tabs button{flex:1 1 auto;padding:8px 6px;font-size:14px}.enq-f{display:grid;grid-template-columns:1fr 1fr}.enq-f label{max-width:none;min-width:0}.enq-f .btn{grid-column:1/-1}}
 @media(max-width:600px){.ev-s{grid-template-columns:1fr auto}.ev-s .ev-b{grid-column:1/-1;grid-row:2;height:14px}}
 .enq-a select{min-height:38px;max-width:230px;font-size:14px;padding:4px 8px;background:var(--navy-800);color:inherit;border:1px solid var(--border);border-radius:8px}
 .card{background:var(--navy-800);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color .15s;box-shadow:0 3px 10px rgba(0,0,0,.4);}
@@ -2048,8 +2053,8 @@ const N8N_PAYMENT_METHOD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/c
 const N8N_JOB_RESCHEDULED_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-rescheduled';
 const N8N_CANT_ATTEND_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-job-cant-attend';
 const N8N_CHARGE_SAVED_CARD_WEBHOOK='https://sehomeservices.app.n8n.cloud/webhook/clearround-charge-saved-card';
-const BUILD_VERSION='336';
-const BUILD_DATE='24 Dec 2026 18:50';
+const BUILD_VERSION='337';
+const BUILD_DATE='24 Dec 2026 19:15';
 
 // ── STATE ──────────────────────────────────────────────────────────────────────
 let currentUser=null; // {id, name, role, view_mode}
@@ -9959,115 +9964,167 @@ async function renderDataTab(){
 // ── ENQUIRIES (where they come from) ──
 // v1.0.329: every enquiry with its source. Filled by database triggers on bookings, website forms and first WhatsApp messages; the website sends visits through the web-track function.
 // Phone calls can't be seen by the website (only the tap on the number), so they are added here by hand.
-let enqDays=30,enqData=null,enqAll=false,enqPick=null,enqCol=null;
+let enqDays=30,enqData=null,enqAll=false,enqCol=null,enqTab='from',enqF={c:'',s:'',r:'',p:''};
 const ENQ_ROUTE={booking:'Booked online',request:'Asked for a price online',form:'Website form',whatsapp:'WhatsApp',phone:'Phone call',other:'Other'};
 const ENQ_HOW={tracked:'Tracked from the website',likely:'Likely: they pressed WhatsApp on the website minutes before',wrote:'They said so in their message',said:'They told us when they booked',set:'Set by you',unknown:'Not known yet'};
-const enqLabel=(c,d)=>{const l=enqData?.labels?.[c]||c;return d&&(c==='W'||c==='X'||c==='C'||c==='B')?`${l}: ${d}`:l;};
+const enqLabel=(c,d)=>{const l=c?enqData?.labels?.[c]||c:'Not recorded';return d&&(c==='W'||c==='X'||c==='C'||c==='B')?`${l}: ${d}`:l;};
+// v1.0.336: where people stop in the online booking. Anonymous daily totals from web_counts: "step" is reached, "pass" is moved on, so the difference stopped there.
+const FUN_SVC={window:'Windows',gutter:'Gutters',pressure:'Pressure washing',repair:'Gutter repairs',roof:'Roof',other:'Something else'};
+const FUN_END=[['photos','Photos or message'],['you','Address and contact details'],['card','Booking summary']];
+const FUN_STEP={window:[['cover','Postcode'],['whome','Type of home'],['wside','Which windows'],['wextra','Extra glass'],['wknow','Access and condition'],['wprice','Price'],['wday','Choosing a day']],
+  gutter:[['cover','Postcode'],['ghome','Type of home'],['gextra','Extensions'],['gsigns','What they’ve noticed'],['gready','Power and access'],['gprice','Price'],['when','Days that suit']],
+  pressure:[['cover','Postcode'],['parea','What needs washing'],['psurf','Surface'],['psize','Size'],['psand','Re-sanding'],['pready','Condition and tap'],['photos','Photos'],['pprice','Price'],['when','Days that suit']],
+  repair:[['cover','Postcode'],['rwhat','What’s wrong'],['rwhere','Where it is'],['photos','Photos'],['rprice','Guide price']],roof:[['cover','Postcode'],['oroof','Type of roof'],['omoss','How much moss'],['photos','Photos']],other:[['cover','Postcode'],['photos','What they need']]};
+// All services together share these stages
+const FUN_STAGE=[['cover','Postcode'],['job','Questions about the job'],['price','Price'],['day','Choosing a day'],['you','Address and contact details'],['card','Booking summary'],['cardpage','Card page']];
+const FUN_PRICE={window:'wprice',gutter:'gprice',pressure:'pprice',repair:'rprice'};
+const funStage=k=>/^(cover|you|card|cardpage)$/.test(k)?k:/price$/.test(k)?'price':/^(wday|when)$/.test(k)?'day':'job';
+const funSteps=s=>{const o=FUN_STEP[s];return[...o,...FUN_END.filter(([k])=>!o.some(x=>x[0]===k)),['cardpage','Card page']];};
+const funName=(s,k)=>(s?funSteps(s):FUN_STAGE).find(x=>x[0]===k)?.[1]||k;
+const FUN_WHY={price:'The price',days:'The days on offer',card:'Saving a card',looking:'Just looking for now',question:'Had a question, went to WhatsApp'};
+const FUN_SNAG={area:'Outside our area',noday:'No day near them to offer, so we said we’d message a date',address:'Address missing or not picked',name:'Name missing',mobile:'Mobile number not accepted',email:'Email not accepted',postcode:'Postcode not accepted',load:'Prices or days didn’t load',limited:'Told to message us instead (too many tries, or not allowed online)',card:'Card page didn’t open',cardback:'Came back from the card page without saving',daygone:'Their day filled up first',photo:'Photo didn’t send',offline:'Lost their connection',closed:'Online booking was off',other:'Something else went wrong'};
+const funSnagAt=(s,d)=>({area:'cover',postcode:'cover',closed:'cover',address:'you',name:'you',mobile:'you',email:'you',limited:'card',card:'card',daygone:'card',cardback:'cardpage',noday:s==='window'?'wday':'when',load:FUN_PRICE[s]})[d]||'';
 async function renderEnquiries(keep){
   document.getElementById('topbarPage').textContent='Enquiries';
   document.getElementById('topbarAction').innerHTML='<button class="btn btn-primary btn-sm" onclick="enqAddOpen()">Add call</button>';
   const el=document.getElementById('mainContent');
   if(!keep)el.innerHTML='<div class="loading"><div class="spinner"></div> Loading…</div>';
-  try{let F;const b={method:'POST',body:JSON.stringify({p_days:enqDays})};[enqData,F]=await Promise.all([sb('rpc/cr_enquiry_report',b),sb('rpc/cr_booking_funnel',b).catch(()=>null)]);enqFold(enqData,F);}
+  try{let F;const b={method:'POST',body:JSON.stringify({p_days:enqDays})};[enqData,F]=await Promise.all([sb('rpc/cr_enquiry_report',b),sb('rpc/cr_booking_funnel',b).catch(()=>null)]);enqData.fun=F&&Array.isArray(F.rows)?F:null;}
   catch(e){el.innerHTML=`<div class="empty"><div class="empty-title">Could not load</div><div class="empty-sub">${esc(e.message)}</div></div>`;return;}
   if(currentPageId==='enquiries')enqDraw();
 }
-function enqDraw(){
-  const d=enqData,el=document.getElementById('mainContent'),S=d.sources||[],sum=k=>S.reduce((t,x)=>t+Number(x[k]||0),0);
-  const n=sum('enquiries'),known=n-(S.find(x=>x.code==='U')?.enquiries||0)-(S.find(x=>x.code==='D')?.enquiries||0);
-  if(enqPick&&!S.some(x=>x.code===enqPick&&x.enquiries))enqPick=null;
-  const list=(d.list||[]).filter(x=>(enqAll||(!x.ignored&&!x.repeat&&!x.test))&&(!enqPick||x.source===enqPick));
-  const pages=(d.pages||[]).filter(x=>x.enquiries>0||x.visits>2);
-  el.innerHTML=`
-    <div class="enq-per" role="group" aria-label="Period">${[[7,'7 days'],[30,'30 days'],[90,'90 days'],[365,'Year']].map(([v,l])=>`<button type="button" class="btn btn-sm ${v===enqDays?'btn-primary':'btn-ghost'}" aria-pressed="${v===enqDays}" onclick="enqDays=${v};enqCol=null;renderEnquiries()">${l}</button>`).join('')}</div>
-    <div class="sq-grid2">
-      ${dTile('Enquiries',n,'one per person',{})}
-      ${dTile('Source known',n?Math.round(known/n*100)+'%':'–',`${known} of ${n}`,{color:'var(--done)'})}
-      ${dTile('New jobs won',sum('won'),sum('value')?'first jobs worth £'+Math.round(sum('value')):'from new customers',{color:'var(--teal)'})}
-      ${dTile('Website visits',sum('visits'),d.fun?'counted anonymously':'could not be loaded',{})}
-    </div>
-    ${dSec('Where they came from')}
-    ${enqBars(S,n)}
-    ${n?enqWhen(d):''}
-    ${sum('visits')?enqSteps(sum,d):''}
-    ${enqStops(d)}
-    ${S.length?`<details class="ev-n"><summary>See the numbers in a table</summary>${`<div class="enq-tw"><table class="enq-t"><thead><tr><th>Source</th><th>Enquiries</th><th>Jobs won</th><th>Visits</th><th>Opened booking</th><th>Saw a price</th></tr></thead><tbody>${S.map(x=>`<tr><th scope="row">${esc(enqLabel(x.code))}</th><td><b>${x.enquiries||'–'}</b></td><td>${x.won||'–'}${Number(x.value)?` <small>£${Math.round(x.value)}</small>`:''}</td><td>${x.visits||'–'}</td><td>${x.opened||'–'}</td><td>${x.priced||'–'}</td></tr>`).join('')}</tbody></table></div>`}</details>`:''}
-    ${(d.routes||[]).length?dSec('How they got in touch')+`<div class="enq-r">${d.routes.map(x=>`<span><b>${x.n}</b> ${esc(ENQ_ROUTE[x.route]||x.route)}${x.won?`, ${x.won} won`:''}</span>`).join('')}</div>`:''}
-    ${pages.length?dSec('First page they landed on')+`<div class="enq-r">${pages.map(x=>`<span><b>${x.enquiries}</b> from ${x.visits} visits, ${esc(x.page==='/'?'home page':x.page.slice(1).replace(/-/g,' '))}</span>`).join('')}</div>`:''}
-    ${dSec('Each enquiry'+(enqPick?': '+esc(enqLabel(enqPick)):''),enqPick?'<button type="button" class="btn btn-ghost btn-sm" onclick="enqPickSet(null)">Show all</button>':'')}
-    <label class="enq-all"><input type="checkbox" ${enqAll?'checked':''} onchange="enqAll=this.checked;enqDraw()"> Show repeats, tests and ones marked as not an enquiry</label>
-    ${list.map(x=>`<div class="enq-i${x.ignored?' off':''}"><div><b>${esc(x.name||x.phone||'No name')}</b><small>${new Date(x.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(ENQ_ROUTE[x.route]||x.route)}${x.service?', '+esc(x.service):''}${x.existing?' · existing customer':''}${x.won?' · <em>won</em>':''}${x.repeat?' · repeat':''}${x.test?' · test':''}</small><small>${esc(ENQ_HOW[x.how]||'')}${x.landing?', landed on '+esc(x.landing==='/'?'the home page':x.landing):''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div>
-      <div class="enq-a"><select aria-label="Where ${esc(x.name||'they')} came from" onchange="enqSet('${x.id}',this.value)">${d.order.map(c=>`<option value="${c}"${c===x.source?' selected':''}>${esc(c===x.source?enqLabel(c,x.detail):enqLabel(c))}</option>`).join('')}</select>${x.conv?`<button type="button" class="btn btn-ghost btn-sm" onclick="openConversationFromCustomer('${x.conv}')">Open chat</button>`:''}<button type="button" class="btn btn-ghost btn-sm" onclick="enqIgnore('${x.id}',${!x.ignored})">${x.ignored?'Count it':'Not an enquiry'}</button></div></div>`).join('')||'<div class="sq-note">None in this period.</div>'}
-    <div class="sq-note" style="margin-top:14px">Counting started ${d.since?new Date(d.since).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'when the website tracking went live'}. A repeat is the same phone number within 14 days, and counts once. “Jobs won” is new customers with a job in the diary after they enquired. Visits, booking steps and prices seen are daily totals for everyone except people who asked not to be counted, since ${d.fun?.since?new Date(d.fun.since+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'24 December 2026'}. One person coming back later counts as another visit. Landing pages only cover people who said yes to cookies. The source of a booking, form or website WhatsApp message is recorded for everyone. Phone calls can’t be tracked, so add them with the button at the top.</div>`;
+// v1.0.337: one set of filters for the whole page. skip leaves one filter out, so a chart can show every bar with the chosen one picked out.
+const enqIs=(k,v)=>!enqF[k]||(enqF[k]==='none'?!v:enqF[k]===v);
+const enqRows=skip=>(enqData.all||[]).filter(x=>(skip==='c'||enqIs('c',x.c))&&(skip==='s'||enqIs('s',x.s))&&(skip==='r'||enqIs('r',x.r)));
+const enqCnt=skip=>(enqData.fun?.rows||[]).filter(x=>(skip==='c'||enqIs('c',x.c))&&(skip==='s'||enqF.s==='none'||enqIs('s',x.s)||x.k==='src'));
+function enqSetF(k,v,id){
+  if(k==='s'&&enqF.p){const st=enqF.s&&enqF.s!=='none'?funStage(enqF.p):enqF.p;enqF.p=!v||v==='none'?st:funSteps(v).some(x=>x[0]===st)?st:({price:FUN_PRICE[v],day:v==='window'?'wday':FUN_STEP[v].some(x=>x[0]==='when')?'when':''})[st]||'';}
+  enqF[k]=v;enqCol=null;enqDraw();document.getElementById(id||'enq-f-'+k)?.focus({preventScroll:true});
 }
-// v1.0.333: the picture. Bars by source, a timeline and website steps. Green is a new customer with a job, blue is an enquiry not won yet.
+const enqTog=(k,v,id)=>enqSetF(k,enqF[k]===v?'':v,id);
+function enqClear(){enqF={c:'',s:'',r:'',p:''};enqCol=null;enqDraw();}
+function enqTabSet(t){enqTab=t;enqDraw();document.getElementById('enq-tab-'+t)?.focus({preventScroll:true});}
+function enqDraw(){
+  const d=enqData,el=document.getElementById('mainContent'),svc=enqF.s&&enqF.s!=='none'?enqF.s:'';
+  const have=new Set([...(d.all||[]).map(x=>x.c),...(d.fun?.rows||[]).map(x=>x.c),...(d.list||[]).map(x=>x.source),...(d.visits||[]).map(x=>x.source),enqF.c]);
+  const sel=(k,l,all,o)=>`<label for="enq-f-${k}">${l}<select id="enq-f-${k}" class="${enqF[k]?'on':''}" onchange="enqSetF('${k}',this.value)"><option value="">${all}</option>${o.map(([v,t])=>`<option value="${v}"${enqF[k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const used=['c','s',...(enqTab==='stop'?['p']:['r'])].some(k=>enqF[k]);
+  el.innerHTML=`
+    <div class="enq-tabs" role="group" aria-label="View">${[['from','Sources'],['stop','Where they stop'],['list','Each enquiry']].map(([k,l])=>`<button type="button" id="enq-tab-${k}" aria-pressed="${enqTab===k}" onclick="enqTabSet('${k}')">${l}</button>`).join('')}</div>
+    <div class="enq-f"><label for="enq-f-d">Period<select id="enq-f-d" onchange="enqDays=+this.value;enqCol=null;renderEnquiries(true).then(()=>document.getElementById('enq-f-d')?.focus({preventScroll:true}))">${[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days'],[365,'Last year']].map(([v,l])=>`<option value="${v}"${v===enqDays?' selected':''}>${l}</option>`).join('')}</select></label>
+      ${sel('c','Source','Every source',(d.order||[]).filter(c=>have.has(c)).map(c=>[c,enqLabel(c)]))}
+      ${sel('s','Service','Every service',[...Object.entries(FUN_SVC),...(enqTab==='stop'?[]:[['none','Not stated']])])}
+      ${enqTab==='stop'?sel('p','Booking step','Every step',svc?funSteps(svc):FUN_STAGE):sel('r','Got in touch by','Any way',Object.entries(ENQ_ROUTE))}
+      ${used?'<button type="button" class="btn btn-ghost btn-sm" onclick="enqClear()">Clear filters</button>':''}</div>
+    ${enqTab==='from'?enqFrom(d):enqTab==='stop'?enqStops(d):enqList(d)}`;
+}
 const enqN=(n,w)=>`${n} ${w}${n===1?'':w==='enquiry'?'':'s'}`.replace(/^(\d+) enquiry$/,(m,k)=>k==='1'?m:k+' enquiries');
 const EV_KEY='<div class="ev-k"><span><i class="w"></i>Won a job</span><span><i></i>Not won yet</span></div>';
-function enqPickSet(c){enqPick=enqPick===c?null:c;enqCol=null;enqDraw();}
-function enqBars(S,n){
-  const R=S.filter(x=>x.enquiries>0),max=Math.max(1,...R.map(x=>x.enquiries));
-  if(!n)return'<div class="empty"><div class="empty-title">No enquiries in this period yet</div><div class="empty-sub">Each new one appears here as a bar, by where it came from.</div></div>';
-  return EV_KEY+R.map(x=>{const lost=x.enquiries-x.won,l=enqLabel(x.code);return`<button type="button" class="ev-s${enqPick===x.code?' on':enqPick?' dim':''}" aria-pressed="${enqPick===x.code}" title="Show only ${esc(l)}" onclick="enqPickSet('${x.code}')"><span>${esc(l)}</span><span class="ev-b" aria-hidden="true">${x.won?`<i class="w" style="width:${x.won/max*100}%"></i>`:''}${lost?`<i style="width:${lost/max*100}%"></i>`:''}</span><span><b>${x.enquiries}</b>${x.won?`, ${x.won} won`:''}${Number(x.value)?`, £${Math.round(x.value)}`:''}</span></button>`;}).join('');
+const enqDate=s=>new Date(s.length===10?s+'T12:00':s).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+// ── Where they come from ──
+function enqGroup(rows,k){const m={};rows.forEach(x=>{const g=m[x[k]]=m[x[k]]||{code:x[k],enquiries:0,won:0,value:0};g.enquiries++;if(x.w){g.won++;g.value+=+x.v;}});return Object.values(m).sort((a,b)=>b.enquiries-a.enquiries);}
+function enqBars(k,rows,name){
+  const R=enqGroup(rows,k),max=Math.max(1,...R.map(x=>x.enquiries));
+  return R.map(x=>{const v=x.code||'none',lost=x.enquiries-x.won,l=name(x.code),on=enqF[k]===v;return`<button type="button" id="ev-${k}-${v}" class="ev-s${on?' on':enqF[k]?' dim':''}" aria-pressed="${on}" onclick="enqTog('${k}','${v}',this.id)"><span>${esc(l)}</span><span class="ev-b" aria-hidden="true">${x.won?`<i class="w" style="width:${x.won/max*100}%"></i>`:''}${lost?`<i style="width:${lost/max*100}%"></i>`:''}</span><span><b>${x.enquiries}</b>${x.won?`, ${x.won} won`:''}${x.value?`, £${Math.round(x.value)}`:''}</span></button>`;}).join('');
 }
-function enqBuckets(d){
+const enqSvcName=s=>s?FUN_SVC[s]||s:'Not stated';
+function enqFrom(d){
+  const R=enqRows(),n=R.length,known=R.filter(x=>x.c!=='U'&&x.c!=='D').length,won=R.filter(x=>x.w),val=won.reduce((t,x)=>t+ +x.v,0),svc=enqF.s&&enqF.s!=='none'?enqF.s:'',C=enqCnt(),src=(c,k)=>(d.fun?.rows||[]).reduce((t,r)=>t+(r.k==='src'&&r.d===k&&(c==null?enqIs('c',r.c):r.c===c)?r.n:0),0);
+  const codes=[...new Set([...enqRows('c').map(x=>x.c),...enqCnt('c').filter(r=>r.k==='src').map(r=>r.c)])].filter(c=>enqIs('c',c));
+  const T=codes.map(c=>{const e=R.filter(x=>x.c===c),f=enqFunnel(C.filter(r=>r.c===c),svc);return{c,e:e.length,w:e.filter(x=>x.w).length,v:svc?null:src(c,'visit'),s:f.start,p:f.price,o:f.done};}).sort((a,b)=>b.e-a.e||(b.v||0)-(a.v||0));
+  const P={};(d.pages||[]).filter(x=>enqIs('c',x.c)).forEach(x=>{const p=P[x.page]=P[x.page]||{v:0,e:0};p.v+=+x.visits;p.e+=+x.enquiries;});const pages=Object.entries(P).sort((a,b)=>b[1].e-a[1].e||b[1].v-a[1].v).slice(0,12);
+  const c=(k,title,name)=>enqRows(k).length?dSec(title)+enqBars(k,enqRows(k),name):'';
+  return`<div class="sq-grid2">
+      ${dTile('Enquiries',n,'one per person',{})}
+      ${dTile('Source known',n?Math.round(known/n*100)+'%':'–',`${known} of ${n}`,{color:'var(--done)'})}
+      ${dTile('New jobs won',won.length,val?'first jobs worth £'+Math.round(val):'from new customers',{color:'var(--teal)'})}
+      ${svc?dTile('Started booking online',d.fun?enqFunnel(C,svc).start:'–',enqSvcName(svc).toLowerCase(),{}):dTile('Website visits',d.fun?src(null,'visit'):'–',d.fun?'counted anonymously':'could not be loaded',{})}
+    </div>
+    ${(d.all||[]).length?'<p class="enq-tip">Tap any bar to filter the page by it. Tap again to clear it.</p>'+EV_KEY:''}
+    ${enqRows('c').length?c('c','Source',x=>enqLabel(x)):dSec('Source')+`<div class="empty"><div class="empty-title">No enquiries ${(d.all||[]).length?'match these filters':'in this period yet'}</div><div class="empty-sub">${(d.all||[]).length?'Clear a filter to see more.':'Each new one appears here as a bar, by where it came from.'}</div></div>`}
+    ${c('s','Service',enqSvcName)}
+    ${c('r','How they got in touch',x=>ENQ_ROUTE[x]||x)}
+    ${n?enqWhen():''}
+    ${T.length?dSec('From visit to job, by source')+`<div class="enq-tw"><table class="enq-t"><thead><tr><th>Source</th>${svc?'':'<th>Visits</th>'}<th>Started booking</th><th>Saw a price</th><th>Finished online</th><th>All enquiries</th><th>Jobs won</th></tr></thead><tbody>${T.map(x=>`<tr><th scope="row">${esc(enqLabel(x.c))}</th>${svc?'':`<td>${x.v||'–'}</td>`}<td>${x.s||'–'}</td><td>${x.p||'–'}</td><td>${x.o||'–'}</td><td><b>${x.e||'–'}</b></td><td>${x.w||'–'}</td></tr>`).join('')}</tbody></table></div>`:''}
+    ${pages.length&&!enqF.s&&!enqF.r?dSec('First page they landed on')+`<div class="enq-r">${pages.map(([p,x])=>`<span><b>${enqN(x.v,'visit')}</b>, ${enqN(x.e,'enquiry')}: ${esc(enqPage(p))}</span>`).join('')}</div>`:''}
+    <div class="sq-note" style="margin-top:14px">Counting started ${d.since?enqDate(d.since):'when the website tracking went live'}. A repeat is the same phone number within 14 days, and counts once. “Jobs won” is new customers with a job in the diary after they enquired. Visits and booking steps are daily totals for everyone except people who asked not to be counted, since ${d.fun?.since?enqDate(d.fun.since):'24 December 2026'}. One person coming back later counts as another visit. Landing pages only cover people who said yes to cookies. For WhatsApp messages, the service is read from what they wrote. Phone calls can’t be tracked, so add them with the button at the top.</div>`;
+}
+const enqPage=p=>p==='/'?'home page':String(p||'').slice(1).replace(/-/g,' ');
+function enqBuckets(rows){
   const by=enqDays<=30?'day':enqDays<=90?'week':'month',today=todayStr(),out=[],ix={};
   const key=k=>{if(by==='day')return k;if(by==='month')return k.slice(0,7);const w=(new Date(k+'T12:00:00').getDay()+6)%7;return addDays(k,-w);};
   for(let i=enqDays;i>=0;i--){const k=key(addDays(today,-i));if(!ix[k]){ix[k]={k,n:0,won:0,src:{}};out.push(ix[k]);}}
-  (d.days||[]).forEach(x=>{const b=ix[key(x.day)];if(!b||(enqPick&&x.source!==enqPick))return;b.n+=x.n;b.won+=x.won;b.src[x.source]=(b.src[x.source]||0)+x.n;});
+  rows.forEach(x=>{const b=ix[key(x.t)];if(!b)return;b.n++;if(x.w)b.won++;b.src[x.c]=(b.src[x.c]||0)+1;});
   const f=(k,o)=>new Date((k.length===7?k+'-01':k)+'T12:00:00').toLocaleDateString('en-GB',o);
   out.forEach(b=>{b.s=by==='month'?f(b.k,{month:'short',year:'2-digit'}):f(b.k,{day:'numeric',month:'short'});b.l=by==='day'?f(b.k,{weekday:'long',day:'numeric',month:'long'}):by==='week'?'Week from '+f(b.k,{day:'numeric',month:'long'}):f(b.k,{month:'long',year:'numeric'});});
   return{by,out};
 }
 function enqColText(b){return b?`<b>${esc(b.l)}:</b> ${enqN(b.n,'enquiry')}${b.won?`, ${b.won} won`:''}${b.n?'. '+Object.entries(b.src).sort((x,y)=>y[1]-x[1]).map(([c,k])=>`${esc(enqLabel(c))} ${k}`).join(', '):''}`:'<span style="color:var(--text-soft)">Tap a column for the details.</span>';}
-function enqColShow(i,keep){const B=enqBuckets(enqData).out,r=document.getElementById('ev-r');if(keep)enqCol=enqCol===i?null:i;if(r)r.innerHTML=enqColText(B[i==null||(keep&&enqCol==null)?enqCol:i]);if(keep)document.querySelectorAll('.ev-c').forEach((e,j)=>e.classList.toggle('on',j===enqCol));}
-function enqWhen(d){
-  const {by,out}=enqBuckets(d),max=Math.max(1,...out.map(b=>b.n)),px=v=>Math.max(3,Math.round(v/max*112));
-  return dSec('When they came in'+(enqPick?': '+esc(enqLabel(enqPick)):''))+`<div class="ev-t"><span class="ev-m">Most in a ${by}: ${max}</span>${out.map((b,i)=>`<button type="button" class="ev-c${enqCol===i?' on':''}" aria-label="${esc(b.l)}, ${enqN(b.n,'enquiry')}, ${b.won} won" onmouseenter="enqColShow(${i})" onmouseleave="enqColShow(null)" onfocus="enqColShow(${i})" onclick="enqColShow(${i},1)">${b.n-b.won?`<i style="height:${px(b.n-b.won)}px"></i>`:''}${b.won?`<i class="w" style="height:${px(b.won)}px"></i>`:''}</button>`).join('')}</div><div class="ev-x"><span>${esc(out[0].s)}</span><span>${esc(out[Math.floor(out.length/2)].s)}</span><span>${by==='day'?'Today':esc(out[out.length-1].s)}</span></div><p class="ev-r" id="ev-r" aria-live="polite">${enqColText(out[enqCol])}</p>`;
+function enqColShow(i,keep){const B=enqBuckets(enqRows()).out,r=document.getElementById('ev-r');if(keep)enqCol=enqCol===i?null:i;if(r)r.innerHTML=enqColText(B[i==null||(keep&&enqCol==null)?enqCol:i]);if(keep)document.querySelectorAll('.ev-c').forEach((e,j)=>e.classList.toggle('on',j===enqCol));}
+function enqWhen(){
+  const {by,out}=enqBuckets(enqRows()),max=Math.max(1,...out.map(b=>b.n)),px=v=>Math.max(3,Math.round(v/max*112));
+  return dSec('When they came in')+`<div class="ev-t"><span class="ev-m">Most in a ${by}: ${max}</span>${out.map((b,i)=>`<button type="button" class="ev-c${enqCol===i?' on':''}" aria-label="${esc(b.l)}, ${enqN(b.n,'enquiry')}, ${b.won} won" onmouseenter="enqColShow(${i})" onmouseleave="enqColShow(null)" onfocus="enqColShow(${i})" onclick="enqColShow(${i},1)">${b.n-b.won?`<i style="height:${px(b.n-b.won)}px"></i>`:''}${b.won?`<i class="w" style="height:${px(b.won)}px"></i>`:''}</button>`).join('')}</div><div class="ev-x"><span>${esc(out[0].s)}</span><span>${esc(out[Math.floor(out.length/2)].s)}</span><span>${by==='day'?'Today':esc(out[out.length-1].s)}</span></div><p class="ev-r" id="ev-r" aria-live="polite">${enqColText(out[enqCol])}</p>`;
 }
-function enqSteps(sum,d){
-  const v=sum('visits'),row=(l,k)=>`<div class="ev-s" style="cursor:default;background:none"><span>${l}</span><span class="ev-b" aria-hidden="true">${k?`<i style="width:${Math.min(100,k/v*100)}%"></i>`:''}</span><span><b>${k}</b>${k===v?'':`, ${Math.round(k/v*100)}%`}</span></div>`;
-  return dSec('What website visitors did')+row('Visited',v)+row('Opened booking',sum('opened'))+row('Saw a price',sum('priced'))+row('Booked or sent a request',(d.fun?.rows||[]).reduce((t,r)=>t+(r.k==='done'?r.n:0),0))+row('Tapped WhatsApp',sum('wa'))+row('Tapped to call',sum('tel'));
+// ── Where they stop ──
+// One service gives its own screens. No service gives the shared stages, adding the services together.
+function enqFunnel(rows,svc){
+  const one=v=>{const g=(k,d)=>rows.reduce((t,r)=>t+(r.k===k&&r.s===v&&(d==null||r.d===d)?r.n:0),0),steps=funSteps(v);
+    const L=steps.filter(([k])=>k!=='cardpage').map(([k,l])=>({k,l,n:g('step',k),lost:Math.max(0,g('step',k)-g('pass',k))}));
+    const cp=g('pass','card'),booked=g('done','booked');L.push({k:'cardpage',l:'Card page',n:cp,lost:Math.max(0,cp-booked)});
+    const jobs=L.filter(x=>funStage(x.k)==='job'),jn=Math.max(0,...jobs.map(x=>x.n)),cover=L[0].n;
+    return{L,jobs,jn,booked,request:g('done','request'),start:cover+Math.max(0,jn-g('pass','cover')),price:L.reduce((t,x)=>t+(funStage(x.k)==='price'?x.n:0),0)};};
+  const R=(svc?[svc]:Object.keys(FUN_SVC)).map(one),sum=f=>R.reduce((t,x)=>t+f(x),0);
+  let L=svc?R[0].L:FUN_STAGE.map(([k,l])=>({k,l,n:k==='job'?sum(x=>x.jn):sum(x=>x.L.reduce((t,y)=>t+(funStage(y.k)===k?y.n:0),0)),lost:sum(x=>x.L.reduce((t,y)=>t+(funStage(y.k)===k?y.lost:0),0))}));
+  L=L.filter(x=>x.n);const worst=L.filter(x=>x.n>=10&&x.lost>=3).sort((a,b)=>b.lost-a.lost)[0];if(worst)worst.worst=1;
+  const booked=sum(x=>x.booked),request=sum(x=>x.request);
+  return{L,booked,request,done:booked+request,start:sum(x=>x.start),price:sum(x=>x.price)};
 }
-// v1.0.336: where people stop in the online booking. Anonymous daily totals from web_counts: "step" is reached, "pass" is moved on, so the difference stopped there.
-let enqSvc='';
-const FUN_SVC={window:'Windows',gutter:'Gutters',pressure:'Pressure washing',repair:'Gutter repairs',roof:'Roof',other:'Something else'};
-const FUN_END=[['photos','Photos or message'],['you','Address and contact details'],['card','Booking summary'],['sent','']];
-const FUN_STEP={window:[['cover','Postcode'],['whome','Type of home'],['wside','Which windows'],['wextra','Extra glass'],['wknow','Access and condition'],['wprice','Price'],['wday','Choosing a day']],
-  gutter:[['cover','Postcode'],['ghome','Type of home'],['gextra','Extensions'],['gsigns','What they’ve noticed'],['gready','Power and access'],['gprice','Price'],['when','Days that suit']],
-  pressure:[['cover','Postcode'],['parea','What needs washing'],['psurf','Surface'],['psize','Size'],['psand','Re-sanding'],['pready','Condition and tap'],['photos','Photos'],['pprice','Price'],['when','Days that suit']],
-  repair:[['cover','Postcode'],['rwhat','What’s wrong'],['rwhere','Where it is'],['photos','Photos'],['rprice','Guide price']],roof:[['cover','Postcode'],['oroof','Type of roof'],['omoss','How much moss'],['photos','Photos']],other:[['cover','Postcode'],['photos','What they need']]};
-const FUN_WHY={price:'The price',days:'The days on offer',card:'Saving a card',looking:'Just looking for now',question:'Had a question, went to WhatsApp'};
-const FUN_SNAG={area:'Outside our area',noday:'No day near them to offer, so we said we’d message a date',address:'Address missing or not picked',name:'Name missing',mobile:'Mobile number not accepted',email:'Email not accepted',postcode:'Postcode not accepted',load:'Prices or days didn’t load',limited:'Told to message us instead (too many tries, or not allowed online)',card:'Card page didn’t open',cardback:'Came back from the card page without saving',daygone:'Their day filled up first',photo:'Photo didn’t send',offline:'Lost their connection',closed:'Online booking was off',other:'Something else went wrong'};
-function enqFold(d,F){
-  d.fun=F;const S=d.sources||(d.sources=[]),by={};
-  (F?.rows||[]).filter(r=>r.k==='src').forEach(r=>{(by[r.s]=by[r.s]||{})[r.d]=r.n;});
-  S.forEach(x=>{x.visits=x.opened=x.priced=0;});
-  for(const c in by){let x=S.find(y=>y.code===c);if(!x)S.push(x={code:c,enquiries:0,won:0,value:0});const b=by[c];Object.assign(x,{visits:b.visit||0,opened:b.open||0,priced:b.price||0,wa:b.whatsapp||0,tel:b.phone||0});}
-  d.sources=S.filter(x=>x.visits||x.enquiries||x.opened||x.wa||x.tel);
+const enqPct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+// Reasons and problems, for one step or for all of them
+function enqWhyList(C,p,svc){
+  const at=(r,k)=>!p||(svc?k===p:!!k&&funStage(k)===p),add=(m,l,n)=>{m[l]=(m[l]||0)+n;},W={},S={},A={};
+  C.forEach(r=>{if(r.k==='why'){const [a,b]=r.d.includes(':')?r.d.split(':'):['',r.d];if(at(r,a))add(W,FUN_WHY[b]||b,r.n);}else if(r.k==='snag'){if(at(r,funSnagAt(r.s,r.d)))add(S,FUN_SNAG[r.d]||r.d,r.n);}else if(r.k==='area'&&at(r,'cover'))add(A,r.d,r.n);});
+  const list=(t,m)=>{const a=Object.entries(m).sort((x,y)=>y[1]-x[1]);return a.length?`<div><h4>${t}</h4>${a.map(([l,n])=>`<p><span>${esc(l)}</span><b>${n}</b></p>`).join('')}</div>`:'';};
+  return list('What they said stopped them',W)+list('What got in the way',S)+list('Postcodes we turned away',A);
 }
-function enqFunnel(rows,v){
-  const g=(k,d)=>rows.reduce((t,r)=>t+(r.k===k&&r.s===v&&(d==null||r.d===d)?r.n:0),0),own=FUN_STEP[v];
-  const L=[...own,...FUN_END.filter(([k])=>k!=='sent'&&!own.some(o=>o[0]===k))].map(([k,l])=>({l,n:g('step',k),lost:Math.max(0,g('step',k)-g('pass',k))})).filter(x=>x.n);
-  const cp=g('pass','card'),booked=g('done','booked');if(cp)L.push({l:'Card page',n:cp,lost:Math.max(0,cp-booked)});
-  const worst=L.filter(x=>x.n>=10&&x.lost>=3).sort((a,b)=>b.lost-a.lost)[0];if(worst)worst.worst=1;
-  return{L,done:booked+g('done','request'),booked,start:g('step','cover')||(L[0]?.n||0),why:Object.keys(FUN_WHY).map(k=>[FUN_WHY[k],g('why',k)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),
-    snag:Object.keys(FUN_SNAG).map(k=>[FUN_SNAG[k],g('snag',k)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),area:rows.filter(r=>r.k==='area'&&r.s===v).sort((a,b)=>b.n-a.n)};
+function enqStepDetail(d,x,C,svc){
+  const row=(l,f)=>{const y=f.L.find(z=>z.k===x.k);return y?{l,n:y.n,lost:y.lost}:null;},tbl=(t,R)=>{R=R.filter(Boolean).sort((a,b)=>b.lost-a.lost||b.n-a.n);return R.length?`<div><h4>${t}</h4><table class="enq-t"><thead><tr><th>${t.replace('By ','').replace(/^./,m=>m.toUpperCase())}</th><th>Reached</th><th>Stopped</th><th>Share</th></tr></thead><tbody>${R.map(y=>`<tr><th scope="row">${esc(y.l)}</th><td>${y.n}</td><td><b>${y.lost}</b></td><td>${enqPct(y.lost,y.n)}</td></tr>`).join('')}</tbody></table></div>`:'';};
+  const bySrc=enqF.c?'':tbl('By source',[...new Set(C.map(r=>r.c))].map(c=>row(enqLabel(c),enqFunnel(C.filter(r=>r.c===c),svc)))),bySvc=svc?'':tbl('By service',Object.keys(FUN_SVC).map(s=>row(FUN_SVC[s],enqFunnel(C.filter(r=>r.s===s),''))));
+  const inside=!svc&&x.k==='job'?tbl('By question',Object.keys(FUN_SVC).flatMap(s=>enqFunnel(C.filter(r=>r.s===s),s).L.filter(y=>funStage(y.k)==='job').map(y=>({l:FUN_SVC[s]+': '+y.l,n:y.n,lost:y.lost})))):'',why=enqWhyList(C,x.k,svc);
+  return`<div class="fs-d" id="fs-d"><p class="fs-end"><b>${x.l}:</b> ${x.n} reached it, ${x.n-x.lost} carried on (${enqPct(x.n-x.lost,x.n)}), ${x.lost} stopped (${enqPct(x.lost,x.n)}).</p><div class="fs-l">${bySrc}${bySvc}${inside}${why}</div>${why?'':'<p class="sq-note">Nobody has given a reason or hit a problem at this step.</p>'}</div>`;
 }
-function enqSvcSet(v){enqSvc=v;enqDraw();document.querySelector(`[data-fs="${v}"]`)?.focus();}
 function enqStops(d){
-  const head=dSec('Where people stop when booking online');
-  if(!d.fun)return head+'<div class="sq-note">This part could not be loaded. The rest of the page is unaffected.</div>';
-  // The card page is outside our site, so someone coming back from it can't be tied to a service
-  const R=d.fun.rows||[],starts=k=>R.reduce((t,r)=>t+(r.k==='step'&&r.s===k&&r.d==='cover'?r.n:0),0),any=Object.keys(FUN_SVC).filter(k=>R.some(r=>r.s===k&&(r.k==='step'||r.k==='done')));
-  if(!any.length)return head+'<div class="empty"><div class="empty-title">Nobody has started a booking in this period yet</div><div class="empty-sub">Each screen people reach will show here, with how many stopped there.</div></div>';
-  if(!any.includes(enqSvc))enqSvc=any.slice().sort((a,b)=>starts(b)-starts(a))[0];
-  const f=enqFunnel(R,enqSvc),max=Math.max(1,...f.L.map(x=>x.n)),pl=(n,w)=>`${n} ${w}`,list=(t,a)=>a.length?`<div><h4>${t}</h4>${a.map(([l,n])=>`<p><span>${esc(l)}</span><b>${n}</b></p>`).join('')}</div>`:'';
-  const back=R.reduce((t,r)=>t+(r.k==='snag'&&r.d==='cardback'&&!r.s?r.n:0),0),whyAny=R.reduce((t,r)=>t+(r.k==='why'&&!r.s?r.n:0),0);
-  return head+`<div class="enq-per" role="group" aria-label="Service">${any.map(k=>`<button type="button" data-fs="${k}" class="btn btn-sm ${k===enqSvc?'btn-primary':'btn-ghost'}" aria-pressed="${k===enqSvc}" onclick="enqSvcSet('${k}')">${FUN_SVC[k]} ${starts(k)}</button>`).join('')}</div>
-    <div class="ev-k"><span><i></i>Carried on</span><span><i class="x"></i>Stopped here</span></div>
-    ${f.L.map(x=>`<div class="ev-s fs${x.worst?' worst':''}"><span>${x.l}${x.worst?'<small>Biggest drop-off</small>':''}</span><span class="ev-b" aria-hidden="true">${x.n-x.lost?`<i style="width:${(x.n-x.lost)/max*100}%"></i>`:''}${x.lost?`<i class="x" style="width:${x.lost/max*100}%"></i>`:''}</span><span><b>${x.n}</b> reached${x.lost?`, <b>${x.lost}</b> stopped`:''}</span></div>`).join('')}
-    <p class="fs-end"><b>${f.done}</b> finished${f.start?` of ${f.start} who started`:''}${f.done?`: ${[f.booked&&pl(f.booked,'booked'),f.done-f.booked&&pl(f.done-f.booked,'sent a request')].filter(Boolean).join(', ')}`:''}.${f.start<20?' That’s too few to judge a pattern yet.':''}</p>
-    <div class="fs-l">${list('What they said stopped them',f.why)}${list('What got in the way',f.snag)}${list('Postcodes we turned away',f.area.map(r=>[r.d,r.n]))}${list('All services: the card page',[['Came back without saving a card',back],['Then told us why',whyAny]].filter(x=>x[1]))}</div>`;
+  if(!d.fun)return'<div class="empty"><div class="empty-title">This part could not be loaded</div><div class="empty-sub">The other two views still work. Try again in a minute.</div></div>';
+  const svc=enqF.s&&enqF.s!=='none'?enqF.s:'',C=enqCnt(),f=enqFunnel(C,svc),max=Math.max(1,...f.L.map(x=>x.n)),src=k=>C.reduce((t,r)=>t+(r.k==='src'&&r.d===k?r.n:0),0),v=src('visit');
+  const line=(l,k)=>`<div class="ev-s fs"><span>${l}</span><span class="ev-b" aria-hidden="true">${k?`<i style="width:${Math.min(100,k/Math.max(v,1)*100)}%"></i>`:''}</span><span><b>${k}</b>${v&&l!=='Visited'?`, ${enqPct(k,v)}`:''}</span></div>`;
+  const all=svc||!v?'':dSec('What website visitors did')+line('Visited',v)+line('Started booking',f.start)+line('Saw a price',f.price)+line('Booked or sent a request',f.done)+line('Tapped WhatsApp',src('whatsapp'))+line('Tapped to call',src('phone'));
+  const bits=[f.booked&&f.booked+' booked',f.request&&f.request+(f.request===1?' sent a request':' sent requests')].filter(Boolean).join(', ');
+  const fun=f.L.length?`<p class="enq-tip">Tap a step to see who stopped there and why.</p><div class="ev-k"><span><i></i>Carried on</span><span><i class="x"></i>Stopped here</span></div>
+    ${f.L.map(x=>{const on=enqF.p===x.k;return`<button type="button" id="fs-${x.k}" class="ev-s${on?' on':enqF.p?' dim':''}" aria-expanded="${on}" onclick="enqTog('p','${x.k}',this.id)"><span>${x.l}${x.worst?'<small>Biggest drop-off</small>':''}</span><span class="ev-b" aria-hidden="true">${x.n-x.lost?`<i style="width:${(x.n-x.lost)/max*100}%"></i>`:''}${x.lost?`<i class="x" style="width:${x.lost/max*100}%"></i>`:''}</span><span><b>${x.n}</b> reached${x.lost?`, <b>${x.lost}</b> stopped`:''}</span></button>${on?enqStepDetail(d,x,C,svc):''}`;}).join('')}
+    ${enqF.p&&!f.L.some(x=>x.k===enqF.p)?`<p class="sq-note">Nobody has reached “${esc(funName(svc,enqF.p))}” with these filters.</p>`:''}
+    <p class="fs-end"><b>${f.done}</b> finished of ${f.start} who started${bits?': '+bits:''}.${f.start<20?' That’s too few to judge a pattern yet.':''}</p>${enqF.p?'':`<div class="fs-l">${enqWhyList(C,'',svc)}</div>`}`
+    :`<div class="empty"><div class="empty-title">${d.fun.rows.some(r=>r.k==='step')?'Nobody matches these filters':'Nobody has started a booking in this period yet'}</div><div class="empty-sub">Each screen people reach will show here, with how many stopped there.</div></div>`;
+  return all+dSec('Each step of booking online'+(svc?': '+FUN_SVC[svc].toLowerCase():''))+fun+enqVisits(d,svc)+`<div class="sq-note" style="margin-top:14px">Steps are daily totals for everyone except people who asked not to be counted, since ${d.fun.since?enqDate(d.fun.since):'24 December 2026'}. Single visits only show for people who said yes to cookies.</div>`;
+}
+// One visit at a time, for people who said yes to cookies
+function enqTrip(v){
+  const S=[];let last=null,end='',tap='';
+  (v.ev||[]).forEach(([k,x])=>{if(k==='step'){const [s,p]=String(x).split(' ');if(FUN_SVC[s]){last={s,p};S.push({s,t:funName(s,p)});}}else if(k==='booked'||k==='sent')end=k==='booked'?'Booked':'Sent a request';else if(k==='whatsapp'){tap='Tapped WhatsApp';S.push({t:tap});}else if(k==='phone'){tap='Tapped to call';S.push({t:tap});}});
+  let s0='';const path=S.map(x=>{const t=x.s&&x.s!==s0?`${FUN_SVC[x.s]}: ${x.t}`:x.t;if(x.s)s0=x.s;return t;});
+  return{last,end,path,svcs:[...new Set(S.filter(x=>x.s).map(x=>x.s))],out:end||(last?`Stopped at ${funName(last.s,last.p).toLowerCase()}${tap?', then '+tap.replace('Tapped','tapped'):''}`:tap||'Looked, didn’t start booking')};
+}
+function enqVisits(d,svc){
+  const V=(d.visits||[]).map(v=>({v,t:enqTrip(v)})).filter(({v,t})=>enqIs('c',v.source)&&(!svc||t.svcs.includes(svc))&&(!enqF.p||(!t.end&&t.last&&(svc?t.last.s===svc&&t.last.p===enqF.p:funStage(t.last.p)===enqF.p))));
+  return dSec('One visit at a time')+(V.length?V.slice(0,60).map(({v,t})=>enqTripRow(v,t)).join('')+(V.length>60?`<div class="sq-note">Showing the latest 60 of ${V.length}.</div>`:''):`<div class="sq-note">No visits from people who said yes to cookies${enqF.c||svc||enqF.p?' match these filters':' in this period'}.</div>`);
+}
+const enqTripRow=(v,t)=>`<div class="enq-i"><div><b>${esc(t.out)}</b><small>${new Date(v.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}, ${esc(enqLabel(v.source))}, ${v.device==='phone'?'phone':'computer'}${v.name?', '+esc(v.name):''}</small><small>${esc(['Landed on '+(v.landing==='/'?'the home page':enqPage(v.landing)),...t.path].join(' › '))}</small></div></div>`;
+// ── Each enquiry ──
+function enqList(d){
+  const L=(d.list||[]).filter(x=>(enqAll||(!x.ignored&&!x.repeat&&!x.test))&&enqIs('c',x.source)&&enqIs('s',x.svc)&&enqIs('r',x.route)),vis=Object.fromEntries((d.visits||[]).map(v=>[v.id,v]));
+  return`<label class="enq-all"><input type="checkbox" ${enqAll?'checked':''} onchange="enqAll=this.checked;enqDraw()"> Show repeats, tests and ones marked as not an enquiry</label>
+    <p class="fs-end">${enqN(L.length,'enquiry')}</p>
+    ${L.map(x=>{const v=vis[x.visit],t=v&&enqTrip(v);return`<div class="enq-i${x.ignored?' off':''}"><div><b>${esc(x.name||x.phone||'No name')}</b><small>${new Date(x.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}, ${esc(ENQ_ROUTE[x.route]||x.route)}, ${esc(x.svc?enqSvcName(x.svc):x.service||'service not stated')}${x.existing?', existing customer':''}${x.won?', <em>won</em>':''}${x.repeat?', repeat':''}${x.test?', test':''}</small><small>${esc(ENQ_HOW[x.how]||'')}${x.landing?', landed on '+esc(x.landing==='/'?'the home page':enqPage(x.landing)):''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}${t?.path.length?`<details class="ev-n"><summary>See their steps</summary><small>${esc(t.path.join(' › '))}</small></details>`:''}</div>
+      <div class="enq-a"><select aria-label="Where ${esc(x.name||'they')} came from" onchange="enqSet('${x.id}',this.value)">${d.order.map(c=>`<option value="${c}"${c===x.source?' selected':''}>${esc(c===x.source?enqLabel(c,x.detail):enqLabel(c))}</option>`).join('')}</select>${x.conv?`<button type="button" class="btn btn-ghost btn-sm" onclick="openConversationFromCustomer('${x.conv}')">Open chat</button>`:''}<button type="button" class="btn btn-ghost btn-sm" onclick="enqIgnore('${x.id}',${!x.ignored})">${x.ignored?'Count it':'Not an enquiry'}</button></div></div>`;}).join('')||`<div class="empty"><div class="empty-title">None ${enqF.c||enqF.s||enqF.r?'match these filters':'in this period'}</div></div>`}`;
 }
 // Source labels in the Inbox and on customer records (owner only; the database refuses anyone else)
 let enqMap=null,enqMapAt=0;

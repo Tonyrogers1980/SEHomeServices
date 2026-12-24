@@ -67,7 +67,7 @@ Google Analytics only runs if you say yes. It sets cookies that show us which pa
 
 If you contact us or book, we record how you reached our website, such as a Google search. Our WhatsApp button adds a short reference to your message so we can do this. It doesn’t store anything on your device, and you can delete the reference before you send.
 
-We count how many people reach each page and booking step, how they found our website, which postcode areas we get asked about, and which steps cause problems. If you close the booking box, we may ask what stopped you, and we count the answers. We do this only to improve our website. We keep daily totals, not a record of you or your visit, and Supabase stores them for us. If you’d rather not be counted, press “Cookie choice” below, then “Don’t count me”.
+We count how many people reach each page and booking step, how they found our website, which postcode areas we get asked about, and which steps cause problems. If you close the booking box, we may ask what stopped you, and we count the answers. We do this only to improve our website. We keep daily totals, not a record of you or your visit, and Supabase stores them for us. While you are on the card page, your browser tab remembers which service you chose and how you found us, so the totals are right. It forgets when you close the tab. If you’d rather not be counted, press “Cookie choice” below, then “Don’t count me”.
 
 If you say yes to analytics, we also record the steps people take on our site, such as opening the booking box. Our Google rating is fetched by our own server, so showing it tells Google nothing about you. The map on our homepage only loads if you tap it.
 

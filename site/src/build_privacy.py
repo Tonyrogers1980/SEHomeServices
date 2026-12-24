@@ -1,5 +1,5 @@
 import re,html,sys,os
-def page(date='24 December 2026',img='/book-online/logo.png',home='/',head='<script src="/consent.js?v=2"></script><script src="/track.js?v=6"></script><script>window.seStatic=1</script>'):
+def page(date='24 December 2026',img='/book-online/logo.png',home='/',head='<script src="/consent.js?v=2"></script><script src="/track.js?v=7"></script><script>window.seStatic=1</script>'):
     inl=lambda t:re.sub(r'\[(.+?)\]\((.+?)\)',r'<a href="\2">\1</a>',re.sub(r'\*\*(.+?)\*\*',r'<b>\1</b>',html.escape(t,quote=False)))
     out=[]
     for bl in re.split(r'\n\n',open('/home/claude/site/privacy.md').read().strip()):

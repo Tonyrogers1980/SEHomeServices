@@ -18,7 +18,7 @@ bad=0
 def ok(n,c):
     global bad
     print('PASS' if c else 'FAIL',n);bad+=not c
-N=lambda:[(x['k'],x['s'],x['d']) for s in sent for x in s.get('n',[])]
+N=lambda:[(x['k'],s['c'] if x['k']=='src' else x['s'],x['d']) for s in sent for x in s.get('n',[])]
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     def new(w=390,h=844,store=None,u='/?from=nextdoor'):
@@ -38,27 +38,27 @@ with sync_playwright() as p:
         g.wait_for_timeout(1000)
     # 1 before any answer: counted, no visit record, nothing identifying
     for w,h in((390,844),(1280,860)):
-        g=new(w,h);ok('counts before an answer',('src','N','visit') in N() and all(set(s)=={'n','test'} for s in sent));g.screenshot(path=f'/home/claude/t/bar_{w}.png')
+        g=new(w,h);ok('counts before an answer',('src','N','visit') in N() and all(set(s)=={'n','c','test'} for s in sent));g.screenshot(path=f'/home/claude/t/bar_{w}.png')
         ok('no cookies or storage',g.evaluate('localStorage.length')==0)
         g.click('text=No thanks');g.wait_for_timeout(200)
         win(g);toprice(g);T1=N();print(g.inner_text('#in h2'),[x for x in T1 if x[0]!='src'])
         r={d for k,s,d in T1 if k=='step'};ps={d for k,s,d in T1 if k=='pass'};ok('lost only on price',r-ps=={'wprice'})
-        ok('still no visit record',all(set(s)=={'n','test'} for s in sent))
+        ok('still no visit record',all(set(s)=={'n','c','test'} for s in sent))
         g.click('#shut');g.wait_for_timeout(500);ok('asks once','what stopped you' in g.inner_text('#in'));g.screenshot(path=f'/home/claude/t/why_{w}.png')
         print(g.locator('#in .hwb button').all_inner_texts());g.click('#stay');g.wait_for_timeout(300);ok('back to price',g.locator('#in').inner_text()!='' and 'stopped' not in g.inner_text('#in'))
         g.click('#shut');g.wait_for_timeout(500);ok('second cross closes',not g.evaluate("document.querySelector('#bk').open"));ok('no errors '+str(g.er[:1]),not g.er)
         ok('no overflow',g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     # 2 answers a reason, then WhatsApp with price
-    g=new(store={'a':'no','c':1});win(g);toprice(g);nx(g) if g.locator('#bk [data-go]').count() else None;g.wait_for_timeout(300);print(g.inner_text('#in h2'));g.keyboard.press('Escape');g.wait_for_timeout(400);print(g.locator('#in .hwb button').all_inner_texts());g.click('[data-why=price]');g.wait_for_timeout(300);ok('reason counted',('why','window','price') in N());g.screenshot(path='/home/claude/t/why2.png')
+    g=new(store={'a':'no','c':1});win(g);toprice(g);nx(g) if g.locator('#bk [data-go]').count() else None;g.wait_for_timeout(300);print(g.inner_text('#in h2'));g.keyboard.press('Escape');g.wait_for_timeout(400);print(g.locator('#in .hwb button').all_inner_texts());g.click('[data-why=price]');g.wait_for_timeout(300);ok('reason counted',('why','window','wday:price') in N());g.screenshot(path='/home/claude/t/why2.png')
     from urllib.parse import unquote
-    g.click('#in a.wa');g.wait_for_timeout(300);print(unquote(g.locator('#in a.wa').get_attribute('href')));ok('question counted',('why','window','question') in N() and ('src','N','whatsapp') in N())
+    g.click('#in a.wa');g.wait_for_timeout(300);print(unquote(g.locator('#in a.wa').get_attribute('href')));ok('question counted',('why','window','wday:question') in N() and ('src','N','whatsapp') in N())
     g.click('#shut');g.wait_for_timeout(500);ok('closes',not g.evaluate("document.querySelector('#bk').open"))
     g.click('.gal [data-b=window]');g.wait_for_timeout(500);ok('reopens on booking, not the question','stopped' not in g.inner_text('#in') and 'Thanks' not in g.inner_text('#in'))
     # 3 no day, refused area, form errors
     nd[0]=True;g=new(store={'a':'no','c':1});win(g,'sw1a1aa');ok('area counted',('area','window','SW1A') in N() and ('snag','window','area') in N());g.fill('#pc','se91nr');g.click('#pf .go');g.wait_for_timeout(400);toprice(g);nx(g);g.wait_for_timeout(700);ok('no day counted',('snag','window','noday') in N());nd[0]=False
     while not g.locator('#yf').count():nx(g) if g.locator('#bk [data-go]').count() else g.click('#in .go')
     g.wait_for_selector('#pick');g.click('#yf .go');g.select_option('#pick','0');g.fill('#f-name','A B');g.fill('#f-mob','123');g.click('#yf .go');g.wait_for_timeout(700);ok('form errors counted',{('snag','window','address'),('snag','window','mobile')}<=set(N()))
-    g.fill('#f-mob','07700900123');g.fill('#f-email','a@b.co');g.click('#yf .go');g.wait_for_timeout(400);g.click('#pay');g.wait_for_timeout(1500);t=N();ok('paid through and booked',('pass','window','card') in t and any(k=='done' and d=='booked' for k,s,d in t));ok('visit counted once',t.count(('src','N','visit'))==1 and not any(k=='src' and d=='visit' and s!='N' for k,s,d in t));print([x for x in t if x[0] in('done','snag')])
+    g.fill('#f-mob','07700900123');g.fill('#f-email','a@b.co');g.click('#yf .go');g.wait_for_timeout(400);g.click('#pay');g.wait_for_timeout(1500);t=N();ok('paid through and booked',('pass','window','card') in t and any(k=='done' and d=='booked' for k,s,d in t) and all(s['c']=='N' for s in sent if 'n' in s));ok('visit counted once',t.count(('src','N','visit'))==1 and not any(k=='src' and d=='visit' and s!='N' for k,s,d in t));print([x for x in t if x[0] in('done','snag')])
     ok('not asked after booking',(g.click('#shut'),g.wait_for_timeout(400),not g.evaluate("document.querySelector('#bk').open"))[2]);ok('no errors '+str(g.er[:1]),not g.er)
     # 4 came back from card without saving
     g=new(store={'a':'no','c':1},u='/?b=11111111-1111-4111-8111-111111111111&cancelled=1');ok('card back counted',N()==[('snag','','cardback')]);g.click('#shut');g.wait_for_timeout(400);print(g.locator('#in .hwb button').all_inner_texts())
