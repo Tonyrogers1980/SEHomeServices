@@ -6,7 +6,7 @@ LOGO='<svg viewBox="274 64.2 101 19.6" role="img" aria-label="Google Maps">'+''.
 star="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.800l3.100 6.500 7.100.900-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.900z'/%3E%3C/svg%3E\")"
 CSS=':root{--sm:'+star+'}'+open('/home/claude/rev/card.css').read()
 GR='https://g.page/r/CTKYm4VzV8LOEBE'
-CARD=f'<div class="gc" id="gc" role="group" aria-label="Customer reviews on Google"><div class="gc-a"><b class="gc-n">4.9</b><div class="gc-s"><span>out of 5 on Google</span><small>80 customer reviews, as of 23 Dec 2026</small></div><div class="gc-l" hidden translate="no">{LOGO}</div></div><ul class="gc-r" hidden tabindex="0" aria-label="Reviews"></ul><div class="gc-f"><a class="k wh" href="{GR}" target="_blank" rel="noopener">Read all our reviews</a><small hidden>Google picks these and puts the most relevant first.</small></div></div>'
+CARD=f'<div class="gc" id="gc" role="group" aria-label="Customer reviews on Google"><div class="gc-a"><b class="gc-n">4.9</b><div class="gc-s"><span>out of 5 on Google</span><small>81 customer reviews, as of 24 Dec 2026</small></div><div class="gc-l" hidden translate="no">{LOGO}</div></div><ul class="gc-r" hidden tabindex="0" aria-label="Reviews"></ul><div class="gc-f"><a class="k wh" href="{GR}" target="_blank" rel="noopener">Read all our reviews</a><small hidden>Google picks these and puts the most relevant first.</small></div></div>'
 def put(h):
     def w(a,b):
         nonlocal h
@@ -19,7 +19,13 @@ def put(h):
     i=h.index("<script>\n// Google's live");j=h.index('</script>',i)+9;h=h[:i]+'<script>\n'+open('/home/claude/rev/card.js').read()+'</script>'+h[j:]
     return h
 if __name__=='__main__':
-    h=put(open(R+'home/index.html').read())
+    # live pages: rating only, no single reviews (Tony, 24 Dec). Run after build_live.py. The preview is made from the untouched homepage.
+    raw=open(R+'home/index.html').read();live=('home','book-online')
+    if 'id="gc"' in raw: raise SystemExit('already added: run build_live.py first')
+    for d in live:
+        x=put(open(R+d+'/index.html').read());a='<script>\n// Live Google rating';assert x.count(a)==1
+        x=x.replace(a,'<script>window.gcPlain=true;\n// Live Google rating');open(R+d+'/index.html','w').write(x)
+    h=put(raw)
     # private preview on GitHub Pages: not listed, no tracking, no cookies, pictures from the live site
     S='https://www.sehomeservices.co.uk'
     h=re.sub(r'<script src="/(consent|track)\.js[^>]*></script>','',h);h=h.replace('index, follow','noindex, nofollow').replace('<!--BUSINESS_SCHEMA-->','')

@@ -65,7 +65,7 @@ Google Analytics only runs if you say yes. It sets cookies that show us which pa
 
 If you contact us or book, we record how you reached our website, such as a Google search. Our WhatsApp button adds a short reference to your message so we can do this. It doesn’t store anything on your device, and you can delete the reference before you send.
 
-If you say yes to analytics, we also record the steps people take on our site, such as opening the booking box, and show Google’s own reviews panel. The map on our homepage only loads if you tap it.
+If you say yes to analytics, we also record the steps people take on our site, such as opening the booking box. Our Google rating is fetched by our own server, so showing it tells Google nothing about you. The map on our homepage only loads if you tap it.
 
 You can change your mind at any time: {{COOKIE}}
 
